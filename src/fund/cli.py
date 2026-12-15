@@ -9,9 +9,15 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from fund.agents.analyzer import MarketAnalyzer
+from fund.agents.analyzer import (
+    MarketAnalyzer,
+    MarketRegimeCalculator,
+    MarketRegimeResult,
+    VolumeProfileCalculator,
+    VolumeProfileResult,
+)
 from fund.agents.collector import DataCollector
-from fund.agents.nav_calculator import NavCalculator
+from fund.agents.nav_calculator import NavCalculator, PortfolioAllocationCompliance
 from fund.agents.reporter import ReportGenerator
 from fund.config import get_settings
 from fund.db.repository import FundRepository
@@ -37,6 +43,9 @@ class _InMemoryRepository(FundRepository):
         self.trades: list[dict[str, Any]] = []
         self.cash_txs: list[dict[str, Any]] = []
         self.navs: dict[str, dict[str, Any]] = {}
+        self.watchlist: dict[str, dict[str, Any]] = {}
+        self.market_regimes: dict[str, dict[str, Any]] = {}
+        self.volume_profiles: dict[tuple[str, str, int], dict[str, Any]] = {}
 
     def upsert_tickers(self, tickers: list[dict[str, Any]]) -> int:
         for row in tickers:
@@ -153,6 +162,72 @@ class _InMemoryRepository(FundRepository):
             rows = [r for r in rows if str(r["nav_date"]) <= e_iso]
         return sorted(rows, key=lambda r: str(r["nav_date"]))
 
+    def upsert_watchlist(self, items: list[dict[str, Any]]) -> int:
+        for row in items:
+            self.watchlist[str(row["symbol"]).upper()] = dict(row)
+        return len(items)
+
+    def get_watchlist(
+        self,
+        group_type: str | None = None,
+        only_active: bool = True,
+    ) -> list[dict[str, Any]]:
+        rows = list(self.watchlist.values())
+        if only_active:
+            rows = [r for r in rows if r.get("is_active", True)]
+        if group_type is not None:
+            rows = [r for r in rows if r.get("group_type") == group_type]
+        return sorted(rows, key=lambda r: str(r["symbol"]))
+
+    def upsert_market_regime(self, regime: dict[str, Any]) -> dict[str, Any]:
+        week_id = str(regime["week_id"])
+        row = {**regime, "as_of_date": str(regime["as_of_date"])[:10]}
+        self.market_regimes[week_id] = row
+        return row
+
+    def get_market_regime(
+        self,
+        week_id: str | None = None,
+        limit: int = 12,
+    ) -> list[dict[str, Any]]:
+        rows = list(self.market_regimes.values())
+        if week_id is not None:
+            rows = [r for r in rows if r.get("week_id") == week_id]
+        rows = sorted(rows, key=lambda r: str(r["as_of_date"]), reverse=True)
+        return rows if week_id is not None else rows[:limit]
+
+    def get_latest_market_regime(self) -> dict[str, Any] | None:
+        rows = self.get_market_regime(limit=1)
+        return rows[0] if rows else None
+
+    def upsert_volume_profiles(self, profiles: list[dict[str, Any]]) -> int:
+        for row in profiles:
+            self.upsert_volume_profile(row)
+        return len(profiles)
+
+    def upsert_volume_profile(self, profile: dict[str, Any]) -> dict[str, Any]:
+        sym = str(profile["symbol"]).upper()
+        dt = str(profile["as_of_date"])[:10]
+        lb = int(profile["lookback_days"])
+        row = {**profile, "symbol": sym, "as_of_date": dt, "lookback_days": lb}
+        self.volume_profiles[(sym, dt, lb)] = row
+        return row
+
+    def get_volume_profile(
+        self,
+        symbol: str,
+        as_of_date: date | str | None = None,
+        lookback_days: int | None = None,
+    ) -> list[dict[str, Any]]:
+        sym = symbol.upper()
+        dt_iso = as_of_date.isoformat() if isinstance(as_of_date, date) else as_of_date
+        rows = [v for (s, _, _), v in self.volume_profiles.items() if s == sym]
+        if dt_iso is not None:
+            rows = [r for r in rows if str(r["as_of_date"]) == dt_iso]
+        if lookback_days is not None:
+            rows = [r for r in rows if int(r["lookback_days"]) == lookback_days]
+        return sorted(rows, key=lambda r: str(r["as_of_date"]), reverse=True)
+
 
 def _parse_cli_date(value: str | None) -> date | None:
     if not value:
@@ -213,16 +288,14 @@ def backfill(
             console.print(f"[yellow]Warning:[/yellow] {err}")
 
 
-@app.command("run-daily")
-def run_daily(
-    as_of: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
-    weekly: bool = typer.Option(False, "--weekly", help="Also generate weekly Markdown report."),
-    watchlist: str = typer.Option("IDC", help="Comma-separated extra watchlist tickers."),
-    symbols: str | None = typer.Option(None, help="Optional comma-separated symbol subset."),
-    mock: bool = typer.Option(False, "--mock", help="Use MockMarketDataProvider."),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
-) -> None:
-    """Run daily sync, technical/fundamental analysis, NAV update, and Markdown report."""
+def _run_raw_sync(
+    as_of: str | None,
+    watchlist: str,
+    symbols: str | None,
+    mock: bool,
+    dry_run: bool,
+) -> tuple[FundRepository, date]:
+    """Sync raw Vietcap market data (tickers, prices, fundamentals) to Supabase."""
     target_date = _parse_cli_date(as_of) or date.today()
     provider = _build_provider(mock=mock)
     repo = _build_repo(dry_run=dry_run)
@@ -230,7 +303,6 @@ def run_daily(
     collector = DataCollector(provider=provider, repository=repo)
     sym_filter = _parse_csv(symbols) or None
     if dry_run:
-        # Seed minimal recent history in memory so analyzer has enough bars for indicators
         from datetime import timedelta
 
         collection = collector.backfill(
@@ -247,38 +319,311 @@ def run_daily(
             symbols=sym_filter,
         )
 
-    analyzer = MarketAnalyzer(repository=repo)
-    signals = analyzer.analyze_universe(as_of_date=target_date, symbols=sym_filter, persist=True)
-
-    nav_calc = NavCalculator(repository=repo)
-    nav_snapshot = nav_calc.calculate_and_save_daily_nav(nav_date=target_date, persist=True)
-
-    reporter = ReportGenerator(repository=repo)
-    daily_path = reporter.generate_daily_report(
-        report_date=target_date,
-        nav_snapshot=nav_snapshot,
-        signals=signals,
-    )
-    weekly_path = None
-    if weekly:
-        weekly_path = reporter.generate_weekly_report(
-            report_date=target_date,
-            nav_snapshot=nav_snapshot,
-            signals=signals,
-        )
-
-    table = Table(title=f"Daily Pipeline Summary ({target_date.isoformat()})")
+    table = Table(title=f"Daily Raw Data Sync ({target_date.isoformat()})")
     table.add_column("Metric")
     table.add_column("Value", justify="right")
     table.add_row("Tickers synced", str(collection.tickers_synced))
     table.add_row("Prices synced", str(collection.prices_synced))
-    table.add_row("Signals generated", str(len(signals)))
-    table.add_row("Total NAV (VND)", f"{nav_snapshot.total_nav:,.0f}")
-    table.add_row("TWR Cumulative", f"{nav_snapshot.twr_cumulative * 100:+.2f}%")
-    table.add_row("Daily Report", str(daily_path))
-    if weekly_path is not None:
-        table.add_row("Weekly Report", str(weekly_path))
+    table.add_row("Fundamentals synced", str(collection.fundamentals_synced))
+    table.add_row("Errors", str(len(collection.errors)))
     console.print(table)
+    if collection.errors:
+        for err in collection.errors[:10]:
+            console.print(f"[yellow]Warning:[/yellow] {err}")
+    return repo, target_date
+
+
+def _resolve_banking_symbols(repo: FundRepository) -> list[str]:
+    """Fetch active BANK watchlist symbols from repository (returns [] if unavailable)."""
+    try:
+        rows = repo.get_watchlist(group_type="BANK", only_active=True)
+        return [str(r["symbol"]).upper() for r in rows if r.get("symbol")]
+    except Exception:
+        return []
+
+
+def _compute_market_regime(
+    repo: FundRepository,
+    target_date: date,
+    persist: bool = True,
+) -> MarketRegimeResult | None:
+    """Compute weekly Market Regime (VSA/Wyckoff) and optionally persist to Supabase."""
+    vnindex_prices = repo.get_prices("VNINDEX", end_date=target_date)
+    if not vnindex_prices:
+        return None
+    vn30_prices = repo.get_prices("VN30", end_date=target_date)
+
+    tickers = repo.get_tickers(only_vn100=True)
+    if not tickers:
+        tickers = repo.get_tickers()
+    universe_prices: dict[str, list[dict[str, Any]]] = {}
+    for t in tickers:
+        sym = str(t["symbol"]).upper()
+        if sym in {"VNINDEX", "VN30"}:
+            continue
+        rows = repo.get_prices(sym, end_date=target_date)
+        if rows:
+            universe_prices[sym] = rows
+
+    calc = MarketRegimeCalculator()
+    result = calc.calculate(
+        vnindex_prices=vnindex_prices,
+        vn30_prices=vn30_prices,
+        universe_prices=universe_prices or None,
+        as_of_date=target_date,
+    )
+    if result is not None and persist:
+        repo.upsert_market_regime(result.to_db_dict())
+    return result
+
+
+def _compute_volume_profiles(
+    repo: FundRepository,
+    symbols: list[str],
+    target_date: date,
+    lookback_days: int = 250,
+    persist: bool = True,
+) -> list[VolumeProfileResult]:
+    """Compute Volume Profile (POC/VAH/VAL/HVN/LVN) for target symbols and persist."""
+    calc = VolumeProfileCalculator(default_lookback_days=lookback_days)
+    results: list[VolumeProfileResult] = []
+    for sym in dict.fromkeys(s.upper() for s in symbols):
+        if sym in {"VNINDEX", "VN30"}:
+            continue
+        prices = repo.get_prices(sym, end_date=target_date)
+        if not prices:
+            continue
+        res = calc.calculate(
+            symbol=sym,
+            prices=prices,
+            lookback_days=lookback_days,
+            as_of_date=target_date,
+        )
+        if res is not None:
+            results.append(res)
+    if results and persist:
+        repo.upsert_volume_profiles([r.to_db_dict() for r in results])
+    return results
+
+
+def _print_compliance_table(compliance: PortfolioAllocationCompliance) -> None:
+    """Render PortfolioAllocationCompliance summary to console."""
+    table = Table(title=f"Portfolio Compliance ({compliance.market_regime})")
+    table.add_column("Bucket")
+    table.add_column("Actual", justify="right")
+    table.add_column("Target / Limit", justify="right")
+    table.add_column("Status")
+
+    bank_target = (
+        "0%"
+        if compliance.bank_target_max_pct == 0.0
+        else f"{compliance.bank_target_min_pct:.0f}-{compliance.bank_target_max_pct:.0f}%"
+    )
+    table.add_row(
+        f"Core ({compliance.core_symbol})",
+        f"{compliance.core_pct:.2f}%",
+        f"{compliance.core_target_pct:.0f}%",
+        "[green]OK[/green]" if compliance.core_compliant else "[yellow]DRIFT[/yellow]",
+    )
+    table.add_row(
+        "Banking Watchlist",
+        f"{compliance.bank_pct:.2f}%",
+        bank_target,
+        "[green]OK[/green]" if compliance.bank_compliant else "[red]VIOLATION[/red]",
+    )
+    sat_name = compliance.max_single_satellite_symbol or "-"
+    table.add_row(
+        f"Max Satellite ({sat_name})",
+        f"{compliance.max_single_satellite_pct:.2f}%",
+        f"<= {compliance.single_satellite_limit_pct:.0f}%",
+        "[green]OK[/green]" if compliance.single_satellite_compliant else "[red]VIOLATION[/red]",
+    )
+    table.add_row(
+        "Margin",
+        f"{compliance.margin_pct:.2f}%",
+        f"<= {compliance.max_margin_allowed_pct:.0f}%",
+        "[green]OK[/green]" if compliance.margin_compliant else "[red]VIOLATION[/red]",
+    )
+    table.add_row("Cash", f"{compliance.cash_pct:.2f}%", "-", "-")
+    console.print(table)
+    if compliance.violations:
+        for v in compliance.violations:
+            console.print(f"[red]Compliance violation:[/red] {v}")
+
+
+@app.command("sync-daily")
+def sync_daily(
+    as_of: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
+    watchlist: str = typer.Option("IDC", help="Comma-separated extra watchlist tickers."),
+    symbols: str | None = typer.Option(None, help="Optional comma-separated symbol subset."),
+    mock: bool = typer.Option(False, "--mock", help="Use MockMarketDataProvider."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
+) -> None:
+    """Sync daily raw Vietcap data to Supabase (no extra calculations or MD reports)."""
+    _run_raw_sync(as_of=as_of, watchlist=watchlist, symbols=symbols, mock=mock, dry_run=dry_run)
+
+
+@app.command("run-daily")
+def run_daily(
+    as_of: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
+    watchlist: str = typer.Option("IDC", help="Comma-separated extra watchlist tickers."),
+    symbols: str | None = typer.Option(None, help="Optional comma-separated symbol subset."),
+    mock: bool = typer.Option(False, "--mock", help="Use MockMarketDataProvider."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
+) -> None:
+    """Run daily data sync, signals, NAV/margin accounting, compliance check, and daily report."""
+    repo, target_date = _run_raw_sync(
+        as_of=as_of,
+        watchlist=watchlist,
+        symbols=symbols,
+        mock=mock,
+        dry_run=dry_run,
+    )
+    sym_filter = _parse_csv(symbols) or None
+    signals = MarketAnalyzer(repo).analyze_universe(
+        as_of_date=target_date,
+        symbols=sym_filter,
+        persist=True,
+    )
+    nav_calc = NavCalculator(repo)
+    snapshot = nav_calc.calculate_and_save_daily_nav(nav_date=target_date, persist=True)
+
+    latest_regime = repo.get_latest_market_regime()
+    regime_label = str((latest_regime or {}).get("regime") or "NEUTRAL")
+    banking_symbols = _resolve_banking_symbols(repo)
+    compliance = nav_calc.check_allocation_compliance(
+        snapshot=snapshot,
+        banking_symbols=banking_symbols,
+        market_regime=regime_label,
+    )
+
+    report_path = ReportGenerator(repo).generate_daily_report(
+        report_date=target_date,
+        nav_snapshot=snapshot,
+        signals=signals,
+        market_regime=latest_regime,
+        compliance=compliance,
+    )
+    console.print(
+        f"[green]Daily pipeline complete[/green]: "
+        f"NAV={snapshot.total_nav:,.0f} VND, signals={len(signals)}, "
+        f"regime={regime_label}, compliant={compliance.is_compliant}, "
+        f"report={report_path}"
+    )
+
+
+@app.command("run-weekly")
+def run_weekly(
+    as_of: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
+    watchlist: str = typer.Option("IDC", help="Comma-separated extra watchlist tickers."),
+    symbols: str | None = typer.Option(None, help="Optional comma-separated symbol subset."),
+    lookback: int = typer.Option(250, "--lookback", help="Volume Profile lookback days (180-500)."),
+    mock: bool = typer.Option(False, "--mock", help="Use MockMarketDataProvider."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
+) -> None:
+    """Run weekly Layer 1 pipeline: Market Regime, Volume Profile, NAV/Margin, Compliance & Report."""
+    repo, target_date = _run_raw_sync(
+        as_of=as_of,
+        watchlist=watchlist,
+        symbols=symbols,
+        mock=mock,
+        dry_run=dry_run,
+    )
+    sym_filter = _parse_csv(symbols) or None
+
+    regime_result = _compute_market_regime(repo, target_date=target_date, persist=True)
+    regime_label = regime_result.regime if regime_result is not None else "NEUTRAL"
+
+    signals = MarketAnalyzer(repo).analyze_universe(
+        as_of_date=target_date,
+        symbols=sym_filter,
+        persist=True,
+    )
+    nav_calc = NavCalculator(repo)
+    snapshot = nav_calc.calculate_and_save_daily_nav(nav_date=target_date, persist=True)
+
+    # Target symbols for Volume Profile: explicit symbols, active watchlist, holdings, or VN30
+    vp_symbols: list[str] = list(sym_filter or [])
+    try:
+        vp_symbols.extend(
+            str(r["symbol"]).upper() for r in repo.get_watchlist(only_active=True) if r.get("symbol")
+        )
+    except Exception:
+        pass
+    vp_symbols.extend(h.symbol for h in snapshot.holdings)
+    if not vp_symbols:
+        vp_symbols.extend(
+            str(t["symbol"]).upper() for t in repo.get_tickers(only_vn30=True)
+        )
+    volume_profiles = _compute_volume_profiles(
+        repo=repo,
+        symbols=vp_symbols,
+        target_date=target_date,
+        lookback_days=lookback,
+        persist=True,
+    )
+
+    banking_symbols = _resolve_banking_symbols(repo)
+    compliance = nav_calc.check_allocation_compliance(
+        snapshot=snapshot,
+        banking_symbols=banking_symbols,
+        market_regime=regime_label,
+    )
+    benchmark = nav_calc.compare_with_vnindex(end_date=target_date)
+
+    report_path = ReportGenerator(repo).generate_weekly_report(
+        report_date=target_date,
+        nav_snapshot=snapshot,
+        signals=signals,
+        market_regime=regime_result,
+        compliance=compliance,
+        benchmark=benchmark,
+        volume_profiles=volume_profiles,
+    )
+
+    if regime_result is not None:
+        console.print(
+            f"[cyan]Market Regime ({regime_result.week_id})[/cyan]: "
+            f"{regime_result.regime} | max_margin={regime_result.max_margin_allowed * 100:.0f}% | "
+            f"dist_days={regime_result.distribution_days} | {regime_result.notes}"
+        )
+    _print_compliance_table(compliance)
+    console.print(
+        f"[green]Weekly pipeline complete[/green]: "
+        f"NAV={snapshot.total_nav:,.0f} VND, volume_profiles={len(volume_profiles)}, "
+        f"signals={len(signals)}, report={report_path}"
+    )
+
+
+@app.command("check-compliance")
+def check_compliance(
+    as_of: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
+    regime: str | None = typer.Option(
+        None,
+        "--regime",
+        help="Override market regime (RISK_ON, NEUTRAL, RISK_OFF).",
+    ),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Run without Supabase."),
+) -> None:
+    """Check portfolio Core-Satellite & margin compliance against fund rules."""
+    target_date = _parse_cli_date(as_of) or date.today()
+    repo = _build_repo(dry_run=dry_run)
+    nav_calc = NavCalculator(repo)
+    snapshot = nav_calc.calculate_and_save_daily_nav(nav_date=target_date, persist=False)
+
+    if regime:
+        regime_label = regime.strip().upper()
+    else:
+        latest = repo.get_latest_market_regime()
+        regime_label = str((latest or {}).get("regime") or "NEUTRAL")
+
+    banking_symbols = _resolve_banking_symbols(repo)
+    compliance = nav_calc.check_allocation_compliance(
+        snapshot=snapshot,
+        banking_symbols=banking_symbols,
+        market_regime=regime_label,
+    )
+    _print_compliance_table(compliance)
 
 
 @app.command("cash-in")

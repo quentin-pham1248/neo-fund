@@ -1,0 +1,52 @@
+# DOC-04: Kiến trúc Hệ thống & Cơ sở Dữ liệu — neo-fund
+
+## 1. Hạ tầng Công nghệ
+- **Ngôn ngữ & Runtime:** Python `>= 3.11` (Typer CLI `fund`, Pandas, Pydantic Settings, httpx, Rich).
+- **Nguồn dữ liệu thị trường:** Vietcap IQ / VCI (`VietcapProvider`) và bộ dữ liệu giả lập kiểm thử (`MockMarketDataProvider`).
+- **Cơ sở dữ liệu:** **Supabase PostgreSQL** (truy cập qua `supabase-py`, `psycopg` và MCP `supabase_mcp`).
+- **Tự động hóa & Trực quan hóa:** **GitHub Actions** (`daily_pipeline.yml`, `weekly_report.yml`) và **Power BI Desktop** (kết nối schema `analytics`).
+
+---
+
+## 2. Luồng Dữ liệu & Tách biệt 2 Tầng
+
+```mermaid
+flowchart LR
+    VCI["Vietcap / VCI API"] -->|"DataCollector (Python)"| SB[("Supabase PostgreSQL")]
+    SB -->|"MarketAnalyzer & NavCalculator"| SB_CALC[("Supabase: Signals, NAV, Regime, VP")]
+    SB_CALC -->|"ReportGenerator (Template)"| RPT["reports/ (Markdown)"]
+    SB_CALC -->|"analytics.* Views"| PBI["Power BI Desktop"]
+    SB_CALC -->|"Chỉ đọc"| AGENTS["Tầng 2: 4 AI Agents"]
+    RPT -->|"Chỉ đọc"| AGENTS
+    AGENTS -->|"Decision Memo & Báo cáo Tuần"| USER["Fund Principal (Quyết định cuối)"]
+```
+
+---
+
+## 3. Từ điển Dữ liệu (Supabase Schema)
+
+### 3.1. Các Bảng & Views Hiện có (Migrations `001` – `005`)
+
+| Tên đối tượng | Schema | Vai trò trong hệ thống |
+| :--- | :--- | :--- |
+| `market_tickers` | `public` | Danh mục mã chứng khoán (`VNINDEX`, `VN30`, `VN100`), sàn niêm yết, ngành. |
+| `market_prices_daily` | `public` | Dữ liệu giá OHLCV hàng ngày (phục vụ tính MA, RSI, RS, VSA và Volume Profile). |
+| `financial_fundamentals` | `public` | Dữ liệu Báo cáo Tài chính quý/năm (Doanh thu, LNST, VCSH, Nợ, CFO...). |
+| `financial_metrics` | `public` | Các chỉ số tài chính mở rộng từ Vietcap (`ROE`, `ROA`, `P/E`, `P/B`...). |
+| `agent_signals` | `public` | Kết quả chấm điểm định lượng hàng ngày của `MarketAnalyzer`. |
+| `cash_transactions` | `public` | Sổ cái nạp / rút tiền mặt của quỹ. |
+| `trade_ledger` | `public` | Sổ cái giao dịch mua / bán cổ phiếu (giá, khối lượng, phí, thuế bán 0.1%). |
+| `portfolio_daily_nav` | `public` | Lịch sử NAV, tiền mặt, giá trị cổ phiếu và TWR lũy kế hàng ngày. |
+| `v_current_holdings` | `analytics` | Danh mục đang nắm giữ hiện tại, giá vốn bình quân và lãi/lỗ chưa thực hiện. |
+| `v_nav_performance` | `analytics` | Lịch sử hiệu suất NAV, TWR, Drawdown và so sánh với `VNINDEX`. |
+| `v_agent_signal_board` | `analytics` | Bảng tổng hợp tín hiệu kỹ thuật & cơ bản mới nhất cho từng mã. |
+
+### 3.2. Các Bảng & Views Quy hoạch Mở rộng (Phục vụ Quy trình mới)
+
+| Tên đối tượng đề xuất | Vai trò & Trường dữ liệu trọng yếu |
+| :--- | :--- |
+| `public.watchlist` | Quản lý danh sách mã được phép giao dịch (`symbol`, `group_type`: `CORE`/`BANK`/`SATELLITE`, `thesis_path`, `last_quarterly_review`, `is_active`). |
+| `public.market_regime_weekly` | Lưu kết quả Market Regime hàng tuần (`week_id`, `regime`: `RISK_ON`/`NEUTRAL`/`RISK_OFF`, `vsa_signals`, `distribution_days`, `breadth_pct_above_ma50`, `max_margin_allowed`). |
+| `public.stock_volume_profile` | Lưu bản đồ cung–cầu theo giá cho `Watchlist` (`symbol`, `as_of_date`, `lookback_days`, `poc`, `vah`, `val`, `hvn_zones`, `lvn_zones`). |
+| Mở rộng `portfolio_daily_nav` & `cash_transactions` | Bổ sung hạch toán Margin: `margin_debt` (dư nợ vay), `margin_interest_rate`, `daily_margin_interest` (lãi vay cộng dồn), `equity_ratio` (tỷ lệ ký quỹ). |
+| `analytics.v_portfolio_compliance` | Tự động kiểm tra tuân thủ: `core_fuevfvnd_pct` (`40%`), `bank_pct` (`20%–30%` hoặc `0%` khi Risk-Off), `max_single_satellite_pct` (`<= 10%`), `margin_pct` (`0%–40%`), `rebalance_needed`. |

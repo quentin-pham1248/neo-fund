@@ -270,3 +270,94 @@ class FundRepository:
             .execute()
         )
         return list(resp.data or [])
+
+    def upsert_watchlist(self, items: list[dict[str, Any]]) -> int:
+        """Upsert watchlist records keyed by symbol."""
+        return self._upsert_batches(
+            "watchlist",
+            items,
+            on_conflict="symbol",
+            date_keys=("last_quarterly_review",),
+        )
+
+    def get_watchlist(
+        self,
+        group_type: str | None = None,
+        only_active: bool = True,
+    ) -> list[dict[str, Any]]:
+        """Fetch watchlist entries ordered by symbol."""
+        query = self.client.table("watchlist").select("*")
+        if only_active:
+            query = query.eq("is_active", True)
+        if group_type is not None:
+            query = query.eq("group_type", group_type)
+        resp = query.order("symbol").execute()
+        return list(resp.data or [])
+
+    def upsert_market_regime(self, regime: dict[str, Any]) -> dict[str, Any]:
+        """Upsert a market_regime_weekly record keyed by week_id."""
+        payload = _normalize_row_dates(regime, ("as_of_date",))
+        resp = (
+            self.client.table("market_regime_weekly")
+            .upsert(payload, on_conflict="week_id")
+            .execute()
+        )
+        return resp.data[0] if resp.data else payload
+
+    def get_market_regime(
+        self,
+        week_id: str | None = None,
+        limit: int = 12,
+    ) -> list[dict[str, Any]]:
+        """Fetch market_regime_weekly records ordered by as_of_date descending."""
+        query = self.client.table("market_regime_weekly").select("*")
+        if week_id is not None:
+            query = query.eq("week_id", week_id)
+        else:
+            query = query.limit(limit)
+        resp = query.order("as_of_date", desc=True).execute()
+        return list(resp.data or [])
+
+    def get_latest_market_regime(self) -> dict[str, Any] | None:
+        """Fetch the most recent market_regime_weekly record, or None if empty."""
+        rows = self.get_market_regime(limit=1)
+        return rows[0] if rows else None
+
+    def upsert_volume_profiles(self, profiles: list[dict[str, Any]]) -> int:
+        """Upsert stock_volume_profile records keyed by (symbol, as_of_date, lookback_days)."""
+        return self._upsert_batches(
+            "stock_volume_profile",
+            profiles,
+            on_conflict="symbol,as_of_date,lookback_days",
+            date_keys=("as_of_date",),
+        )
+
+    def upsert_volume_profile(self, profile: dict[str, Any]) -> dict[str, Any]:
+        """Upsert a single stock_volume_profile record keyed by (symbol, as_of_date, lookback_days)."""
+        payload = _normalize_row_dates(profile, ("as_of_date",))
+        resp = (
+            self.client.table("stock_volume_profile")
+            .upsert(payload, on_conflict="symbol,as_of_date,lookback_days")
+            .execute()
+        )
+        return resp.data[0] if resp.data else payload
+
+    def get_volume_profile(
+        self,
+        symbol: str,
+        as_of_date: date | str | None = None,
+        lookback_days: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch stock_volume_profile records for a symbol ordered by as_of_date descending."""
+        query = (
+            self.client.table("stock_volume_profile")
+            .select("*")
+            .eq("symbol", symbol)
+        )
+        as_of_iso = _to_iso_date(as_of_date)
+        if as_of_iso is not None:
+            query = query.eq("as_of_date", as_of_iso)
+        if lookback_days is not None:
+            query = query.eq("lookback_days", lookback_days)
+        resp = query.order("as_of_date", desc=True).execute()
+        return list(resp.data or [])

@@ -6,8 +6,13 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, Sequence
 
-from fund.agents.analyzer import SignalResult
-from fund.agents.nav_calculator import DailyNavSnapshot, HoldingPosition
+from fund.agents.analyzer import MarketRegimeResult, SignalResult, VolumeProfileResult
+from fund.agents.nav_calculator import (
+    BenchmarkComparison,
+    DailyNavSnapshot,
+    HoldingPosition,
+    PortfolioAllocationCompliance,
+)
 from fund.config import Settings, get_settings
 from fund.db.repository import FundRepository
 
@@ -84,6 +89,152 @@ def _render_signals_table(signals: Sequence[dict[str, Any] | SignalResult], limi
     return lines
 
 
+def _render_market_regime_section(
+    market_regime: MarketRegimeResult | dict[str, Any] | None,
+) -> list[str]:
+    if market_regime is None:
+        return ["_Chưa có dữ liệu Market Regime._", ""]
+
+    if isinstance(market_regime, MarketRegimeResult):
+        week_id = market_regime.week_id
+        as_of = market_regime.as_of_date.isoformat()
+        regime = market_regime.regime
+        vnindex = market_regime.vnindex_close
+        vn30 = market_regime.vn30_close
+        dist_days = market_regime.distribution_days
+        breadth = market_regime.breadth_pct_above_ma50
+        vsa = market_regime.vsa_signals or {}
+        max_margin = market_regime.max_margin_allowed
+        notes = market_regime.notes
+        ma20 = market_regime.ma20
+        ma50 = market_regime.ma50
+        ma200 = market_regime.ma200
+    else:
+        week_id = str(market_regime.get("week_id", "-"))
+        as_of = str(market_regime.get("as_of_date", "-"))
+        regime = str(market_regime.get("regime", "-"))
+        vnindex = market_regime.get("vnindex_close")
+        vn30 = market_regime.get("vn30_close")
+        dist_days = market_regime.get("distribution_days", 0)
+        breadth = market_regime.get("breadth_pct_above_ma50")
+        vsa = market_regime.get("vsa_signals") or {}
+        max_margin = float(market_regime.get("max_margin_allowed") or 0.0)
+        notes = str(market_regime.get("notes") or "")
+        ma20 = market_regime.get("ma20")
+        ma50 = market_regime.get("ma50")
+        ma200 = market_regime.get("ma200")
+
+    bullish_vsa = ", ".join(vsa.get("bullish") or []) or "Không"
+    bearish_vsa = ", ".join(vsa.get("bearish") or []) or "Không"
+    breadth_str = f"{float(breadth):.1f}%" if breadth is not None else "-"
+
+    lines = [
+        "| Chỉ tiêu | Giá trị |",
+        "|---|---:|",
+        f"| Tuần / Ngày | {week_id} ({as_of}) |",
+        f"| Trạng thái (Regime) | **{regime}** |",
+        f"| Margin tối đa cho phép | {max_margin * 100:.0f}% |",
+        f"| VN-Index | {_fmt_num(vnindex, 2)} |",
+        f"| VN30 | {_fmt_num(vn30, 2)} |",
+        f"| Distribution Days (25 phiên) | {dist_days} |",
+        f"| Breadth (% > MA50) | {breadth_str} |",
+        f"| VSA/Wyckoff Tích cực | {bullish_vsa} |",
+        f"| VSA/Wyckoff Thận trọng | {bearish_vsa} |",
+    ]
+    if ma20 is not None or ma50 is not None or ma200 is not None:
+        lines.append(
+            f"| VN-Index MA20 / MA50 / MA200 | {_fmt_num(ma20, 2)} / {_fmt_num(ma50, 2)} / {_fmt_num(ma200, 2)} |"
+        )
+    if notes:
+        lines.append(f"| Nhận định | {notes} |")
+    lines.append("")
+    return lines
+
+
+def _render_compliance_section(
+    compliance: PortfolioAllocationCompliance | None,
+) -> list[str]:
+    if compliance is None:
+        return ["_Chưa có dữ liệu kiểm tra tuân thủ danh mục._", ""]
+
+    overall = "ĐẠT" if compliance.is_compliant else "VI PHẠM"
+    rebalance = "CẦN TÁI CÂN BẰNG" if compliance.rebalance_needed else "Ổn định"
+    bank_target = (
+        "0%"
+        if compliance.bank_target_max_pct == 0.0
+        else f"{compliance.bank_target_min_pct:.0f}%–{compliance.bank_target_max_pct:.0f}%"
+    )
+    sat_label = compliance.max_single_satellite_symbol or "-"
+
+    lines = [
+        f"**Trạng thái:** {overall} | **Tái cân bằng:** {rebalance} | **Regime:** {compliance.market_regime}",
+        "",
+        "| Nhóm tài sản | Tỷ trọng thực tế | Mục tiêu / Giới hạn | Chênh lệch | Tuân thủ |",
+        "|---|---:|---:|---:|---|",
+        (
+            f"| Core ({compliance.core_symbol}) | {compliance.core_pct:.2f}% | "
+            f"{compliance.core_target_pct:.0f}% | {compliance.core_deviation_pct:+.2f}% | "
+            f"{'Đạt' if compliance.core_compliant else 'Lệch'} |"
+        ),
+        (
+            f"| Banking Watchlist | {compliance.bank_pct:.2f}% | "
+            f"{bank_target} | {compliance.bank_deviation_pct:+.2f}% | "
+            f"{'Đạt' if compliance.bank_compliant else 'Vi phạm'} |"
+        ),
+        (
+            f"| Satellite lớn nhất ({sat_label}) | {compliance.max_single_satellite_pct:.2f}% | "
+            f"<= {compliance.single_satellite_limit_pct:.0f}% | - | "
+            f"{'Đạt' if compliance.single_satellite_compliant else 'Vượt trần'} |"
+        ),
+        (
+            f"| Margin | {compliance.margin_pct:.2f}% | "
+            f"<= {compliance.max_margin_allowed_pct:.0f}% | - | "
+            f"{'Đạt' if compliance.margin_compliant else 'Vượt trần'} |"
+        ),
+        f"| Tiền mặt / Satellite khác | {compliance.cash_pct:.2f}% / {compliance.other_satellite_pct:.2f}% | - | - | - |",
+        "",
+    ]
+    if compliance.violations:
+        lines.append("**Cảnh báo vi phạm:**")
+        for v in compliance.violations:
+            lines.append(f"- {v}")
+        lines.append("")
+    return lines
+
+
+def _render_volume_profiles_table(
+    profiles: Sequence[VolumeProfileResult | dict[str, Any]],
+) -> list[str]:
+    if not profiles:
+        return []
+    lines = [
+        "| Mã | Lookback (ngày) | VAL | POC | VAH | Số vùng HVN | Số vùng LVN |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for p in profiles:
+        if isinstance(p, VolumeProfileResult):
+            sym = p.symbol
+            lb = p.lookback_days
+            val = p.val
+            poc = p.poc
+            vah = p.vah
+            hvn_cnt = len(p.hvn_zones)
+            lvn_cnt = len(p.lvn_zones)
+        else:
+            sym = str(p.get("symbol", ""))
+            lb = int(p.get("lookback_days", 0))
+            val = p.get("val")
+            poc = p.get("poc")
+            vah = p.get("vah")
+            hvn_cnt = len(p.get("hvn_zones") or [])
+            lvn_cnt = len(p.get("lvn_zones") or [])
+        lines.append(
+            f"| {sym} | {lb} | {_fmt_vnd(val)} | {_fmt_vnd(poc)} | {_fmt_vnd(vah)} | {hvn_cnt} | {lvn_cnt} |"
+        )
+    lines.append("")
+    return lines
+
+
 class ReportGenerator:
     """Generates Markdown daily and weekly reports under reports/."""
 
@@ -101,6 +252,8 @@ class ReportGenerator:
         nav_snapshot: DailyNavSnapshot,
         signals: Sequence[dict[str, Any] | SignalResult] = (),
         output_dir: Path | None = None,
+        market_regime: MarketRegimeResult | dict[str, Any] | None = None,
+        compliance: PortfolioAllocationCompliance | None = None,
     ) -> Path:
         """Write daily Markdown report to reports/daily/YYYY-MM-DD.md."""
         base_dir = output_dir or (self.settings.reports_dir / "daily")
@@ -133,12 +286,15 @@ class ReportGenerator:
             f"| Tổng NAV | {_fmt_vnd(nav_snapshot.total_nav)} VND |",
             f"| Tiền mặt | {_fmt_vnd(nav_snapshot.cash_balance)} VND |",
             f"| Giá trị cổ phiếu | {_fmt_vnd(nav_snapshot.equity_value)} VND |",
+            f"| Dư nợ Margin | {_fmt_vnd(nav_snapshot.margin_debt)} VND |",
+            f"| Tỷ lệ vốn chủ sở hữu (Equity Ratio) | {nav_snapshot.equity_ratio * 100:.2f}% |",
             f"| Dòng tiền ròng trong ngày | {_fmt_vnd(nav_snapshot.net_cash_flow)} VND |",
             f"| Lợi suất ngày | {_fmt_pct(nav_snapshot.daily_return)} |",
             f"| TWR tích lũy | {_fmt_pct(nav_snapshot.twr_cumulative)} |",
             f"| Lãi/Lỗ đã thực hiện | {_fmt_vnd(nav_snapshot.realized_pnl)} VND |",
             f"| Lãi/Lỗ chưa thực hiện | {_fmt_vnd(nav_snapshot.unrealized_pnl)} VND |",
             f"| VN-Index | {_fmt_num(nav_snapshot.vnindex_close, 2)} |",
+            f"| Lợi suất VN-Index ngày | {_fmt_pct(nav_snapshot.benchmark_vnindex_return)} |",
             "",
             "## 2. Danh mục đang nắm giữ",
             "",
@@ -157,6 +313,26 @@ class ReportGenerator:
                 ]
             )
 
+        if market_regime is not None or compliance is not None:
+            next_idx = 5 if bearish else 4
+            if market_regime is not None:
+                lines.extend(
+                    [
+                        f"## {next_idx}. Market Regime (VSA/Wyckoff)",
+                        "",
+                        *_render_market_regime_section(market_regime),
+                    ]
+                )
+                next_idx += 1
+            if compliance is not None:
+                lines.extend(
+                    [
+                        f"## {next_idx}. Tuân thủ Phân bổ Danh mục",
+                        "",
+                        *_render_compliance_section(compliance),
+                    ]
+                )
+
         out_path.write_text("\n".join(lines), encoding="utf-8")
         return out_path
 
@@ -166,6 +342,10 @@ class ReportGenerator:
         nav_snapshot: DailyNavSnapshot,
         signals: Sequence[dict[str, Any] | SignalResult] = (),
         output_dir: Path | None = None,
+        market_regime: MarketRegimeResult | dict[str, Any] | None = None,
+        compliance: PortfolioAllocationCompliance | None = None,
+        benchmark: BenchmarkComparison | None = None,
+        volume_profiles: Sequence[VolumeProfileResult | dict[str, Any]] = (),
     ) -> Path:
         """Write weekly Markdown report to reports/weekly/YYYY-Www.md."""
         base_dir = output_dir or (self.settings.reports_dir / "weekly")
@@ -183,6 +363,11 @@ class ReportGenerator:
                 )
             except Exception:
                 nav_history = []
+            if market_regime is None:
+                try:
+                    market_regime = self.repository.get_latest_market_regime()
+                except Exception:
+                    market_regime = None
 
         weekly_return: float | None = None
         if len(nav_history) >= 2:
@@ -205,19 +390,53 @@ class ReportGenerator:
             "| Chỉ tiêu | Giá trị |",
             "|---|---:|",
             f"| Tổng NAV cuối tuần | {_fmt_vnd(nav_snapshot.total_nav)} VND |",
+            f"| Dư nợ Margin | {_fmt_vnd(nav_snapshot.margin_debt)} VND |",
+            f"| Tỷ lệ vốn chủ sở hữu | {nav_snapshot.equity_ratio * 100:.2f}% |",
             f"| TWR tuần | {_fmt_pct(weekly_return)} |",
             f"| TWR tích lũy | {_fmt_pct(nav_snapshot.twr_cumulative)} |",
             f"| Lãi/Lỗ đã thực hiện | {_fmt_vnd(nav_snapshot.realized_pnl)} VND |",
             f"| Lãi/Lỗ chưa thực hiện | {_fmt_vnd(nav_snapshot.unrealized_pnl)} VND |",
             f"| VN-Index | {_fmt_num(nav_snapshot.vnindex_close, 2)} |",
-            "",
-            "## 2. Danh mục cuối tuần",
-            "",
-            *_render_holdings_table(nav_snapshot.holdings),
-            "## 3. Bảng xếp hạng Tín hiệu (Top 20)",
-            "",
-            *_render_signals_table(sorted_signals, limit=20),
         ]
+        if benchmark is not None and benchmark.observations > 0:
+            lines.extend(
+                [
+                    f"| Lợi suất VN-Index cùng kỳ | {_fmt_pct(benchmark.benchmark_return)} |",
+                    f"| Vượt trội (Excess Return) | {_fmt_pct(benchmark.excess_return)} |",
+                    f"| Alpha / Beta | {_fmt_pct(benchmark.alpha)} / {_fmt_num(benchmark.beta, 2)} |",
+                    (
+                        f"| Max Drawdown (Quỹ / VN-Index) | "
+                        f"{_fmt_pct(benchmark.portfolio_max_drawdown)} / "
+                        f"{_fmt_pct(benchmark.benchmark_max_drawdown)} |"
+                    ),
+                ]
+            )
+        lines.extend(
+            [
+                "",
+                "## 2. Market Regime (VSA/Wyckoff)",
+                "",
+                *_render_market_regime_section(market_regime),
+                "## 3. Tuân thủ Phân bổ Danh mục (Portfolio Compliance)",
+                "",
+                *_render_compliance_section(compliance),
+                "## 4. Danh mục cuối tuần",
+                "",
+                *_render_holdings_table(nav_snapshot.holdings),
+                "## 5. Bảng xếp hạng Tín hiệu (Top 20)",
+                "",
+                *_render_signals_table(sorted_signals, limit=20),
+            ]
+        )
+
+        if volume_profiles:
+            lines.extend(
+                [
+                    "## 6. Hồ sơ Khối lượng (Volume Profile — POC / VAH / VAL)",
+                    "",
+                    *_render_volume_profiles_table(volume_profiles),
+                ]
+            )
 
         out_path.write_text("\n".join(lines), encoding="utf-8")
         return out_path

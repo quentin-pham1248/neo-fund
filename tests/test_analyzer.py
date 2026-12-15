@@ -2,7 +2,15 @@
 
 from datetime import date, timedelta
 
-from fund.agents.analyzer import analyze_ticker
+import pandas as pd
+
+from fund.agents.analyzer import (
+    MarketRegimeCalculator,
+    VolumeProfileCalculator,
+    analyze_ticker,
+    count_distribution_days,
+    detect_vsa_signals,
+)
 from fund.providers import MockMarketDataProvider
 
 
@@ -75,3 +83,239 @@ def test_analyze_ticker_with_mock_provider() -> None:
     db_dict = res.to_db_dict()
     assert db_dict["symbol"] == "IDC"
     assert db_dict["score"] == res.score
+
+
+def _make_ohlcv_bars(
+    closes: list[float],
+    volumes: list[float] | None = None,
+    start: date = date(2025, 1, 1),
+    spread_pct: float = 0.015,
+) -> list[dict]:
+    rows = []
+    for i, c in enumerate(closes):
+        vol = volumes[i] if volumes is not None else 1_000_000.0
+        rows.append(
+            {
+                "trade_date": (start + timedelta(days=i)).isoformat(),
+                "open": c * (1.0 - spread_pct * 0.2),
+                "high": c * (1.0 + spread_pct),
+                "low": c * (1.0 - spread_pct),
+                "close": c,
+                "volume": vol,
+            }
+        )
+    return rows
+
+
+def test_count_distribution_days_threshold() -> None:
+    # 5 sessions: day 1 drops 0.3% on higher vol (dist), day 2 drops 0.1% (not >0.2%),
+    # day 3 drops 0.5% on lower vol (not dist), day 4 drops 0.5% on higher vol (dist)
+    closes = [1000.0, 997.0, 996.0, 991.0, 986.0]
+    volumes = [100.0, 120.0, 150.0, 110.0, 130.0]
+    df = pd.DataFrame(_make_ohlcv_bars(closes, volumes))
+    assert count_distribution_days(df, window=25) == 2
+
+
+def test_detect_vsa_signals_all_patterns() -> None:
+    base_closes = [100.0] * 20
+    base_vols = [1000.0] * 20
+    bars = _make_ohlcv_bars(base_closes, base_vols, spread_pct=0.02)
+
+    # 1. STOPPING_VOLUME: drops below prev low, closes in upper half, volume >= 1.5x MA20
+    bars.append(
+        {
+            "trade_date": (date(2025, 1, 1) + timedelta(days=20)).isoformat(),
+            "open": 99.0,
+            "high": 100.0,
+            "low": 94.0,
+            "close": 99.0,  # close_pos = (99-94)/6 = 0.833 >= 0.5
+            "volume": 2000.0,
+        }
+    )
+    res_sv = detect_vsa_signals(pd.DataFrame(bars), lookback_bars=1)
+    assert "STOPPING_VOLUME" in res_sv["bullish"]
+
+    # 2. EFFORT_TO_RISE_SOS: wide up bar, close > 70% range, vol >= 1.3x MA20
+    bars.append(
+        {
+            "trade_date": (date(2025, 1, 1) + timedelta(days=21)).isoformat(),
+            "open": 99.0,
+            "high": 106.0,
+            "low": 98.5,
+            "close": 105.5,  # close_pos = 7/7.5 = 0.933 > 0.70
+            "volume": 1800.0,
+        }
+    )
+    res_sos = detect_vsa_signals(pd.DataFrame(bars), lookback_bars=1)
+    assert "EFFORT_TO_RISE_SOS" in res_sos["bullish"]
+
+    # 3. UPTHRUST_UT: breaks above prior 5-bar high (106), closes in lower half, high vol
+    bars.append(
+        {
+            "trade_date": (date(2025, 1, 1) + timedelta(days=22)).isoformat(),
+            "open": 105.5,
+            "high": 109.0,
+            "low": 103.0,
+            "close": 104.0,  # close_pos = 1/6 = 0.167 <= 0.50
+            "volume": 1900.0,
+        }
+    )
+    res_ut = detect_vsa_signals(pd.DataFrame(bars), lookback_bars=1)
+    assert "UPTHRUST_UT" in res_ut["bearish"]
+
+    # 4. EFFORT_WITHOUT_RESULT: high volume (>= 1.5x) with narrow spread and tiny move
+    bars.append(
+        {
+            "trade_date": (date(2025, 1, 1) + timedelta(days=23)).isoformat(),
+            "open": 104.0,
+            "high": 104.6,
+            "low": 103.8,
+            "close": 104.1,
+            "volume": 2200.0,
+        }
+    )
+    res_ewr = detect_vsa_signals(pd.DataFrame(bars), lookback_bars=1)
+    assert "EFFORT_WITHOUT_RESULT" in res_ewr["bearish"]
+
+    # 5. NO_SUPPLY: slight down bar, narrow spread, vol < previous 2 sessions
+    bars.append(
+        {
+            "trade_date": (date(2025, 1, 1) + timedelta(days=24)).isoformat(),
+            "open": 104.0,
+            "high": 104.2,
+            "low": 103.5,
+            "close": 103.8,
+            "volume": 600.0,
+        }
+    )
+    res_ns = detect_vsa_signals(pd.DataFrame(bars), lookback_bars=1)
+    assert "NO_SUPPLY" in res_ns["bullish"]
+
+    # 6. NO_DEMAND: weak up bar, narrow spread, vol < previous 2 sessions
+    bars.append(
+        {
+            "trade_date": (date(2025, 1, 1) + timedelta(days=25)).isoformat(),
+            "open": 103.8,
+            "high": 104.3,
+            "low": 103.7,
+            "close": 104.1,
+            "volume": 400.0,
+        }
+    )
+    res_nd = detect_vsa_signals(pd.DataFrame(bars), lookback_bars=1)
+    assert "NO_DEMAND" in res_nd["bearish"]
+
+
+def test_market_regime_calculator_risk_on() -> None:
+    vnindex = _make_series(start_price=1100.0, step=1.2, days=260, volume=800_000)
+    vn30 = _make_series(start_price=1150.0, step=1.3, days=260, volume=400_000)
+    universe = {
+        "AAA": _make_series(start_price=20_000.0, step=50.0, days=70),
+        "BBB": _make_series(start_price=30_000.0, step=60.0, days=70),
+        "CCC": _make_series(start_price=50_000.0, step=-30.0, days=70),
+    }
+
+    calc = MarketRegimeCalculator()
+    res = calc.calculate(vnindex, vn30_prices=vn30, universe_prices=universe)
+    assert res is not None
+    assert res.regime == "RISK_ON"
+    assert res.max_margin_allowed == 0.40
+    assert res.breadth_pct_above_ma50 is not None
+    assert round(res.breadth_pct_above_ma50, 2) == 66.67
+    assert res.distribution_days == 0
+    assert res.ma20 is not None and res.ma50 is not None and res.ma200 is not None
+    assert res.ma10w is not None and res.ma20w is not None and res.ma50w is not None
+    assert res.vn30_close is not None
+
+    db_dict = res.to_db_dict()
+    assert db_dict["regime"] == "RISK_ON"
+    assert db_dict["max_margin_allowed"] == 0.40
+    assert db_dict["week_id"].startswith("2025-W")
+
+
+def test_market_regime_calculator_risk_off_and_neutral() -> None:
+    # Downtrend -> VNINDEX < MA50 -> RISK_OFF
+    vnindex_down = _make_series(start_price=1350.0, step=-1.5, days=220, volume=900_000)
+    calc = MarketRegimeCalculator()
+    res_off = calc.calculate(vnindex_down, breadth_pct_above_ma50=25.0)
+    assert res_off is not None
+    assert res_off.regime == "RISK_OFF"
+    assert res_off.max_margin_allowed == 0.0
+
+    # Uptrend above MA50 & MA20, but breadth 40% (30-50%) -> NEUTRAL
+    vnindex_up = _make_series(start_price=1100.0, step=1.0, days=120, volume=800_000)
+    res_neutral = calc.calculate(vnindex_up, breadth_pct_above_ma50=40.0)
+    assert res_neutral is not None
+    assert res_neutral.regime == "NEUTRAL"
+    assert res_neutral.max_margin_allowed == 0.0
+
+
+def test_volume_profile_calculator_poc_vah_val_and_zones() -> None:
+    # Build 200 bars: 120 bars clustered around 50.0 with high volume (POC & HVN),
+    # 20 bars transitioning through 55-60 with low volume (LVN),
+    # 60 bars around 65.0 with moderate volume.
+    bars: list[dict] = []
+    start = date(2025, 1, 1)
+    for i in range(120):
+        c = 50.0 + (i % 3) * 0.2
+        bars.append(
+            {
+                "trade_date": (start + timedelta(days=i)).isoformat(),
+                "open": c - 0.3,
+                "high": c + 0.5,
+                "low": c - 0.5,
+                "close": c,
+                "volume": 2_000_000.0,
+            }
+        )
+    for i in range(120, 140):
+        c = 52.0 + (i - 120) * 0.65
+        bars.append(
+            {
+                "trade_date": (start + timedelta(days=i)).isoformat(),
+                "open": c - 0.2,
+                "high": c + 0.3,
+                "low": c - 0.3,
+                "close": c,
+                "volume": 100_000.0,
+            }
+        )
+    for i in range(140, 200):
+        c = 65.0 + (i % 3) * 0.2
+        bars.append(
+            {
+                "trade_date": (start + timedelta(days=i)).isoformat(),
+                "open": c - 0.3,
+                "high": c + 0.5,
+                "low": c - 0.5,
+                "close": c,
+                "volume": 800_000.0,
+            }
+        )
+
+    vp_calc = VolumeProfileCalculator(num_bins=40, default_lookback_days=250)
+    res = vp_calc.calculate("FPT", bars, lookback_days=200)
+    assert res is not None
+    assert res.symbol == "FPT"
+    assert res.bars_used == 200
+    assert res.val <= res.poc <= res.vah
+    assert 49.0 <= res.poc <= 51.5
+    assert len(res.hvn_zones) >= 1
+    assert len(res.lvn_zones) >= 1
+    assert all("low" in z and "high" in z and "volume" in z for z in res.hvn_zones)
+
+    # Lookback slicing check (last 60 bars only -> around 65.0)
+    res_60 = vp_calc.calculate("FPT", bars, lookback_days=60)
+    assert res_60 is not None
+    assert res_60.bars_used == 60
+    assert res_60.poc >= 64.0
+
+    db_dict = res.to_db_dict()
+    assert db_dict["symbol"] == "FPT"
+    assert db_dict["lookback_days"] == 200
+    assert db_dict["poc"] == res.poc
+
+
+def test_volume_profile_calculator_empty_returns_none() -> None:
+    vp_calc = VolumeProfileCalculator()
+    assert vp_calc.calculate("FPT", []) is None
