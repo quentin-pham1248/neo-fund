@@ -1,4 +1,4 @@
-name: Daily Fund Pipeline
+name: Daily Raw Data Sync
 
 on:
   schedule:
@@ -6,11 +6,8 @@ on:
     - cron: "30 8 * * 1-5"
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
-  run-daily:
+  sync-daily:
     runs-on: ubuntu-latest
 
     steps:
@@ -28,23 +25,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
 
-      - name: Run daily fund pipeline
+      - name: Sync raw Vietcap data to Supabase
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           VIETCAP_RATE_LIMIT_SEC: ${{ vars.VIETCAP_RATE_LIMIT_SEC || '0.4' }}
         run: |
-          fund run-daily
-
-      - name: Commit and push daily reports
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add reports/
-          if git diff --staged --quiet; then
-            echo "No report updates to commit."
-          else
-            git commit -m "chore(reports): daily update $(TZ=Asia/Ho_Chi_Minh date +%Y-%m-%d)"
-            git push
-          fi
+          fund sync-daily
