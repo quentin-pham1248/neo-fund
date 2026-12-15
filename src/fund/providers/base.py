@@ -1,0 +1,132 @@
+"""Base models and abstract interface for market data providers."""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+from datetime import date
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+
+class TickerInfo(BaseModel):
+    """Metadata for a listed equity ticker or market index."""
+
+    symbol: str
+    name: str | None = None
+    exchange: str | None = None
+    sector: str | None = None
+    industry: str | None = None
+    is_vn30: bool = False
+    is_vn100: bool = False
+    is_watchlist: bool = False
+    is_benchmark: bool = False
+
+
+class DailyPrice(BaseModel):
+    """Daily OHLCV and full Vietcap trading bar for a ticker or index."""
+
+    symbol: str
+    trade_date: date
+    open: float | None = None
+    high: float | None = None
+    low: float | None = None
+    close: float
+    volume: int = 0
+    value: float | None = None
+    adj_close: float | None = None
+    market_cap: float | None = None
+    total_shares: float | None = None
+    ceiling_price: float | None = None
+    floor_price: float | None = None
+    reference_price: float | None = None
+    match_price: float | None = None
+    price_change: float | None = None
+    percent_price_change: float | None = None
+    average_price: float | None = None
+    reference_price_adjusted: float | None = None
+    open_price_adjusted: float | None = None
+    close_price_adjusted: float | None = None
+    highest_price_adjusted: float | None = None
+    lowest_price_adjusted: float | None = None
+    average_price_adjusted: float | None = None
+    price_change_adjusted: float | None = None
+    percent_price_change_adjusted: float | None = None
+    total_match_volume: float | None = None
+    total_match_value: float | None = None
+    total_deal_volume: float | None = None
+    total_deal_value: float | None = None
+    total_buy_trade: float | None = None
+    total_buy_trade_volume: float | None = None
+    total_sell_trade: float | None = None
+    total_sell_trade_volume: float | None = None
+    total_buy_unmatched_volume: float | None = None
+    total_sell_unmatched_volume: float | None = None
+    foreign_buy_volume_total: float | None = None
+    foreign_buy_value_total: float | None = None
+    foreign_sell_volume_total: float | None = None
+    foreign_sell_value_total: float | None = None
+    foreign_net_volume_total: float | None = None
+    foreign_net_value_total: float | None = None
+    foreign_owned_percentage: float | None = None
+
+
+class FinancialMetric(BaseModel):
+    """Dictionary entry mapping a Vietcap financial statement field_code to its label."""
+
+    section: str
+    field_code: str
+    title_vi: str | None = None
+    title_en: str | None = None
+    level: int | None = None
+    parent: str | None = None
+
+
+class FundamentalRecord(BaseModel):
+    """Quarterly or annual financial statement and ratio record."""
+
+    symbol: str
+    period_type: Literal["Q", "Y"]
+    year: int = Field(ge=2021)
+    quarter: int = Field(default=0, ge=0, le=4)
+    report_date: date | None = None
+    revenue: float | None = None
+    net_income: float | None = None
+    total_assets: float | None = None
+    total_equity: float | None = None
+    total_debt: float | None = None
+    cfo: float | None = None
+    eps: float | None = None
+    pe: float | None = None
+    pb: float | None = None
+    roe: float | None = None
+    roa: float | None = None
+    debt_to_equity: float | None = None
+    gross_margin: float | None = None
+    net_margin: float | None = None
+    raw_json: dict[str, Any] | None = None
+
+
+class MarketDataProvider(ABC):
+    """Abstract interface for fetching Vietnamese equity market data."""
+
+    @abstractmethod
+    def get_index_members(self, index_name: str) -> list[TickerInfo]:
+        """Return constituent tickers for an index (e.g. VNINDEX, VN30, VN100)."""
+
+    @abstractmethod
+    def get_daily_prices(
+        self,
+        symbol: str,
+        start_date: date,
+        end_date: date | None = None,
+    ) -> list[DailyPrice]:
+        """Return daily OHLCV bars for ``symbol`` between ``start_date`` and ``end_date``."""
+
+    @abstractmethod
+    def get_fundamentals(
+        self,
+        symbol: str,
+        start_year: int = 2021,
+    ) -> list[FundamentalRecord]:
+        """Return quarterly and annual fundamental records from ``start_year`` onward."""

@@ -1,0 +1,592 @@
+"""Live Vietcap market data provider using verified trading & IQ endpoints."""
+
+from __future__ import annotations
+
+import logging
+import time
+from datetime import date, datetime, time as dt_time, timezone
+from typing import Any
+
+import httpx
+
+from fund.providers.base import (
+    DailyPrice,
+    FinancialMetric,
+    FundamentalRecord,
+    MarketDataProvider,
+    TickerInfo,
+)
+
+logger = logging.getLogger(__name__)
+
+TRADING_BASE_URL = "https://trading.vietcap.com.vn/api"
+IQ_BASE_URL = "https://iq.vietcap.com.vn/api/iq-insight-service/v1"
+
+DEFAULT_HEADERS: dict[str, str] = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "application/json, text/plain, */*",
+    "Origin": "https://trading.vietcap.com.vn",
+    "Referer": "https://trading.vietcap.com.vn/",
+}
+
+
+def _to_float(val: Any) -> float | None:
+    if val is None or val == "":
+        return None
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return None
+
+
+def _to_int(val: Any, default: int = 0) -> int:
+    if val is None or val == "":
+        return default
+    try:
+        return int(float(val))
+    except (TypeError, ValueError):
+        return default
+
+
+def _quarter_end_date(year: int, period_type: str, quarter: int) -> date:
+    if period_type == "Y" or quarter == 0:
+        return date(year, 12, 31)
+    month = quarter * 3
+    day = 30 if month in (6, 9) else 31
+    return date(year, month, day)
+
+
+class VietcapProvider(MarketDataProvider):
+    """Market data provider backed by Vietcap public trading and IQ APIs.
+
+    Verified endpoints:
+    - GET  https://trading.vietcap.com.vn/api/price/symbols/getByGroup?group={VN30|VN100}
+    - GET  https://trading.vietcap.com.vn/api/price/symbols/getAll
+    - POST https://trading.vietcap.com.vn/api/chart/OHLCChart/gap-chart
+    - GET  https://iq.vietcap.com.vn/api/iq-insight-service/v1/company/{symbol}
+    - GET  https://iq.vietcap.com.vn/api/iq-insight-service/v1/company/{symbol}/financial-statement?section=INCOME_STATEMENT
+    - GET  https://iq.vietcap.com.vn/api/iq-insight-service/v1/company/{symbol}/statistics-financial
+    """
+
+    def __init__(
+        self,
+        rate_limit_sec: float = 0.4,
+        timeout_sec: float = 20.0,
+        max_retries: int = 3,
+        backoff_base: float = 0.5,
+        client: httpx.Client | None = None,
+    ) -> None:
+        self.rate_limit_sec = max(0.0, rate_limit_sec)
+        self.max_retries = max(1, max_retries)
+        self.backoff_base = max(0.0, backoff_base)
+        self._owns_client = client is None
+        self._client = client or httpx.Client(
+            headers=DEFAULT_HEADERS,
+            timeout=timeout_sec,
+            follow_redirects=True,
+        )
+        self._last_request_ts: float = 0.0
+        self._all_symbols_cache: dict[str, dict[str, Any]] | None = None
+        self._group_cache: dict[str, set[str]] = {}
+
+    def close(self) -> None:
+        """Close the underlying HTTP client if owned by this instance."""
+        if self._owns_client:
+            self._client.close()
+
+    def __enter__(self) -> VietcapProvider:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def _throttle(self) -> None:
+        if self.rate_limit_sec <= 0:
+            return
+        elapsed = time.monotonic() - self._last_request_ts
+        if elapsed < self.rate_limit_sec:
+            time.sleep(self.rate_limit_sec - elapsed)
+
+    def _request_json(
+        self,
+        method: str,
+        url: str,
+        *,
+        params: dict[str, Any] | None = None,
+        json_body: dict[str, Any] | None = None,
+    ) -> Any:
+        last_exc: Exception | None = None
+        for attempt in range(self.max_retries):
+            self._throttle()
+            try:
+                self._last_request_ts = time.monotonic()
+                resp = self._client.request(
+                    method,
+                    url,
+                    params=params,
+                    json=json_body,
+                )
+                if resp.status_code in (429, 500, 502, 503, 504):
+                    resp.raise_for_status()
+                resp.raise_for_status()
+                return resp.json()
+            except (httpx.RequestError, httpx.HTTPStatusError) as exc:
+                last_exc = exc
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                if status is not None and status < 500 and status != 429:
+                    raise
+                if attempt + 1 < self.max_retries:
+                    delay = self.backoff_base * (2**attempt)
+                    logger.warning(
+                        "Vietcap request failed (%s %s, attempt %d/%d): %s; retrying in %.2fs",
+                        method,
+                        url,
+                        attempt + 1,
+                        self.max_retries,
+                        exc,
+                        delay,
+                    )
+                    if delay > 0:
+                        time.sleep(delay)
+        assert last_exc is not None
+        raise last_exc
+
+    def _get_group_symbols(self, group: str) -> set[str]:
+        key = group.strip().upper()
+        if key not in self._group_cache:
+            data = self._request_json(
+                "GET",
+                f"{TRADING_BASE_URL}/price/symbols/getByGroup",
+                params={"group": key},
+            )
+            self._group_cache[key] = {
+                str(item["symbol"]).strip().upper()
+                for item in (data or [])
+                if item.get("symbol")
+            }
+        return self._group_cache[key]
+
+    def _get_all_symbols_map(self) -> dict[str, dict[str, Any]]:
+        if self._all_symbols_cache is None:
+            data = self._request_json("GET", f"{TRADING_BASE_URL}/price/symbols/getAll")
+            self._all_symbols_cache = {
+                str(item["symbol"]).strip().upper(): item
+                for item in (data or [])
+                if item.get("symbol")
+            }
+        return self._all_symbols_cache
+
+    def _build_ticker_info(
+        self,
+        symbol: str,
+        meta: dict[str, Any] | None,
+        vn30: set[str],
+        vn100: set[str],
+    ) -> TickerInfo:
+        meta = meta or {}
+        name = meta.get("enOrganName") or meta.get("organName") or meta.get("enOrganShortName")
+        return TickerInfo(
+            symbol=symbol,
+            name=name,
+            exchange=meta.get("board"),
+            is_vn30=symbol in vn30,
+            is_vn100=symbol in vn100,
+            is_benchmark=False,
+        )
+
+    def get_index_members(self, index_name: str) -> list[TickerInfo]:
+        key = index_name.strip().upper()
+        if key not in {"VNINDEX", "VN30", "VN100"}:
+            raise ValueError(f"Unsupported index_name: {index_name}")
+
+        vn30 = self._get_group_symbols("VN30")
+        vn100 = self._get_group_symbols("VN100")
+        all_map = self._get_all_symbols_map()
+
+        if key in {"VN30", "VN100"}:
+            target = vn30 if key == "VN30" else vn100
+            return [
+                self._build_ticker_info(sym, all_map.get(sym), vn30, vn100)
+                for sym in sorted(target)
+            ]
+
+        # VNINDEX: benchmark index record + all HOSE-listed stocks
+        members: list[TickerInfo] = [
+            TickerInfo(
+                symbol="VNINDEX",
+                name="VN-Index Benchmark",
+                exchange="HOSE",
+                sector="Index",
+                industry="Market Index",
+                is_benchmark=True,
+            )
+        ]
+        for sym in sorted(all_map):
+            meta = all_map[sym]
+            if meta.get("board") == "HOSE" and meta.get("type") == "STOCK":
+                members.append(self._build_ticker_info(sym, meta, vn30, vn100))
+        return members
+
+    def get_company_profile(self, symbol: str) -> dict[str, Any]:
+        """Fetch company overview metadata (sector, industry, organName) from Vietcap IQ."""
+        sym = symbol.strip().upper()
+        payload = self._request_json("GET", f"{IQ_BASE_URL}/company/{sym}")
+        return payload.get("data") or {}
+
+    def _parse_iq_price_item(self, sym: str, item: dict[str, Any]) -> DailyPrice | None:
+        raw_date = (item.get("tradingDate") or "")[:10]
+        if not raw_date:
+            return None
+        try:
+            trade_dt = date.fromisoformat(raw_date)
+        except ValueError:
+            return None
+
+        close_px = _to_float(
+            item.get("closePrice")
+            if item.get("closePrice") is not None
+            else item.get("closeIndex")
+        )
+        if close_px is None:
+            return None
+
+        adj_close = _to_float(item.get("closePriceAdjusted"))
+        return DailyPrice(
+            symbol=sym,
+            trade_date=trade_dt,
+            open=_to_float(
+                item.get("openPrice") if item.get("openPrice") is not None else item.get("openIndex")
+            ),
+            high=_to_float(
+                item.get("highestPrice") if item.get("highestPrice") is not None else item.get("highestIndex")
+            ),
+            low=_to_float(
+                item.get("lowestPrice") if item.get("lowestPrice") is not None else item.get("lowestIndex")
+            ),
+            close=close_px,
+            volume=_to_int(item.get("totalVolume"), 0),
+            value=_to_float(item.get("totalValue")),
+            adj_close=adj_close if adj_close is not None else close_px,
+            market_cap=_to_float(item.get("marketCap")),
+            total_shares=_to_float(item.get("totalShares")),
+            ceiling_price=_to_float(item.get("ceilingPrice")),
+            floor_price=_to_float(item.get("floorPrice")),
+            reference_price=_to_float(item.get("referencePrice")),
+            match_price=_to_float(item.get("matchPrice")),
+            price_change=_to_float(
+                item.get("priceChange") if item.get("priceChange") is not None else item.get("indexChange")
+            ),
+            percent_price_change=_to_float(
+                item.get("percentPriceChange")
+                if item.get("percentPriceChange") is not None
+                else item.get("percentIndexChange")
+            ),
+            average_price=_to_float(item.get("averagePrice")),
+            reference_price_adjusted=_to_float(item.get("referencePriceAdjusted")),
+            open_price_adjusted=_to_float(item.get("openPriceAdjusted")),
+            close_price_adjusted=adj_close,
+            highest_price_adjusted=_to_float(item.get("highestPriceAdjusted")),
+            lowest_price_adjusted=_to_float(item.get("lowestPriceAdjusted")),
+            average_price_adjusted=_to_float(item.get("averagePriceAdjusted")),
+            price_change_adjusted=_to_float(item.get("priceChangeAdjusted")),
+            percent_price_change_adjusted=_to_float(item.get("percentPriceChangeAdjusted")),
+            total_match_volume=_to_float(item.get("totalMatchVolume")),
+            total_match_value=_to_float(item.get("totalMatchValue")),
+            total_deal_volume=_to_float(item.get("totalDealVolume")),
+            total_deal_value=_to_float(item.get("totalDealValue")),
+            total_buy_trade=_to_float(item.get("totalBuyTrade")),
+            total_buy_trade_volume=_to_float(item.get("totalBuyTradeVolume")),
+            total_sell_trade=_to_float(item.get("totalSellTrade")),
+            total_sell_trade_volume=_to_float(item.get("totalSellTradeVolume")),
+            total_buy_unmatched_volume=_to_float(item.get("totalBuyUnmatchedVolume")),
+            total_sell_unmatched_volume=_to_float(item.get("totalSellUnmatchedVolume")),
+            foreign_buy_volume_total=_to_float(item.get("foreignBuyVolumeTotal")),
+            foreign_buy_value_total=_to_float(item.get("foreignBuyValueTotal")),
+            foreign_sell_volume_total=_to_float(item.get("foreignSellVolumeTotal")),
+            foreign_sell_value_total=_to_float(item.get("foreignSellValueTotal")),
+            foreign_net_volume_total=_to_float(item.get("foreignNetVolumeTotal")),
+            foreign_net_value_total=_to_float(item.get("foreignNetValueTotal")),
+            foreign_owned_percentage=_to_float(item.get("foreignOwnedPercentage")),
+        )
+
+    def _get_daily_prices_iq(
+        self,
+        sym: str,
+        start_date: date,
+        end: date,
+    ) -> list[DailyPrice]:
+        """Fetch full 40+ field daily trading history from Vietcap IQ paginated endpoints."""
+        from_str = start_date.strftime("%Y%m%d")
+        to_str = end.strftime("%Y%m%d")
+        is_index = sym in {"VNINDEX", "VN30", "HNXINDEX", "UPCOMINDEX"}
+        bars: dict[date, DailyPrice] = {}
+        page = 0
+
+        while True:
+            if is_index:
+                url = f"{IQ_BASE_URL}/market-indices/history"
+                params: dict[str, Any] = {
+                    "index": sym,
+                    "fromDate": from_str,
+                    "toDate": to_str,
+                    "page": page,
+                    "size": 250,
+                }
+            else:
+                url = f"{IQ_BASE_URL}/company/{sym}/price-history"
+                params = {
+                    "fromDate": from_str,
+                    "toDate": to_str,
+                    "page": page,
+                    "size": 250,
+                }
+
+            payload = self._request_json("GET", url, params=params)
+            data = (payload or {}).get("data") or {}
+            content = data.get("content") or []
+            if not content:
+                break
+
+            for item in content:
+                bar = self._parse_iq_price_item(sym, item)
+                if bar is not None and start_date <= bar.trade_date <= end:
+                    bars[bar.trade_date] = bar
+
+            total_pages = _to_int(data.get("totalPages"), 0)
+            page += 1
+            if page >= total_pages:
+                break
+
+        return [bars[d] for d in sorted(bars)]
+
+    def get_daily_prices(
+        self,
+        symbol: str,
+        start_date: date,
+        end_date: date | None = None,
+    ) -> list[DailyPrice]:
+        sym = symbol.strip().upper()
+        end = end_date or date.today()
+        if start_date > end:
+            return []
+
+        try:
+            iq_bars = self._get_daily_prices_iq(sym, start_date, end)
+            if iq_bars:
+                return iq_bars
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code if exc.response is not None else None
+            if status != 404:
+                logger.debug("IQ price-history unavailable for %s (%s), falling back to gap-chart", sym, exc)
+        except Exception as exc:
+            logger.debug("IQ price-history error for %s (%s), falling back to gap-chart", sym, exc)
+
+        end_dt = datetime.combine(end, dt_time(23, 59, 59), tzinfo=timezone.utc)
+        calendar_days = max(1, (end - start_date).days + 1)
+        # Trading days are ~5/7 of calendar days; request a generous buffer so start_date is covered.
+        count_back = max(30, int(calendar_days * 0.8) + 60)
+
+        payload = self._request_json(
+            "POST",
+            f"{TRADING_BASE_URL}/chart/OHLCChart/gap-chart",
+            json_body={
+                "timeFrame": "ONE_DAY",
+                "symbols": [sym],
+                "to": int(end_dt.timestamp()),
+                "countBack": count_back,
+            },
+        )
+        if not payload:
+            return []
+
+        series = payload[0]
+        timestamps = series.get("t") or []
+        opens = series.get("o") or []
+        highs = series.get("h") or []
+        lows = series.get("l") or []
+        closes = series.get("c") or []
+        volumes = series.get("v") or []
+        values = series.get("accumulatedValue") or []
+
+        bars: dict[date, DailyPrice] = {}
+        for idx, raw_ts in enumerate(timestamps):
+            ts = _to_int(raw_ts, -1)
+            if ts < 0 or idx >= len(closes):
+                continue
+            close_px = _to_float(closes[idx])
+            if close_px is None:
+                continue
+            trade_dt = datetime.fromtimestamp(ts, tz=timezone.utc).date()
+            if trade_dt < start_date or trade_dt > end:
+                continue
+
+            bars[trade_dt] = DailyPrice(
+                symbol=sym,
+                trade_date=trade_dt,
+                open=_to_float(opens[idx]) if idx < len(opens) else None,
+                high=_to_float(highs[idx]) if idx < len(highs) else None,
+                low=_to_float(lows[idx]) if idx < len(lows) else None,
+                close=close_px,
+                volume=_to_int(volumes[idx]) if idx < len(volumes) else 0,
+                value=_to_float(values[idx]) if idx < len(values) else None,
+                adj_close=close_px,
+            )
+
+        return [bars[d] for d in sorted(bars)]
+
+    def get_financial_metrics(self, symbol: str) -> list[FinancialMetric]:
+        """Fetch financial statement field_code -> Vietnamese/English label dictionary."""
+        sym = symbol.strip().upper()
+        payload = self._request_json("GET", f"{IQ_BASE_URL}/company/{sym}/financial-statement/metrics")
+        data = (payload or {}).get("data") or {}
+        metrics: list[FinancialMetric] = []
+        for section in ("BALANCE_SHEET", "INCOME_STATEMENT", "CASH_FLOW", "NOTE"):
+            for item in data.get(section) or []:
+                field_code = item.get("field")
+                if not field_code:
+                    continue
+                metrics.append(
+                    FinancialMetric(
+                        section=section,
+                        field_code=str(field_code),
+                        title_vi=item.get("titleVi") or item.get("fullTitleVi"),
+                        title_en=item.get("titleEn") or item.get("fullTitleEn"),
+                        level=item.get("level"),
+                        parent=item.get("parent"),
+                    )
+                )
+        return metrics
+
+    def get_fundamentals(
+        self,
+        symbol: str,
+        start_year: int = 2021,
+    ) -> list[FundamentalRecord]:
+        sym = symbol.strip().upper()
+        min_year = max(start_year, 2021)
+
+        sections_map: dict[str, dict[tuple[str, int, int], dict[str, Any]]] = {}
+        for section, raw_key in (
+            ("INCOME_STATEMENT", "income_statement"),
+            ("BALANCE_SHEET", "balance_sheet"),
+            ("CASH_FLOW", "cash_flow"),
+            ("NOTE", "note"),
+        ):
+            try:
+                resp = self._request_json(
+                    "GET",
+                    f"{IQ_BASE_URL}/company/{sym}/financial-statement",
+                    params={"section": section},
+                )
+            except Exception as exc:
+                logger.warning("Failed to fetch %s for %s: %s", section, sym, exc)
+                sections_map[raw_key] = {}
+                continue
+
+            fs_data = (resp or {}).get("data") or {}
+            parsed: dict[tuple[str, int, int], dict[str, Any]] = {}
+            for ptype, rows in (("Q", fs_data.get("quarters") or []), ("Y", fs_data.get("years") or [])):
+                for row in rows:
+                    yr = _to_int(row.get("yearReport"), 0)
+                    if yr < min_year:
+                        continue
+                    length_rep = _to_int(row.get("lengthReport"), 0)
+                    if ptype == "Y":
+                        quarter = 0
+                    elif 1 <= length_rep <= 4:
+                        quarter = length_rep
+                    else:
+                        continue
+                    parsed[(ptype, yr, quarter)] = row
+            sections_map[raw_key] = parsed
+
+        stats_resp = self._request_json(
+            "GET",
+            f"{IQ_BASE_URL}/company/{sym}/statistics-financial",
+        )
+
+        # Index statistics-financial by (period_type, year, quarter)
+        stats_by_period: dict[tuple[str, int, int], dict[str, Any]] = {}
+        for row in (stats_resp or {}).get("data") or []:
+            yr = _to_int(row.get("yearReport") or row.get("year"), 0)
+            q_raw = _to_int(row.get("quarter"), -1)
+            if yr < min_year or q_raw < 0:
+                continue
+            if q_raw == 5:
+                key = ("Y", yr, 0)
+            elif 1 <= q_raw <= 4:
+                key = ("Q", yr, q_raw)
+            else:
+                continue
+            stats_by_period[key] = row
+
+        all_keys: set[tuple[str, int, int]] = set(stats_by_period)
+        for sec_dict in sections_map.values():
+            all_keys.update(sec_dict)
+
+        records: list[FundamentalRecord] = []
+        for key in sorted(all_keys, key=lambda item: (item[1], item[0], item[2])):
+            period_type, yr, quarter = key
+            inc = sections_map["income_statement"].get(key, {})
+            bs = sections_map["balance_sheet"].get(key, {})
+            cf = sections_map["cash_flow"].get(key, {})
+            note = sections_map["note"].get(key, {})
+            st = stats_by_period.get(key, {})
+
+            revenue = _to_float(inc.get("isa3"))
+            net_income = _to_float(inc.get("isa22"))
+            if net_income is None:
+                net_income = _to_float(inc.get("isa20"))
+
+            total_assets = _to_float(bs.get("bsa53"))
+            total_equity = _to_float(bs.get("bsa78")) or _to_float(bs.get("bsa79"))
+            st_debt = _to_float(bs.get("bsa56"))
+            lt_debt = _to_float(bs.get("bsa71"))
+            if st_debt is not None or lt_debt is not None:
+                total_debt: float | None = (st_debt or 0.0) + (lt_debt or 0.0)
+            else:
+                total_debt = _to_float(bs.get("bsa54"))
+            cfo = _to_float(cf.get("cfa18"))
+
+            raw_json: dict[str, Any] = {}
+            if inc:
+                raw_json["income_statement"] = inc
+            if bs:
+                raw_json["balance_sheet"] = bs
+            if cf:
+                raw_json["cash_flow"] = cf
+            if note:
+                raw_json["note"] = note
+            if st:
+                raw_json["statistics"] = st
+
+            records.append(
+                FundamentalRecord(
+                    symbol=sym,
+                    period_type=period_type,  # type: ignore[arg-type]
+                    year=yr,
+                    quarter=quarter,
+                    report_date=_quarter_end_date(yr, period_type, quarter),
+                    revenue=revenue,
+                    net_income=net_income,
+                    total_assets=total_assets,
+                    total_equity=total_equity,
+                    total_debt=total_debt,
+                    cfo=cfo,
+                    eps=_to_float(inc.get("isa23")),
+                    pe=_to_float(st.get("pe")),
+                    pb=_to_float(st.get("pb")),
+                    roe=_to_float(st.get("roe")),
+                    roa=_to_float(st.get("roa")),
+                    debt_to_equity=_to_float(st.get("debtToEquity")),
+                    gross_margin=_to_float(st.get("grossMargin")),
+                    net_margin=_to_float(st.get("afterTaxProfitMargin")),
+                    raw_json=raw_json or None,
+                )
+            )
+
+        return records

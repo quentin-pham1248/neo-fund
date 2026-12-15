@@ -1,0 +1,272 @@
+"""Repository layer for reading and writing fund data in Supabase."""
+
+from datetime import date, datetime
+from typing import Any
+
+from supabase import Client
+
+from fund.db.client import get_supabase_client
+
+_DEFAULT_CHUNK_SIZE = 500
+_PAGE_SIZE = 1000
+
+
+def _to_iso_date(value: date | datetime | str | None) -> str | None:
+    """Normalize a date/datetime/str value to an ISO YYYY-MM-DD string."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    return str(value)
+
+
+def _normalize_row_dates(row: dict[str, Any], date_keys: tuple[str, ...]) -> dict[str, Any]:
+    """Return a shallow copy of row with specified date fields serialized to ISO."""
+    normalized = dict(row)
+    for key in date_keys:
+        if key in normalized and normalized[key] is not None:
+            normalized[key] = _to_iso_date(normalized[key])
+    return normalized
+
+
+class FundRepository:
+    """Data access repository backed by Supabase tables."""
+
+    def __init__(self, client: Client | None = None, chunk_size: int = _DEFAULT_CHUNK_SIZE) -> None:
+        self._client = client
+        self._chunk_size = chunk_size
+
+    @property
+    def client(self) -> Client:
+        """Lazily initialize and return the Supabase client."""
+        if self._client is None:
+            self._client = get_supabase_client()
+        return self._client
+
+    def _fetch_all_pages(self, query: Any) -> list[dict[str, Any]]:
+        """Fetch all rows from a PostgREST query by paginating past the 1,000-row cap."""
+        rows: list[dict[str, Any]] = []
+        offset = 0
+        while True:
+            resp = query.range(offset, offset + _PAGE_SIZE - 1).execute()
+            batch = list(resp.data or [])
+            rows.extend(batch)
+            if len(batch) < _PAGE_SIZE:
+                break
+            offset += _PAGE_SIZE
+        return rows
+
+    def _upsert_batches(
+        self,
+        table: str,
+        rows: list[dict[str, Any]],
+        on_conflict: str,
+        date_keys: tuple[str, ...] = (),
+    ) -> int:
+        """Upsert rows in chunks and return the total number of rows processed."""
+        if not rows:
+            return 0
+        total = 0
+        for idx in range(0, len(rows), self._chunk_size):
+            batch = [
+                _normalize_row_dates(row, date_keys) if date_keys else dict(row)
+                for row in rows[idx : idx + self._chunk_size]
+            ]
+            self.client.table(table).upsert(batch, on_conflict=on_conflict).execute()
+            total += len(batch)
+        return total
+
+    def upsert_tickers(self, tickers: list[dict[str, Any]]) -> int:
+        """Upsert market_tickers records keyed by symbol."""
+        return self._upsert_batches("market_tickers", tickers, on_conflict="symbol")
+
+    def upsert_prices(self, prices: list[dict[str, Any]]) -> int:
+        """Upsert market_prices_daily records keyed by (symbol, trade_date)."""
+        return self._upsert_batches(
+            "market_prices_daily",
+            prices,
+            on_conflict="symbol,trade_date",
+            date_keys=("trade_date",),
+        )
+
+    def upsert_fundamentals(self, records: list[dict[str, Any]]) -> int:
+        """Upsert financial_fundamentals records keyed by (symbol, period_type, year, quarter)."""
+        return self._upsert_batches(
+            "financial_fundamentals",
+            records,
+            on_conflict="symbol,period_type,year,quarter",
+            date_keys=("report_date",),
+        )
+
+    def upsert_financial_metrics(self, metrics: list[dict[str, Any]]) -> int:
+        """Upsert financial_metrics dictionary records keyed by (section, field_code)."""
+        return self._upsert_batches(
+            "financial_metrics",
+            metrics,
+            on_conflict="section,field_code",
+        )
+
+    def insert_signal(self, signal: dict[str, Any]) -> dict[str, Any]:
+        """Upsert an agent_signals record keyed by (symbol, signal_date)."""
+        payload = _normalize_row_dates(signal, ("signal_date",))
+        resp = (
+            self.client.table("agent_signals")
+            .upsert(payload, on_conflict="symbol,signal_date")
+            .execute()
+        )
+        return resp.data[0] if resp.data else payload
+
+    def get_tickers(
+        self,
+        only_vn30: bool = False,
+        only_vn100: bool = False,
+        only_watchlist: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Fetch tickers from market_tickers with optional universe filters."""
+        query = self.client.table("market_tickers").select("*")
+        if only_vn30:
+            query = query.eq("is_vn30", True)
+        if only_vn100:
+            query = query.eq("is_vn100", True)
+        if only_watchlist:
+            query = query.eq("is_watchlist", True)
+        resp = query.order("symbol").execute()
+        return list(resp.data or [])
+
+    def get_prices(
+        self,
+        symbol: str,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch daily OHLCV prices for a symbol ordered by trade_date ascending."""
+        query = (
+            self.client.table("market_prices_daily")
+            .select("*")
+            .eq("symbol", symbol)
+        )
+        start_iso = _to_iso_date(start_date)
+        end_iso = _to_iso_date(end_date)
+        if start_iso is not None:
+            query = query.gte("trade_date", start_iso)
+        if end_iso is not None:
+            query = query.lte("trade_date", end_iso)
+        return self._fetch_all_pages(query.order("trade_date"))
+
+    def get_fundamentals(
+        self,
+        symbol: str,
+        start_year: int = 2021,
+    ) -> list[dict[str, Any]]:
+        """Fetch financial_fundamentals for a symbol from start_year onward."""
+        resp = (
+            self.client.table("financial_fundamentals")
+            .select("*")
+            .eq("symbol", symbol)
+            .gte("year", start_year)
+            .order("year")
+            .order("quarter")
+            .execute()
+        )
+        return list(resp.data or [])
+
+    def get_trades(
+        self,
+        symbol: str | None = None,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch trade_ledger entries ordered by trade_date and id ascending."""
+        query = self.client.table("trade_ledger").select("*")
+        if symbol is not None:
+            query = query.eq("symbol", symbol)
+        start_iso = _to_iso_date(start_date)
+        end_iso = _to_iso_date(end_date)
+        if start_iso is not None:
+            query = query.gte("trade_date", start_iso)
+        if end_iso is not None:
+            query = query.lte("trade_date", end_iso)
+        resp = query.order("trade_date").order("id").execute()
+        return list(resp.data or [])
+
+    def insert_trade(self, trade: dict[str, Any]) -> dict[str, Any]:
+        """Insert a trade_ledger record."""
+        payload = _normalize_row_dates(trade, ("trade_date",))
+        resp = self.client.table("trade_ledger").insert(payload).execute()
+        return resp.data[0] if resp.data else payload
+
+    def get_cash_transactions(
+        self,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch cash_transactions ordered by tx_date and id ascending."""
+        query = self.client.table("cash_transactions").select("*")
+        start_iso = _to_iso_date(start_date)
+        end_iso = _to_iso_date(end_date)
+        if start_iso is not None:
+            query = query.gte("tx_date", start_iso)
+        if end_iso is not None:
+            query = query.lte("tx_date", end_iso)
+        resp = query.order("tx_date").order("id").execute()
+        return list(resp.data or [])
+
+    def insert_cash_transaction(self, tx: dict[str, Any]) -> dict[str, Any]:
+        """Insert a cash_transactions record."""
+        payload = _normalize_row_dates(tx, ("tx_date",))
+        resp = self.client.table("cash_transactions").insert(payload).execute()
+        return resp.data[0] if resp.data else payload
+
+    def upsert_daily_nav(self, nav: dict[str, Any]) -> dict[str, Any]:
+        """Upsert a portfolio_daily_nav record keyed by nav_date."""
+        payload = _normalize_row_dates(nav, ("nav_date",))
+        resp = (
+            self.client.table("portfolio_daily_nav")
+            .upsert(payload, on_conflict="nav_date")
+            .execute()
+        )
+        return resp.data[0] if resp.data else payload
+
+    def get_daily_nav(
+        self,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch portfolio_daily_nav rows ordered by nav_date ascending."""
+        query = self.client.table("portfolio_daily_nav").select("*")
+        start_iso = _to_iso_date(start_date)
+        end_iso = _to_iso_date(end_date)
+        if start_iso is not None:
+            query = query.gte("nav_date", start_iso)
+        if end_iso is not None:
+            query = query.lte("nav_date", end_iso)
+        resp = query.order("nav_date").execute()
+        return list(resp.data or [])
+
+    def get_latest_signals(
+        self,
+        signal_date: date | str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch agent_signals for a given date, or the most recent date if omitted."""
+        target_date = _to_iso_date(signal_date)
+        if target_date is None:
+            latest = (
+                self.client.table("agent_signals")
+                .select("signal_date")
+                .order("signal_date", desc=True)
+                .limit(1)
+                .execute()
+            )
+            if not latest.data:
+                return []
+            target_date = latest.data[0]["signal_date"]
+        resp = (
+            self.client.table("agent_signals")
+            .select("*")
+            .eq("signal_date", target_date)
+            .order("score", desc=True)
+            .execute()
+        )
+        return list(resp.data or [])
