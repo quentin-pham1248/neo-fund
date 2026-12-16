@@ -9,7 +9,16 @@ from typing import Any, Literal, Sequence
 from fund.config import Settings, get_settings
 from fund.db.repository import FundRepository
 
-TradeSide = Literal["BUY", "SELL"]
+TradeSide = Literal[
+    "BUY",
+    "SELL",
+    "STOCK_DIVIDEND",
+    "BONUS",
+    "SPLIT",
+    "RIGHTS_ISSUE",
+]
+_RECEIVING_SIDES = ("BUY", "STOCK_DIVIDEND", "BONUS", "SPLIT", "RIGHTS_ISSUE")
+_ZERO_COST_SIDES = ("STOCK_DIVIDEND", "BONUS", "SPLIT")
 CashTxType = Literal["DEPOSIT", "WITHDRAW", "DIVIDEND", "FEE", "MARGIN_INTEREST"]
 MarketRegimeType = Literal["RISK_ON", "NEUTRAL", "RISK_OFF"]
 
@@ -50,6 +59,8 @@ class DailyNavSnapshot:
     total_assets: float = 0.0
     equity_ratio: float = 0.0
     benchmark_vnindex_return: float | None = None
+    dividend_receivable: float = 0.0
+    stock_receivable_value: float = 0.0
 
     def to_db_dict(self) -> dict[str, Any]:
         """Convert to a dict matching public.portfolio_daily_nav columns."""
@@ -136,27 +147,81 @@ def compute_trade_amounts(
     fee: float | None = None,
     tax: float | None = None,
 ) -> tuple[float, float, float]:
-    """Return (fee, tax, total_amount) for a Vietnam equity trade.
+    """Return (fee, tax, total_amount) for a Vietnam equity trade or corporate action.
 
     For BUY: total_amount = gross + fee (cash outflow), tax = 0.
     For SELL: total_amount = gross - fee - tax (net cash inflow), tax = 0.1% of gross.
+    For STOCK_DIVIDEND, BONUS, SPLIT: price may be 0; fee = 0, tax = 0, total_amount = 0.
+    For RIGHTS_ISSUE: subscription outflow; fee defaults to 0.0 if None, tax = 0.0.
     """
     if quantity <= 0:
         raise ValueError("Trade quantity must be positive.")
+
+    if side in _ZERO_COST_SIDES:
+        if price < 0:
+            raise ValueError("Trade price cannot be negative.")
+        return 0.0, 0.0, 0.0
+
     if price <= 0:
         raise ValueError("Trade price must be positive.")
 
     gross = quantity * price
-    computed_fee = round(gross * fee_rate, 2) if fee is None else round(float(fee), 2)
     if side == "BUY":
+        computed_fee = round(gross * fee_rate, 2) if fee is None else round(float(fee), 2)
+        computed_tax = 0.0 if tax is None else round(float(tax), 2)
+        total_amount = round(gross + computed_fee + computed_tax, 2)
+    elif side == "RIGHTS_ISSUE":
+        computed_fee = 0.0 if fee is None else round(float(fee), 2)
         computed_tax = 0.0 if tax is None else round(float(tax), 2)
         total_amount = round(gross + computed_fee + computed_tax, 2)
     elif side == "SELL":
+        computed_fee = round(gross * fee_rate, 2) if fee is None else round(float(fee), 2)
         computed_tax = round(gross * sell_tax_rate, 2) if tax is None else round(float(tax), 2)
         total_amount = round(gross - computed_fee - computed_tax, 2)
     else:
         raise ValueError(f"Unsupported trade side: {side}")
     return computed_fee, computed_tax, total_amount
+
+
+def _quantity_held_before(
+    trades: Sequence[dict[str, Any]],
+    symbol: str,
+    ex_date: date,
+) -> float:
+    """Return net share quantity held strictly before ex_date for a symbol."""
+    qty = 0.0
+    sym_upper = symbol.upper()
+    for tr in sorted(trades, key=lambda r: (_parse_date(r["trade_date"]), r.get("id", 0))):
+        if str(tr["symbol"]).upper() != sym_upper:
+            continue
+        if _parse_date(tr["trade_date"]) >= ex_date:
+            continue
+        side = str(tr["side"]).upper()
+        tr_qty = float(tr["quantity"])
+        if side in _RECEIVING_SIDES:
+            qty += tr_qty
+        elif side == "SELL":
+            qty = max(0.0, qty - tr_qty)
+    return qty
+
+
+def _is_dividend_paid_in_cash(
+    cash_transactions: Sequence[dict[str, Any]],
+    symbol: str,
+    ex_date: date,
+    as_of_date: date,
+) -> bool:
+    """Return True if a DIVIDEND cash transaction for symbol was already recorded on/after ex_date."""
+    sym_upper = symbol.upper()
+    for tx in cash_transactions:
+        if str(tx.get("tx_type", "")).upper() != "DIVIDEND":
+            continue
+        tx_dt = _parse_date(tx["tx_date"])
+        if ex_date <= tx_dt <= as_of_date:
+            note = str(tx.get("note") or "").upper()
+            if sym_upper in note:
+                return True
+    return False
 
 
 def compute_portfolio_state(
@@ -173,6 +238,7 @@ def compute_portfolio_state(
     day_count_basis: int = 365,
     prev_accrued_margin_interest: float = 0.0,
     prev_vnindex_close: float | None = None,
+    corporate_events: Sequence[dict[str, Any]] = (),
 ) -> DailyNavSnapshot:
     """Compute cash, margin debt, accrued interest, holdings, PnL, and net TWR."""
     if day_count_basis <= 0:
@@ -224,11 +290,14 @@ def compute_portfolio_state(
         )
 
         pos = positions.setdefault(sym, {"quantity": 0.0, "total_cost": 0.0})
-        if side == "BUY":
+        if side in ("BUY", "RIGHTS_ISSUE"):
             cost_added = qty * price + fee
             pos["quantity"] += qty
             pos["total_cost"] += cost_added
-            raw_cash -= cost_added
+            if cost_added > 0:
+                raw_cash -= cost_added
+        elif side in _ZERO_COST_SIDES:
+            pos["quantity"] += qty
         elif side == "SELL":
             if qty > pos["quantity"] + 1e-6:
                 raise ValueError(
@@ -281,9 +350,45 @@ def compute_portfolio_state(
 
     holdings.sort(key=lambda h: h.market_value, reverse=True)
 
+    dividend_receivable = 0.0
+    stock_receivable_value = 0.0
+    for ev in corporate_events:
+        status = str(ev.get("status", "PENDING")).upper()
+        if status in ("IGNORED", "APPLIED"):
+            continue
+        ex_raw = ev.get("ex_date")
+        if ex_raw is None:
+            continue
+        ex_dt = _parse_date(ex_raw)
+        if ex_dt > as_of_date:
+            continue
+
+        sym = str(ev["symbol"]).upper()
+        entitled_qty = _quantity_held_before(trades, sym, ex_dt)
+        if entitled_qty <= 0:
+            continue
+
+        cash_div = float(ev.get("cash_dividend_per_share") or 0.0)
+        if cash_div > 0 and not _is_dividend_paid_in_cash(
+            cash_transactions, sym, ex_dt, as_of_date
+        ):
+            dividend_receivable += entitled_qty * cash_div
+
+        stock_ratio = float(ev.get("stock_ratio") or 0.0)
+        if stock_ratio > 0:
+            pos_info = positions.get(sym)
+            fallback_price = (
+                pos_info["total_cost"] / pos_info["quantity"]
+                if pos_info and pos_info["quantity"] > 0
+                else 0.0
+            )
+            last_close = float(prices_by_symbol.get(sym, fallback_price))
+            stock_receivable_value += entitled_qty * stock_ratio * last_close
+
+    equity_value += stock_receivable_value
     cash_balance = max(0.0, raw_cash)
     margin_debt = max(0.0, -raw_cash)
-    total_assets = cash_balance + equity_value
+    total_assets = cash_balance + equity_value + dividend_receivable
 
     daily_margin_interest = (
         margin_debt * (margin_annual_rate / day_count_basis)
@@ -328,6 +433,8 @@ def compute_portfolio_state(
         total_assets=round(total_assets, 2),
         equity_ratio=round(equity_ratio, 6),
         benchmark_vnindex_return=benchmark_vnindex_return,
+        dividend_receivable=round(dividend_receivable, 2),
+        stock_receivable_value=round(stock_receivable_value, 2),
     )
 
 
@@ -636,6 +743,146 @@ class NavCalculator:
         }
         return self.repository.insert_trade(payload)
 
+    def record_dividend(
+        self,
+        tx_date: date,
+        symbol: str,
+        amount: float,
+        currency: str = "VND",
+        note: str | None = None,
+    ) -> dict[str, Any]:
+        """Record a cash dividend transaction for a symbol."""
+        sym = symbol.strip().upper()
+        effective_note = note if note else f"Cash dividend {sym}"
+        if sym not in effective_note.upper():
+            effective_note = f"{sym}: {effective_note}"
+        return self.record_cash_transaction(
+            tx_date=tx_date,
+            tx_type="DIVIDEND",
+            amount=amount,
+            currency=currency,
+            note=effective_note,
+        )
+
+    def record_corporate_action(
+        self,
+        trade_date: date,
+        symbol: str,
+        side: Literal["STOCK_DIVIDEND", "BONUS", "SPLIT", "RIGHTS_ISSUE"],
+        quantity: float,
+        price: float = 0.0,
+        fee: float | None = None,
+        tax: float | None = None,
+        note: str | None = None,
+    ) -> dict[str, Any]:
+        """Record a share corporate action (stock dividend, bonus, split, or rights issue)."""
+        side_upper = side.strip().upper()
+        if side_upper not in ("STOCK_DIVIDEND", "BONUS", "SPLIT", "RIGHTS_ISSUE"):
+            raise ValueError(f"Unsupported corporate action side: {side}")
+        return self.record_trade(
+            trade_date=trade_date,
+            symbol=symbol,
+            side=side_upper,  # type: ignore[arg-type]
+            quantity=quantity,
+            price=price,
+            fee=fee,
+            tax=tax,
+            note=note,
+        )
+
+    def apply_due_corporate_events(
+        self,
+        as_of_date: date | None = None,
+    ) -> list[dict[str, Any]]:
+        """Auto-apply due cash dividends and stock/bonus/split events up to as_of_date.
+
+        Leaves RIGHTS_ISSUE events as PENDING for explicit user confirmation.
+        """
+        target_date = as_of_date or date.today()
+        events = self.repository.get_corporate_events(end_date=target_date)
+        if not events:
+            return []
+
+        trades = self.repository.get_trades(end_date=target_date)
+        cash_txs = self.repository.get_cash_transactions(end_date=target_date)
+        applied: list[dict[str, Any]] = []
+
+        for ev in events:
+            status = str(ev.get("status", "PENDING")).upper()
+            if status not in ("PENDING", "RECEIVABLE"):
+                continue
+
+            exec_raw = ev.get("execution_date")
+            ex_raw = ev.get("ex_date")
+            if exec_raw is None or ex_raw is None:
+                continue
+
+            exec_dt = _parse_date(exec_raw)
+            if exec_dt > target_date:
+                continue
+            ex_dt = _parse_date(ex_raw)
+
+            event_code = str(ev.get("event_code") or "").upper()
+            issue_price = ev.get("issue_price")
+            if event_code == "RIGHTS_ISSUE" or (
+                issue_price is not None and float(issue_price) > 0
+            ):
+                continue
+
+            sym = str(ev["symbol"]).upper()
+            entitled_qty = _quantity_held_before(trades, sym, ex_dt)
+            if entitled_qty <= 0:
+                continue
+
+            cash_div = float(ev.get("cash_dividend_per_share") or 0.0)
+            stock_ratio = float(ev.get("stock_ratio") or 0.0)
+            did_apply = False
+
+            if cash_div > 0 and not _is_dividend_paid_in_cash(
+                cash_txs, sym, ex_dt, target_date
+            ):
+                amount = round(entitled_qty * cash_div, 2)
+                if amount > 0:
+                    self.record_dividend(
+                        tx_date=exec_dt,
+                        symbol=sym,
+                        amount=amount,
+                        note=f"Auto cash dividend {sym} (event #{ev.get('id')})",
+                    )
+                    did_apply = True
+
+            if stock_ratio > 0:
+                new_shares = round(entitled_qty * stock_ratio, 6)
+                if new_shares > 0:
+                    event_name_upper = str(ev.get("event_name") or "").upper()
+                    if event_code in ("STOCK_DIVIDEND", "BONUS", "SPLIT"):
+                        action_side = event_code
+                    elif "SPLIT" in event_name_upper or "CHIA TÁCH" in event_name_upper:
+                        action_side = "SPLIT"
+                    elif "BONUS" in event_name_upper or "THƯỞNG" in event_name_upper:
+                        action_side = "BONUS"
+                    else:
+                        action_side = "STOCK_DIVIDEND"
+
+                    self.record_corporate_action(
+                        trade_date=exec_dt,
+                        symbol=sym,
+                        side=action_side,  # type: ignore[arg-type]
+                        quantity=new_shares,
+                        price=0.0,
+                        fee=0.0,
+                        tax=0.0,
+                        note=f"Auto {action_side} {sym} (event #{ev.get('id')})",
+                    )
+                    did_apply = True
+
+            if did_apply:
+                if ev.get("id") is not None:
+                    self.repository.update_corporate_event_status(ev["id"], "APPLIED")
+                applied.append(ev)
+
+        return applied
+
     def calculate_and_save_daily_nav(
         self,
         nav_date: date | None = None,
@@ -645,8 +892,15 @@ class NavCalculator:
         target_date = nav_date or date.today()
         cash_txs = self.repository.get_cash_transactions(end_date=target_date)
         trades = self.repository.get_trades(end_date=target_date)
+        get_events = getattr(self.repository, "get_corporate_events", None)
+        corporate_events = get_events(end_date=target_date) if callable(get_events) else []
 
         held_symbols = {str(t["symbol"]).upper() for t in trades}
+        held_symbols.update(
+            str(ev["symbol"]).upper()
+            for ev in corporate_events
+            if ev.get("symbol")
+        )
         prices_by_symbol: dict[str, float] = {}
         for sym in held_symbols:
             rows = self.repository.get_prices(sym, end_date=target_date)
@@ -682,6 +936,7 @@ class NavCalculator:
             sell_tax_rate=self.settings.sell_tax_rate,
             margin_annual_rate=self.margin_annual_rate,
             prev_vnindex_close=prev_vnindex_close,
+            corporate_events=corporate_events,
         )
 
         if persist:
