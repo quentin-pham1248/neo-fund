@@ -319,3 +319,103 @@ def test_volume_profile_calculator_poc_vah_val_and_zones() -> None:
 def test_volume_profile_calculator_empty_returns_none() -> None:
     vp_calc = VolumeProfileCalculator()
     assert vp_calc.calculate("FPT", []) is None
+
+
+def test_analyze_ticker_uses_adjusted_prices_no_false_bearish_on_split() -> None:
+    start = date(2025, 1, 1)
+    prices: list[dict] = []
+    # 60-day steady uptrend in adjusted terms (20.0 -> 25.9),
+    # with a 2:1 split on day 50 so unadjusted prices drop 50% from ~50.0 to 25.0.
+    for i in range(60):
+        adj_c = 20.0 + 0.1 * i
+        factor = 2.0 if i < 50 else 1.0
+        prices.append(
+            {
+                "trade_date": (start + timedelta(days=i)).isoformat(),
+                "open": adj_c * 0.99 * factor,
+                "high": adj_c * 1.01 * factor,
+                "low": adj_c * 0.98 * factor,
+                "close": adj_c * factor,
+                "open_price_adjusted": adj_c * 0.99,
+                "highest_price_adjusted": adj_c * 1.01,
+                "lowest_price_adjusted": adj_c * 0.98,
+                "close_price_adjusted": adj_c,
+                "volume": 500_000,
+            }
+        )
+
+    res = analyze_ticker("FPT", prices)
+    assert res is not None
+    assert res.last_close == 25.9
+    assert res.ma20 is not None and res.ma50 is not None
+    assert res.last_close > res.ma20 > res.ma50
+    assert res.high_52w is not None and res.high_52w < 27.0
+    assert res.signal != "BEARISH"
+    assert res.score > 50.0
+    assert "Below MA20" not in res.rationale
+    assert "Below MA50" not in res.rationale
+
+    # Without adjusted columns, the 50% unadjusted drop on split date causes a false BEARISH signal
+    unadjusted_only = [
+        {k: v for k, v in p.items() if not k.endswith("_adjusted")}
+        for p in prices
+    ]
+    res_unadj = analyze_ticker("FPT", unadjusted_only)
+    assert res_unadj is not None
+    assert res_unadj.score < 50.0
+    assert "Below MA20" in res_unadj.rationale
+    assert "Below MA50" in res_unadj.rationale
+
+
+def test_analyze_ticker_falls_back_to_adj_close() -> None:
+    start = date(2025, 1, 1)
+    prices: list[dict] = []
+    for i in range(60):
+        adj_c = 30.0 + 0.15 * i
+        factor = 1.5 if i < 55 else 1.0
+        prices.append(
+            {
+                "trade_date": (start + timedelta(days=i)).isoformat(),
+                "open": adj_c * factor,
+                "high": adj_c * 1.01 * factor,
+                "low": adj_c * 0.99 * factor,
+                "close": adj_c * factor,
+                "adj_close": adj_c,
+                "volume": 300_000,
+            }
+        )
+
+    res = analyze_ticker("MBB", prices)
+    assert res is not None
+    assert res.last_close == 30.0 + 0.15 * 59
+    assert res.ma20 is not None and res.last_close > res.ma20
+    assert res.signal != "BEARISH"
+
+
+def test_volume_profile_calculator_uses_adjusted_prices() -> None:
+    start = date(2025, 1, 1)
+    bars: list[dict] = []
+    # First 40 bars: unadjusted around 100.0 (pre-2:1 split), adjusted around 50.0.
+    # Last 20 bars: both unadjusted and adjusted around 50.0.
+    for i in range(60):
+        adj_c = 50.0 + (i % 3) * 0.2
+        factor = 2.0 if i < 40 else 1.0
+        bars.append(
+            {
+                "trade_date": (start + timedelta(days=i)).isoformat(),
+                "open": (adj_c - 0.3) * factor,
+                "high": (adj_c + 0.5) * factor,
+                "low": (adj_c - 0.5) * factor,
+                "close": adj_c * factor,
+                "open_price_adjusted": adj_c - 0.3,
+                "highest_price_adjusted": adj_c + 0.5,
+                "lowest_price_adjusted": adj_c - 0.5,
+                "close_price_adjusted": adj_c,
+                "volume": 1_000_000.0,
+            }
+        )
+
+    vp_calc = VolumeProfileCalculator(num_bins=20, default_lookback_days=250)
+    res = vp_calc.calculate("FPT", bars, lookback_days=60)
+    assert res is not None
+    assert 49.0 <= res.val <= res.poc <= res.vah <= 51.5
