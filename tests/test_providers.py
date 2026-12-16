@@ -8,6 +8,8 @@ from datetime import date, datetime, timezone
 import httpx
 import pytest
 
+from fund.agents.collector import DataCollector
+from fund.config import Settings
 from fund.providers import (
     DailyPrice,
     FundamentalRecord,
@@ -16,6 +18,7 @@ from fund.providers import (
     TickerInfo,
     VietcapProvider,
 )
+from fund.providers.base import CorporateEvent
 
 
 class TestMockMarketDataProvider:
@@ -64,6 +67,29 @@ class TestMockMarketDataProvider:
         assert len(quarterly) > 0
         assert all(r.quarter == 0 for r in annual)
         assert all(1 <= r.quarter <= 4 for r in quarterly)
+
+    def test_get_corporate_events(self) -> None:
+        provider = MockMarketDataProvider()
+        events = provider.get_corporate_events("FPT")
+        assert len(events) == 2
+        assert all(isinstance(e, CorporateEvent) for e in events)
+        assert {e.event_code for e in events} == {"DIV", "ISS"}
+        div = next(e for e in events if e.event_code == "DIV")
+        assert div.cash_dividend_per_share == 1500.0
+        iss = next(e for e in events if e.event_code == "ISS")
+        assert iss.stock_ratio == pytest.approx(0.1)
+        assert iss.issue_price == 10000.0
+
+        div_only = provider.get_corporate_events("FPT", event_codes=("DIV",))
+        assert [e.event_code for e in div_only] == ["DIV"]
+
+        windowed = provider.get_corporate_events(
+            "FPT",
+            from_date=date(2026, 7, 1),
+            to_date=date(2026, 12, 31),
+        )
+        assert [e.event_code for e in windowed] == ["ISS"]
+        assert provider.get_corporate_events("VNINDEX") == []
 
 
 def _ts(d: date) -> str:
@@ -277,3 +303,153 @@ class TestVietcapProvider:
 
         with pytest.raises(httpx.HTTPStatusError):
             provider._request_json("GET", "https://iq.vietcap.com.vn/missing")
+
+    def test_get_corporate_events_parsing_and_params(self) -> None:
+        captured_params: dict[str, str] = {}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            assert request.url.path.endswith("/events")
+            captured_params.update(dict(request.url.params))
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "content": [
+                            {
+                                "ticker": "FPT",
+                                "eventCode": "DIV",
+                                "eventName": "Cash dividend 2026",
+                                "exRightDate": "2026-06-15T00:00:00",
+                                "recordDate": "20260616",
+                                "executionDate": "2026-07-10",
+                                "cashDividend": 2000,
+                            },
+                            {
+                                "ticker": "FPT",
+                                "eventCode": "ISS",
+                                "eventName": "Stock dividend 10:2",
+                                "exDate": "2026-09-10",
+                                "recordDate": "2026-09-11",
+                                "issueDate": "2026-10-15",
+                                "stockRatio": "10:2",
+                                "issuePrice": 10000,
+                            },
+                            {
+                                "ticker": "FPT",
+                                "eventCode": "ISS",
+                                "eventName": "Bonus 15%",
+                                "exDate": "2026-11-05",
+                                "bonusRatio": "15%",
+                            },
+                        ]
+                    }
+                },
+            )
+
+        provider = self._make_mock_provider(handler)
+        events = provider.get_corporate_events(
+            "fpt",
+            from_date=date(2026, 1, 1),
+            to_date=date(2026, 12, 31),
+            event_codes=("DIV", "ISS"),
+        )
+        assert captured_params["ticker"] == "FPT"
+        assert captured_params["fromDate"] == "20260101"
+        assert captured_params["toDate"] == "20261231"
+        assert captured_params["eventCode"] == "DIV,ISS"
+        assert "page" in captured_params
+        assert "size" in captured_params
+
+        assert len(events) == 3
+        assert events[0].ex_date == date(2026, 6, 15)
+        assert events[0].record_date == date(2026, 6, 16)
+        assert events[0].execution_date == date(2026, 7, 10)
+        assert events[0].cash_dividend_per_share == 2000.0
+        assert events[1].execution_date == date(2026, 10, 15)
+        assert events[1].stock_ratio == pytest.approx(0.2)
+        assert events[1].issue_price == 10000.0
+        assert events[2].stock_ratio == pytest.approx(0.15)
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            None,
+            "unexpected-string",
+            {"data": "bad-shape"},
+            {"data": {"content": ["not-a-dict", {"ticker": "FPT"}]}},
+        ],
+    )
+    def test_get_corporate_events_unexpected_payload_shapes(self, payload: object) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json=payload)
+
+        provider = self._make_mock_provider(handler)
+        assert provider.get_corporate_events("FPT") == []
+
+
+class _FakeCollectorRepo:
+    def __init__(self, events_by_symbol: dict[str, list[dict]] | None = None) -> None:
+        self.upserted_tickers: list[dict] = []
+        self.upserted_prices: list[dict] = []
+        self.upserted_events: list[dict] = []
+        self.events_by_symbol = events_by_symbol or {}
+
+    def get_tickers(self, only_watchlist: bool = False) -> list[dict]:
+        return [{"symbol": "FPT", "is_benchmark": False}]
+
+    def upsert_tickers(self, rows: list[dict]) -> int:
+        self.upserted_tickers.extend(rows)
+        return len(rows)
+
+    def get_prices(self, symbol: str) -> list[dict]:
+        return [{"symbol": symbol, "trade_date": "2026-06-14"}]
+
+    def upsert_prices(self, rows: list[dict]) -> int:
+        self.upserted_prices.extend(rows)
+        return len(rows)
+
+    def upsert_fundamentals(self, rows: list[dict]) -> int:
+        return len(rows)
+
+    def upsert_corporate_events(self, rows: list[dict]) -> int:
+        self.upserted_events.extend(rows)
+        return len(rows)
+
+    def get_corporate_events(
+        self,
+        symbol: str | None = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+    ) -> list[dict]:
+        return self.events_by_symbol.get((symbol or "").upper(), [])
+
+
+class TestDataCollectorCorporateEvents:
+    def test_sync_corporate_events_upserts(self) -> None:
+        repo = _FakeCollectorRepo()
+        collector = DataCollector(
+            provider=MockMarketDataProvider(),
+            repository=repo,  # type: ignore[arg-type]
+            settings=Settings(backfill_start_date=date(2026, 1, 1)),
+        )
+        count = collector.sync_corporate_events(symbols=["FPT"])
+        assert count == 2
+        assert len(repo.upserted_events) == 2
+        assert {e["event_code"] for e in repo.upserted_events} == {"DIV", "ISS"}
+
+    def test_sync_daily_backfills_on_corporate_event(self) -> None:
+        repo = _FakeCollectorRepo(
+            events_by_symbol={"FPT": [{"symbol": "FPT", "ex_date": "2026-06-15"}]}
+        )
+        collector = DataCollector(
+            provider=MockMarketDataProvider(),
+            repository=repo,  # type: ignore[arg-type]
+            settings=Settings(backfill_start_date=date(2026, 6, 1)),
+        )
+        result = collector.sync_daily(
+            as_of_date=date(2026, 6, 16),
+            symbols=["FPT"],
+            include_fundamentals=False,
+        )
+        assert result.prices_synced > 5
+        assert repo.upserted_prices[0]["trade_date"] == date(2026, 6, 1)
