@@ -252,10 +252,33 @@ class DataCollector:
                 if existing_prices:
                     latest_str = str(existing_prices[-1]["trade_date"])
                     latest_dt = date.fromisoformat(latest_str[:10])
+                    window_start = latest_dt - timedelta(days=2)
                     start_for_symbol = max(
                         self.settings.backfill_start_date,
-                        latest_dt - timedelta(days=2),
+                        window_start,
                     )
+                    if not ticker.is_benchmark and hasattr(self.repository, "get_corporate_events"):
+                        try:
+                            recent_events = self.repository.get_corporate_events(
+                                symbol=ticker.symbol,
+                                start_date=window_start,
+                                end_date=effective_end,
+                            )
+                            if recent_events:
+                                logger.info(
+                                    "Corporate event detected for %s in [%s, %s]; backfilling prices from %s",
+                                    ticker.symbol,
+                                    window_start,
+                                    effective_end,
+                                    self.settings.backfill_start_date,
+                                )
+                                start_for_symbol = self.settings.backfill_start_date
+                        except Exception as exc:
+                            logger.debug(
+                                "Could not check corporate events for %s: %s",
+                                ticker.symbol,
+                                exc,
+                            )
             except Exception as exc:
                 logger.debug("Could not read latest price date for %s: %s", ticker.symbol, exc)
 
@@ -292,3 +315,46 @@ class DataCollector:
                     result.errors.append(msg)
 
         return result
+
+    def sync_corporate_events(
+        self,
+        symbols: Iterable[str] | None = None,
+        from_date: date | None = None,
+        to_date: date | None = None,
+    ) -> int:
+        """Fetch corporate events for target symbols and upsert into repository."""
+        if symbols is not None:
+            target_symbols = sorted({s.strip().upper() for s in symbols if s.strip()})
+        else:
+            rows: list[dict] = []
+            try:
+                rows = self.repository.get_tickers()
+            except Exception as exc:
+                logger.debug("Could not load tickers from repository: %s", exc)
+            if rows:
+                target_symbols = sorted(
+                    {
+                        str(r["symbol"]).strip().upper()
+                        for r in rows
+                        if r.get("symbol") and not r.get("is_benchmark")
+                    }
+                )
+            else:
+                tickers = self.sync_universe()
+                target_symbols = [t.symbol for t in tickers if not t.is_benchmark]
+
+        total_synced = 0
+        for sym in target_symbols:
+            try:
+                events = self.provider.get_corporate_events(
+                    sym,
+                    from_date=from_date,
+                    to_date=to_date,
+                )
+                if events:
+                    total_synced += self.repository.upsert_corporate_events(
+                        [e.model_dump() for e in events]
+                    )
+            except Exception as exc:
+                logger.warning("Corporate event sync failed for %s: %s", sym, exc)
+        return total_synced

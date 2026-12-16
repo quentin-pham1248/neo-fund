@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from fund.providers.base import (
+    CorporateEvent,
     DailyPrice,
     FinancialMetric,
     FundHoldingRecord,
@@ -806,3 +807,226 @@ class VietcapProvider(MarketDataProvider):
                 )
             )
         return records
+
+    @staticmethod
+    def _parse_event_date(val: Any) -> date | None:
+        if val is None or val == "":
+            return None
+        if isinstance(val, datetime):
+            return val.date()
+        if isinstance(val, date):
+            return val
+        if isinstance(val, (int, float)):
+            ts = float(val)
+            if ts > 1e12:
+                ts /= 1000.0
+            try:
+                return datetime.fromtimestamp(ts, tz=timezone.utc).date()
+            except (OverflowError, OSError, ValueError):
+                return None
+        text = str(val).strip()
+        if not text:
+            return None
+        if len(text) == 8 and text.isdigit():
+            try:
+                return datetime.strptime(text, "%Y%m%d").date()
+            except ValueError:
+                return None
+        try:
+            return date.fromisoformat(text[:10])
+        except ValueError:
+            pass
+        for fmt in ("%d/%m/%Y", "%Y/%m/%d"):
+            try:
+                return datetime.strptime(text[:10], fmt).date()
+            except ValueError:
+                continue
+        return None
+
+    @staticmethod
+    def _parse_ratio(val: Any) -> float:
+        if val is None or val == "":
+            return 0.0
+        if isinstance(val, (int, float)):
+            return float(val)
+        text = str(val).strip()
+        if not text:
+            return 0.0
+        if text.endswith("%"):
+            num = _to_float(text[:-1])
+            return (num / 100.0) if num is not None else 0.0
+        if ":" in text:
+            left, right = text.split(":", 1)
+            base = _to_float(left.strip())
+            new = _to_float(right.strip())
+            if base is not None and new is not None and base > 0:
+                return new / base
+            return 0.0
+        num = _to_float(text)
+        return num if num is not None else 0.0
+
+    @staticmethod
+    def _extract_event_rows(payload: Any) -> list[dict[str, Any]]:
+        if isinstance(payload, list):
+            return [r for r in payload if isinstance(r, dict)]
+        if not isinstance(payload, dict):
+            return []
+        data = payload.get("data")
+        if isinstance(data, list):
+            return [r for r in data if isinstance(r, dict)]
+        if isinstance(data, dict):
+            for key in ("content", "items", "rows", "events", "list"):
+                nested = data.get(key)
+                if isinstance(nested, list):
+                    return [r for r in nested if isinstance(r, dict)]
+        for key in ("content", "items", "rows", "events"):
+            nested = payload.get(key)
+            if isinstance(nested, list):
+                return [r for r in nested if isinstance(r, dict)]
+        return []
+
+    def get_corporate_events(
+        self,
+        symbol: str,
+        from_date: date | None = None,
+        to_date: date | None = None,
+        event_codes: tuple[str, ...] = ("DIV", "ISS"),
+    ) -> list[CorporateEvent]:
+        """Fetch corporate events (dividends, issues, splits) from Vietcap IQ."""
+        sym = symbol.strip().upper()
+        if not sym:
+            return []
+
+        params: dict[str, Any] = {
+            "ticker": sym,
+            "page": 0,
+            "size": 100,
+        }
+        if from_date is not None:
+            params["fromDate"] = from_date.strftime("%Y%m%d")
+        if to_date is not None:
+            params["toDate"] = to_date.strftime("%Y%m%d")
+        if event_codes:
+            codes = ",".join(c.strip().upper() for c in event_codes if c.strip())
+            if codes:
+                params["eventCode"] = codes
+
+        try:
+            payload = self._request_json("GET", f"{IQ_BASE_URL}/events", params=params)
+        except Exception as exc:
+            logger.warning("Failed to fetch corporate events for %s: %s", sym, exc)
+            return []
+        rows = self._extract_event_rows(payload)
+        if not rows:
+            return []
+
+        events: list[CorporateEvent] = []
+        for item in rows:
+            try:
+                ex_dt = self._parse_event_date(
+                    item.get("exDate")
+                    or item.get("exRightDate")
+                    or item.get("exDividendDate")
+                )
+                if ex_dt is None:
+                    continue
+                if from_date is not None and ex_dt < from_date:
+                    continue
+                if to_date is not None and ex_dt > to_date:
+                    continue
+
+                item_sym = str(
+                    item.get("ticker") or item.get("symbol") or sym
+                ).strip().upper() or sym
+                event_code = str(
+                    item.get("eventCode")
+                    or item.get("eventType")
+                    or item.get("code")
+                    or "OTHER"
+                ).strip().upper() or "OTHER"
+                raw_name = (
+                    item.get("eventName")
+                    or item.get("eventTitle")
+                    or item.get("title")
+                    or item.get("name")
+                    or item.get("description")
+                )
+                event_name = str(raw_name).strip() if raw_name is not None else None
+
+                record_dt = self._parse_event_date(
+                    item.get("recordDate") or item.get("lastRegisterDate")
+                )
+                exec_dt = self._parse_event_date(
+                    item.get("executionDate")
+                    or item.get("issueDate")
+                    or item.get("payDate")
+                    or item.get("paymentDate")
+                )
+
+                cash_val = _to_float(
+                    item.get("cashDividendPerShare")
+                    if item.get("cashDividendPerShare") is not None
+                    else (
+                        item.get("cashDividend")
+                        if item.get("cashDividend") is not None
+                        else (
+                            item.get("dividendPerShare")
+                            if item.get("dividendPerShare") is not None
+                            else item.get("cashPerShare")
+                        )
+                    )
+                )
+                cash_dividend = float(cash_val) if cash_val is not None else 0.0
+
+                raw_ratio = (
+                    item.get("stockRatio")
+                    if item.get("stockRatio") is not None
+                    else (
+                        item.get("stockDividendRatio")
+                        if item.get("stockDividendRatio") is not None
+                        else (
+                            item.get("bonusRatio")
+                            if item.get("bonusRatio") is not None
+                            else (
+                                item.get("issueRatio")
+                                if item.get("issueRatio") is not None
+                                else (
+                                    item.get("rightRatio")
+                                    if item.get("rightRatio") is not None
+                                    else item.get("shareRatio")
+                                )
+                            )
+                        )
+                    )
+                )
+                stock_ratio = self._parse_ratio(raw_ratio)
+
+                issue_price = _to_float(
+                    item.get("issuePrice")
+                    if item.get("issuePrice") is not None
+                    else (
+                        item.get("subscriptionPrice")
+                        if item.get("subscriptionPrice") is not None
+                        else item.get("price")
+                    )
+                )
+
+                events.append(
+                    CorporateEvent(
+                        symbol=item_sym,
+                        event_code=event_code,
+                        event_name=event_name or None,
+                        ex_date=ex_dt,
+                        record_date=record_dt,
+                        execution_date=exec_dt,
+                        cash_dividend_per_share=cash_dividend,
+                        stock_ratio=stock_ratio,
+                        issue_price=issue_price,
+                        raw_json=item,
+                    )
+                )
+            except Exception as exc:
+                logger.debug("Skipping malformed corporate event item for %s: %s", sym, exc)
+                continue
+
+        return events

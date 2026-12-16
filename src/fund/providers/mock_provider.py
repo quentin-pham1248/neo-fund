@@ -6,6 +6,7 @@ import math
 from datetime import date, timedelta
 
 from fund.providers.base import (
+    CorporateEvent,
     DailyPrice,
     FundHoldingRecord,
     FundamentalRecord,
@@ -341,3 +342,54 @@ class MockMarketDataProvider(MarketDataProvider):
                     )
                 )
         return records
+
+    def get_corporate_events(
+        self,
+        symbol: str,
+        from_date: date | None = None,
+        to_date: date | None = None,
+        event_codes: tuple[str, ...] = ("DIV", "ISS"),
+    ) -> list[CorporateEvent]:
+        """Return deterministic sample DIV and ISS corporate events."""
+        sym = symbol.strip().upper()
+        if not sym or sym in ("VNINDEX", "VN30"):
+            return []
+
+        sample_events = [
+            CorporateEvent(
+                symbol=sym,
+                event_code="DIV",
+                event_name=f"{sym} Cash Dividend 1,500 VND/share",
+                ex_date=date(2026, 6, 15),
+                record_date=date(2026, 6, 16),
+                execution_date=date(2026, 7, 10),
+                cash_dividend_per_share=1500.0,
+                stock_ratio=0.0,
+                issue_price=None,
+                raw_json={"source": "mock", "eventCode": "DIV", "ticker": sym},
+            ),
+            CorporateEvent(
+                symbol=sym,
+                event_code="ISS",
+                event_name=f"{sym} Stock Issue / Bonus 10%",
+                ex_date=date(2026, 9, 10),
+                record_date=date(2026, 9, 11),
+                execution_date=date(2026, 10, 15),
+                cash_dividend_per_share=0.0,
+                stock_ratio=0.1,
+                issue_price=10000.0,
+                raw_json={"source": "mock", "eventCode": "ISS", "ticker": sym},
+            ),
+        ]
+
+        allowed_codes = {c.strip().upper() for c in event_codes if c.strip()}
+        filtered: list[CorporateEvent] = []
+        for event in sample_events:
+            if allowed_codes and event.event_code not in allowed_codes:
+                continue
+            if from_date is not None and event.ex_date < from_date:
+                continue
+            if to_date is not None and event.ex_date > to_date:
+                continue
+            filtered.append(event)
+        return filtered

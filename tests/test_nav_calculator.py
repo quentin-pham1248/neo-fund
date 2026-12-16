@@ -7,6 +7,7 @@ import pytest
 from fund.agents.nav_calculator import (
     DailyNavSnapshot,
     HoldingPosition,
+    NavCalculator,
     check_portfolio_allocation_compliance,
     compare_to_benchmark,
     compute_max_drawdown,
@@ -315,3 +316,253 @@ def test_benchmark_comparison_and_max_drawdown() -> None:
     assert cmp.benchmark_max_drawdown == pytest.approx(-0.10, abs=1e-6)
     assert cmp.beta is not None
     assert cmp.observations == 4
+
+
+def test_compute_trade_amounts_corporate_actions() -> None:
+    for side in ("STOCK_DIVIDEND", "BONUS", "SPLIT"):
+        fee, tax, total = compute_trade_amounts(side, 500, 0.0)  # type: ignore[arg-type]
+        assert fee == 0.0
+        assert tax == 0.0
+        assert total == 0.0
+
+        with pytest.raises(ValueError):
+            compute_trade_amounts(side, 500, -100.0)  # type: ignore[arg-type]
+
+    fee_r, tax_r, total_r = compute_trade_amounts("RIGHTS_ISSUE", 1000, 10_000)
+    assert fee_r == 0.0
+    assert tax_r == 0.0
+    assert total_r == pytest.approx(10_000_000.0)
+
+    fee_r2, tax_r2, total_r2 = compute_trade_amounts("RIGHTS_ISSUE", 1000, 10_000, fee=5_000.0)
+    assert fee_r2 == pytest.approx(5_000.0)
+    assert tax_r2 == 0.0
+    assert total_r2 == pytest.approx(10_005_000.0)
+
+
+def test_stock_dividend_bonus_split_and_rights_issue_avg_cost() -> None:
+    cash_txs = [
+        {"id": 1, "tx_date": "2026-01-02", "tx_type": "DEPOSIT", "amount": 100_000_000},
+    ]
+    trades = [
+        # Buy 1000 @ 50,000 with 0 fee -> cost = 50M, avg_cost = 50,000, cash = 50M
+        {"id": 1, "trade_date": "2026-01-02", "symbol": "FPT", "side": "BUY", "quantity": 1000, "price": 50_000, "fee": 0.0},
+        # 25% stock dividend -> +250 shares at 0 cost -> total 1250 shares, avg_cost = 40,000, cash still 50M
+        {"id": 2, "trade_date": "2026-01-10", "symbol": "FPT", "side": "STOCK_DIVIDEND", "quantity": 250, "price": 0.0},
+        # Rights issue: 250 shares @ 12,000 (fee=0) -> +3M cost -> total 1500 shares, cost = 53M, cash = 47M
+        {"id": 3, "trade_date": "2026-01-15", "symbol": "FPT", "side": "RIGHTS_ISSUE", "quantity": 250, "price": 12_000},
+    ]
+
+    snap = compute_portfolio_state(
+        as_of_date=date(2026, 1, 15),
+        cash_transactions=cash_txs,
+        trades=trades,
+        prices_by_symbol={"FPT": 40_000.0},
+    )
+    assert snap.cash_balance == pytest.approx(47_000_000.0)
+    assert len(snap.holdings) == 1
+    h = snap.holdings[0]
+    assert h.quantity == pytest.approx(1500.0)
+    assert h.total_cost == pytest.approx(53_000_000.0)
+    assert h.avg_cost == pytest.approx(53_000_000.0 / 1500.0, abs=0.01)
+
+
+def test_twr_smoothness_across_ex_date_and_execution_date_with_receivables() -> None:
+    cash_txs = [
+        {"id": 1, "tx_date": "2026-03-01", "tx_type": "DEPOSIT", "amount": 100_000_000},
+    ]
+    trades = [
+        # Buy 1000 VNM @ 60,000 (0 fee) -> 60M equity, 40M cash -> NAV = 100M
+        {"id": 1, "trade_date": "2026-03-01", "symbol": "VNM", "side": "BUY", "quantity": 1000, "price": 60_000, "fee": 0.0},
+    ]
+    events = [
+        # Cash dividend 2,000/share + 20% stock dividend, ex_date=2026-03-10, execution_date=2026-03-25
+        {
+            "id": 10,
+            "symbol": "VNM",
+            "event_code": "DIV",
+            "ex_date": "2026-03-10",
+            "execution_date": "2026-03-25",
+            "cash_dividend_per_share": 2_000.0,
+            "stock_ratio": 0.20,
+            "status": "PENDING",
+        },
+        # Ignored event should not affect receivables
+        {
+            "id": 11,
+            "symbol": "VNM",
+            "event_code": "DIV",
+            "ex_date": "2026-03-10",
+            "cash_dividend_per_share": 5_000.0,
+            "status": "IGNORED",
+        },
+    ]
+
+    # Day before ex_date: VNM = 60,000 -> NAV = 100M
+    day1 = compute_portfolio_state(
+        as_of_date=date(2026, 3, 9),
+        cash_transactions=cash_txs,
+        trades=trades,
+        prices_by_symbol={"VNM": 60_000.0},
+        corporate_events=events,
+    )
+    assert day1.total_nav == pytest.approx(100_000_000.0)
+    assert day1.dividend_receivable == 0.0
+    assert day1.stock_receivable_value == 0.0
+
+    # On ex_date (2026-03-10): VNM reference price adjusts to (60,000 - 2,000) / 1.2 = 48,333.333333...
+    # Holdings = 1000 * 48,333.333333 = 48,333,333.33
+    # Stock receivable = 1000 * 0.2 * 48,333.333333 = 9,666,666.67 -> equity_value = 58,000,000
+    # Dividend receivable = 1000 * 2,000 = 2,000,000
+    # Total NAV = 40M cash + 58M equity + 2M div receivable = 100M -> TWR stays 0.0!
+    ex_price = (60_000.0 - 2_000.0) / 1.2
+    day2 = compute_portfolio_state(
+        as_of_date=date(2026, 3, 10),
+        cash_transactions=cash_txs,
+        trades=trades,
+        prices_by_symbol={"VNM": ex_price},
+        prev_nav=day1.total_nav,
+        prev_twr=day1.twr_cumulative,
+        corporate_events=events,
+    )
+    assert day2.dividend_receivable == pytest.approx(2_000_000.0)
+    assert day2.stock_receivable_value == pytest.approx(1000 * 0.2 * ex_price, abs=0.01)
+    assert day2.equity_value == pytest.approx(58_000_000.0, abs=0.01)
+    assert day2.total_nav == pytest.approx(100_000_000.0, abs=0.02)
+    assert day2.daily_return == pytest.approx(0.0, abs=1e-7)
+    assert day2.twr_cumulative == pytest.approx(0.0, abs=1e-7)
+
+    # On execution_date (2026-03-25): events are applied into cash_txs & trades, status='APPLIED'
+    cash_txs_paid = cash_txs + [
+        {"id": 2, "tx_date": "2026-03-25", "tx_type": "DIVIDEND", "amount": 2_000_000.0, "note": "Auto cash dividend VNM"}
+    ]
+    trades_applied = trades + [
+        {"id": 2, "trade_date": "2026-03-25", "symbol": "VNM", "side": "STOCK_DIVIDEND", "quantity": 200.0, "price": 0.0}
+    ]
+    events_applied = [{**events[0], "status": "APPLIED"}]
+    day3 = compute_portfolio_state(
+        as_of_date=date(2026, 3, 25),
+        cash_transactions=cash_txs_paid,
+        trades=trades_applied,
+        prices_by_symbol={"VNM": ex_price},
+        prev_nav=day2.total_nav,
+        prev_twr=day2.twr_cumulative,
+        corporate_events=events_applied,
+    )
+    assert day3.dividend_receivable == 0.0
+    assert day3.stock_receivable_value == 0.0
+    assert day3.cash_balance == pytest.approx(42_000_000.0)
+    assert day3.equity_value == pytest.approx(58_000_000.0, abs=0.01)
+    assert day3.total_nav == pytest.approx(100_000_000.0, abs=0.02)
+    assert day3.daily_return == pytest.approx(0.0, abs=1e-7)
+
+
+def test_apply_due_corporate_events() -> None:
+    class FakeRepo:
+        def __init__(self) -> None:
+            self.cash_txs: list[dict] = []
+            self.trades: list[dict] = [
+                {"id": 1, "trade_date": "2026-03-01", "symbol": "MBB", "side": "BUY", "quantity": 2000, "price": 25_000, "fee": 0.0},
+            ]
+            self.events: list[dict] = [
+                # Due cash dividend (PENDING) -> should auto-apply
+                {
+                    "id": 101,
+                    "symbol": "MBB",
+                    "event_code": "DIV",
+                    "event_name": "Cash Dividend",
+                    "ex_date": "2026-03-10",
+                    "execution_date": "2026-03-20",
+                    "cash_dividend_per_share": 500.0,
+                    "stock_ratio": 0.0,
+                    "issue_price": None,
+                    "status": "PENDING",
+                },
+                # Due bonus shares (RECEIVABLE) -> should auto-apply as BONUS
+                {
+                    "id": 102,
+                    "symbol": "MBB",
+                    "event_code": "ISS",
+                    "event_name": "Bonus Share Issue",
+                    "ex_date": "2026-03-10",
+                    "execution_date": "2026-03-20",
+                    "cash_dividend_per_share": 0.0,
+                    "stock_ratio": 0.15,
+                    "issue_price": None,
+                    "status": "RECEIVABLE",
+                },
+                # Due rights issue (has issue_price > 0) -> must stay PENDING
+                {
+                    "id": 103,
+                    "symbol": "MBB",
+                    "event_code": "ISS",
+                    "event_name": "Rights Issue",
+                    "ex_date": "2026-03-10",
+                    "execution_date": "2026-03-20",
+                    "cash_dividend_per_share": 0.0,
+                    "stock_ratio": 0.25,
+                    "issue_price": 12_000.0,
+                    "status": "PENDING",
+                },
+                # Future execution_date -> must stay PENDING
+                {
+                    "id": 104,
+                    "symbol": "MBB",
+                    "event_code": "DIV",
+                    "ex_date": "2026-03-10",
+                    "execution_date": "2026-04-05",
+                    "cash_dividend_per_share": 1_000.0,
+                    "stock_ratio": 0.0,
+                    "status": "PENDING",
+                },
+            ]
+            self.status_updates: list[tuple[int, str]] = []
+
+        def get_corporate_events(self, end_date: date | None = None) -> list[dict]:
+            return list(self.events)
+
+        def get_trades(self, end_date: date | None = None) -> list[dict]:
+            return list(self.trades)
+
+        def get_cash_transactions(self, end_date: date | None = None) -> list[dict]:
+            return list(self.cash_txs)
+
+        def insert_cash_transaction(self, payload: dict) -> dict:
+            self.cash_txs.append(payload)
+            return payload
+
+        def insert_trade(self, payload: dict) -> dict:
+            self.trades.append(payload)
+            return payload
+
+        def update_corporate_event_status(self, event_id: int, status: str) -> dict:
+            self.status_updates.append((event_id, status))
+            for ev in self.events:
+                if ev["id"] == event_id:
+                    ev["status"] = status
+                    return ev
+            return {}
+
+    repo = FakeRepo()
+    calc = NavCalculator(repository=repo)  # type: ignore[arg-type]
+
+    applied = calc.apply_due_corporate_events(as_of_date=date(2026, 3, 20))
+    assert [ev["id"] for ev in applied] == [101, 102]
+    assert repo.status_updates == [(101, "APPLIED"), (102, "APPLIED")]
+
+    # Cash dividend inserted: 2000 * 500 = 1,000,000
+    assert len(repo.cash_txs) == 1
+    assert repo.cash_txs[0]["tx_type"] == "DIVIDEND"
+    assert repo.cash_txs[0]["amount"] == pytest.approx(1_000_000.0)
+    assert repo.cash_txs[0]["tx_date"] == "2026-03-20"
+
+    # Bonus share trade inserted: 2000 * 0.15 = 300 shares at price 0
+    assert len(repo.trades) == 2
+    bonus_trade = repo.trades[1]
+    assert bonus_trade["side"] == "BONUS"
+    assert bonus_trade["quantity"] == pytest.approx(300.0)
+    assert bonus_trade["price"] == 0.0
+    assert bonus_trade["fee"] == 0.0
+
+    # Rights issue (103) and future dividend (104) remain PENDING
+    assert repo.events[2]["status"] == "PENDING"
+    assert repo.events[3]["status"] == "PENDING"

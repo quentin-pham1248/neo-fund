@@ -131,13 +131,22 @@ def _prices_to_dataframe(
         dt = _parse_date(_get_field(p, "trade_date"))
         if as_of_date is not None and dt > as_of_date:
             continue
-        close_val = _get_field(p, "close")
+        close_adj = _get_field(p, "close_price_adjusted")
+        adj_close = _get_field(p, "adj_close")
+        close_val = (
+            close_adj
+            if close_adj is not None
+            else (adj_close if adj_close is not None else _get_field(p, "close"))
+        )
         if close_val is None:
             continue
         close_f = float(close_val)
-        open_raw = _get_field(p, "open")
-        high_raw = _get_field(p, "high")
-        low_raw = _get_field(p, "low")
+        open_adj = _get_field(p, "open_price_adjusted")
+        open_raw = open_adj if open_adj is not None else _get_field(p, "open")
+        high_adj = _get_field(p, "highest_price_adjusted")
+        high_raw = high_adj if high_adj is not None else _get_field(p, "high")
+        low_adj = _get_field(p, "lowest_price_adjusted")
+        low_raw = low_adj if low_adj is not None else _get_field(p, "low")
         vol_raw = _get_field(p, "volume")
         rows.append(
             {

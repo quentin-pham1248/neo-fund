@@ -139,6 +139,21 @@ class FundHoldingRecord(BaseModel):
     raw_json: dict[str, Any] | None = None
 
 
+class CorporateEvent(BaseModel):
+    """Corporate action event (dividend, bonus, split, rights issue) for a listed ticker."""
+
+    symbol: str
+    event_code: str
+    event_name: str | None = None
+    ex_date: date
+    record_date: date | None = None
+    execution_date: date | None = None
+    cash_dividend_per_share: float = 0.0
+    stock_ratio: float = 0.0
+    issue_price: float | None = None
+    raw_json: dict[str, Any] | None = None
+
+
 class MarketDataProvider(ABC):
     """Abstract interface for fetching Vietnamese equity market data."""
 
@@ -175,3 +190,13 @@ class MarketDataProvider(ABC):
     ) -> list[FundHoldingRecord]:
         """Return stock holdings for an institutional fund (or all funds if supported)."""
         raise NotImplementedError
+
+    def get_corporate_events(
+        self,
+        symbol: str,
+        from_date: date | None = None,
+        to_date: date | None = None,
+        event_codes: tuple[str, ...] = ("DIV", "ISS"),
+    ) -> list[CorporateEvent]:
+        """Return corporate events (dividends, issues, splits) for ``symbol``."""
+        return []
