@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import typer
@@ -49,6 +49,8 @@ class _InMemoryRepository(FundRepository):
         self.volume_profiles: dict[tuple[str, str, int], dict[str, Any]] = {}
         self.institutional_funds: dict[str, dict[str, Any]] = {}
         self.fund_holdings: dict[tuple[str, str, str], dict[str, Any]] = {}
+        self.corporate_events: dict[tuple[str, str, str], dict[str, Any]] = {}
+        self._next_event_id: int = 1
 
     def upsert_tickers(self, tickers: list[dict[str, Any]]) -> int:
         for row in tickers:
@@ -270,6 +272,60 @@ class _InMemoryRepository(FundRepository):
             reverse=True,
         )
 
+    def upsert_corporate_events(self, events: list[dict[str, Any]]) -> int:
+        for row in events:
+            sym = str(row["symbol"]).strip().upper()
+            code = str(row["event_code"]).strip().upper()
+            ex_dt = str(row["ex_date"])[:10]
+            key = (sym, code, ex_dt)
+            existing = self.corporate_events.get(key)
+            event_id = existing["id"] if existing else self._next_event_id
+            if not existing:
+                self._next_event_id += 1
+            self.corporate_events[key] = {
+                **row,
+                "id": row.get("id", event_id),
+                "symbol": sym,
+                "event_code": code,
+                "ex_date": ex_dt,
+                "status": str(row.get("status") or (existing or {}).get("status") or "PENDING"),
+            }
+        return len(events)
+
+    def get_corporate_events(
+        self,
+        symbol: str | None = None,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+        status: str | None = None,
+    ) -> list[dict[str, Any]]:
+        s_iso = start_date.isoformat() if isinstance(start_date, date) else start_date
+        e_iso = end_date.isoformat() if isinstance(end_date, date) else end_date
+        rows = list(self.corporate_events.values())
+        if symbol:
+            sym = symbol.strip().upper()
+            rows = [r for r in rows if str(r["symbol"]).upper() == sym]
+        if s_iso:
+            rows = [r for r in rows if str(r["ex_date"]) >= s_iso]
+        if e_iso:
+            rows = [r for r in rows if str(r["ex_date"]) <= e_iso]
+        if status:
+            st = status.strip().upper()
+            rows = [r for r in rows if str(r.get("status", "")).upper() == st]
+        return sorted(rows, key=lambda r: (str(r["ex_date"]), str(r["symbol"])))
+
+    def update_corporate_event_status(
+        self,
+        event_id: int,
+        status: str,
+    ) -> dict[str, Any] | None:
+        for key, row in self.corporate_events.items():
+            if row.get("id") == event_id:
+                updated = {**row, "status": status.strip().upper()}
+                self.corporate_events[key] = updated
+                return updated
+        return None
+
 
 def _parse_cli_date(value: str | None) -> date | None:
     if not value:
@@ -351,8 +407,6 @@ def _run_raw_sync(
     collector = DataCollector(provider=provider, repository=repo)
     sym_filter = _parse_csv(symbols) or None
     if dry_run:
-        from datetime import timedelta
-
         collection = collector.backfill(
             start_date=target_date - timedelta(days=400),
             end_date=target_date,
@@ -528,12 +582,33 @@ def run_daily(
         dry_run=dry_run,
     )
     sym_filter = _parse_csv(symbols) or None
+    try:
+        event_collector = DataCollector(
+            provider=_build_provider(mock=mock),
+            repository=repo,
+        )
+        synced_events = event_collector.sync_corporate_events(symbols=sym_filter)
+        console.print(f"[cyan]Corporate events synced[/cyan]: {synced_events}")
+    except Exception as exc:
+        console.print(f"[yellow]Warning:[/yellow] Corporate events sync failed: {exc}")
+
     signals = MarketAnalyzer(repo).analyze_universe(
         as_of_date=target_date,
         symbols=sym_filter,
         persist=True,
     )
     nav_calc = NavCalculator(repo)
+    try:
+        applied_events = nav_calc.apply_due_corporate_events(target_date)
+        if applied_events:
+            console.print(
+                f"[cyan]Applied due corporate events[/cyan]: {len(applied_events)}"
+            )
+    except Exception as exc:
+        console.print(
+            f"[yellow]Warning:[/yellow] Failed to apply due corporate events: {exc}"
+        )
+
     snapshot = nav_calc.calculate_and_save_daily_nav(nav_date=target_date, persist=True)
 
     latest_regime = repo.get_latest_market_regime()
@@ -545,12 +620,22 @@ def run_daily(
         market_regime=regime_label,
     )
 
+    corporate_events: list[dict[str, Any]] = []
+    try:
+        corporate_events = repo.get_corporate_events(
+            start_date=target_date - timedelta(days=14),
+            end_date=target_date + timedelta(days=14),
+        )
+    except Exception:
+        corporate_events = []
+
     report_path = ReportGenerator(repo).generate_daily_report(
         report_date=target_date,
         nav_snapshot=snapshot,
         signals=signals,
         market_regime=latest_regime,
         compliance=compliance,
+        corporate_events=corporate_events,
     )
     console.print(
         f"[green]Daily pipeline complete[/green]: "
@@ -725,6 +810,95 @@ def trade(
         f"{float(record['quantity']):,.0f} @ {float(record['price']):,.0f} VND "
         f"(fee={float(record['fee']):,.0f}, tax={float(record['tax']):,.0f}, "
         f"total={float(record['total_amount']):,.0f})"
+    )
+
+
+@app.command(name="sync-events")
+def sync_events(
+    symbols: str | None = typer.Option(None, help="Optional comma-separated symbol subset."),
+    from_date: str | None = typer.Option(None, "--from-date", help="Start date (YYYY-MM-DD)."),
+    to_date: str | None = typer.Option(None, "--to-date", help="End date (YYYY-MM-DD)."),
+    mock: bool = typer.Option(False, "--mock", help="Use MockMarketDataProvider."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
+) -> None:
+    """Sync corporate events (dividends, stock issues) to Supabase."""
+    provider = _build_provider(mock=mock)
+    repo = _build_repo(dry_run=dry_run)
+    collector = DataCollector(provider=provider, repository=repo)
+    count = collector.sync_corporate_events(
+        symbols=_parse_csv(symbols) or None,
+        from_date=_parse_cli_date(from_date),
+        to_date=_parse_cli_date(to_date),
+    )
+    console.print(f"[green]Corporate events synced[/green]: {count} events")
+
+
+@app.command()
+def dividend(
+    symbol: str = typer.Argument(..., help="Ticker symbol (e.g. FPT, ACB)."),
+    amount: float = typer.Argument(..., help="Total cash dividend amount in VND."),
+    tx_date: str | None = typer.Option(None, "--date", help="Payment/transaction date (YYYY-MM-DD)."),
+    currency: str = typer.Option("VND", "--currency", help="Currency code."),
+    note: str | None = typer.Option(None, "--note", help="Optional note."),
+) -> None:
+    """Record a cash dividend transaction for a portfolio holding."""
+    target_date = _parse_cli_date(tx_date) or date.today()
+    nav_calc = NavCalculator(repository=FundRepository())
+    record = nav_calc.record_dividend(
+        tx_date=target_date,
+        symbol=symbol,
+        amount=amount,
+        currency=currency,
+        note=note,
+    )
+    console.print(
+        f"[green]Recorded DIVIDEND ({symbol.strip().upper()})[/green]: "
+        f"{float(record['amount']):,.0f} {record.get('currency', currency.upper())} "
+        f"on {record['tx_date']}"
+    )
+
+
+@app.command(name="corporate-action")
+def corporate_action(
+    side: str = typer.Argument(
+        ...,
+        help="Action type: STOCK_DIVIDEND, BONUS, SPLIT, or RIGHTS_ISSUE.",
+    ),
+    symbol: str = typer.Argument(..., help="Ticker symbol (e.g. FPT, ACB)."),
+    quantity: float = typer.Argument(..., help="Number of additional shares received/subscribed."),
+    price: float = typer.Option(
+        0.0,
+        "--price",
+        help="Issue price per share in VND (for RIGHTS_ISSUE; 0 for bonus/split).",
+    ),
+    trade_date: str | None = typer.Option(None, "--date", help="Execution date (YYYY-MM-DD)."),
+    fee: float | None = typer.Option(None, "--fee", help="Override fee (VND)."),
+    tax: float | None = typer.Option(None, "--tax", help="Override tax (VND)."),
+    note: str | None = typer.Option(None, "--note", help="Optional note."),
+) -> None:
+    """Record a stock corporate action (STOCK_DIVIDEND, BONUS, SPLIT, or RIGHTS_ISSUE)."""
+    side_upper = side.strip().upper()
+    allowed_sides = ("STOCK_DIVIDEND", "BONUS", "SPLIT", "RIGHTS_ISSUE")
+    if side_upper not in allowed_sides:
+        raise typer.BadParameter(
+            f"Invalid side '{side}'. Must be one of: {', '.join(allowed_sides)}."
+        )
+    target_date = _parse_cli_date(trade_date) or date.today()
+    nav_calc = NavCalculator(repository=FundRepository())
+    record = nav_calc.record_corporate_action(
+        trade_date=target_date,
+        symbol=symbol,
+        side=side_upper,  # type: ignore[arg-type]
+        quantity=quantity,
+        price=price,
+        fee=fee,
+        tax=tax,
+        note=note,
+    )
+    console.print(
+        f"[green]Recorded {record['side']} {record['symbol']}[/green]: "
+        f"{float(record['quantity']):,.0f} @ {float(record['price']):,.0f} VND "
+        f"(fee={float(record['fee']):,.0f}, total={float(record['total_amount']):,.0f})"
     )
 
 

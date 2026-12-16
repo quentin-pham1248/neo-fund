@@ -202,6 +202,92 @@ def _render_compliance_section(
     return lines
 
 
+def _parse_event_date(value: Any) -> date | None:
+    if value is None:
+        return None
+    if isinstance(value, date):
+        return value
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError:
+        return None
+
+
+def _render_corporate_events_section(
+    corporate_events: Sequence[dict[str, Any]],
+    report_date: date,
+    holdings: Sequence[HoldingPosition],
+    watchlist_symbols: set[str],
+) -> list[str]:
+    holding_symbols = {h.symbol.strip().upper() for h in holdings if h.symbol}
+    target_symbols = holding_symbols | watchlist_symbols
+    window_start = report_date - timedelta(days=14)
+    window_end = report_date + timedelta(days=14)
+
+    filtered: list[tuple[date, str, dict[str, Any]]] = []
+    for ev in corporate_events:
+        sym = str(ev.get("symbol") or "").strip().upper()
+        if not sym:
+            continue
+        if target_symbols and sym not in target_symbols:
+            continue
+        status = str(ev.get("status") or "PENDING").strip().upper()
+        if status == "IGNORED":
+            continue
+        ex_dt = _parse_event_date(ev.get("ex_date"))
+        if ex_dt is None or not (window_start <= ex_dt <= window_end):
+            continue
+        filtered.append((ex_dt, sym, ev))
+
+    if not filtered:
+        return ["_Không có sự kiện doanh nghiệp nào trong +/-14 ngày tới._", ""]
+
+    filtered.sort(key=lambda item: (item[0], item[1]))
+    lines = [
+        "| Mã | Loại | Ngày GDKHQ | Ngày thực hiện | Cổ tức tiền (VND/CP) | Tỷ lệ CP | Giá PH | Nhóm | Trạng thái | Mô tả |",
+        "|---|---|---|---|---:|---:|---:|---|---|---|",
+    ]
+    for ex_dt, sym, ev in filtered:
+        event_code = str(ev.get("event_code") or "-")
+        exec_dt = _parse_event_date(ev.get("execution_date"))
+        exec_str = exec_dt.isoformat() if exec_dt is not None else "-"
+        cash_div = float(ev.get("cash_dividend_per_share") or 0.0)
+        stock_ratio = float(ev.get("stock_ratio") or 0.0)
+        issue_price = ev.get("issue_price")
+
+        cash_str = _fmt_vnd(cash_div) if cash_div > 0 else "-"
+        ratio_str = f"{stock_ratio * 100:.2f}%" if stock_ratio > 0 else "-"
+        issue_str = (
+            _fmt_vnd(float(issue_price))
+            if issue_price is not None and float(issue_price) > 0
+            else "-"
+        )
+
+        in_hold = sym in holding_symbols
+        in_wl = sym in watchlist_symbols
+        if in_hold and in_wl:
+            group_str = "Nắm giữ + Watchlist"
+        elif in_hold:
+            group_str = "Nắm giữ"
+        elif in_wl:
+            group_str = "Watchlist"
+        else:
+            group_str = "-"
+
+        status = str(ev.get("status") or "PENDING").strip().upper()
+        event_name = str(ev.get("event_name") or "-").replace("|", "/")
+
+        lines.append(
+            f"| {sym} | {event_code} | {ex_dt.isoformat()} | {exec_str} | "
+            f"{cash_str} | {ratio_str} | {issue_str} | {group_str} | {status} | {event_name} |"
+        )
+    lines.append("")
+    return lines
+
+
 def _render_volume_profiles_table(
     profiles: Sequence[VolumeProfileResult | dict[str, Any]],
 ) -> list[str]:
@@ -254,6 +340,7 @@ class ReportGenerator:
         output_dir: Path | None = None,
         market_regime: MarketRegimeResult | dict[str, Any] | None = None,
         compliance: PortfolioAllocationCompliance | None = None,
+        corporate_events: Sequence[dict[str, Any]] = (),
     ) -> Path:
         """Write daily Markdown report to reports/daily/YYYY-MM-DD.md."""
         base_dir = output_dir or (self.settings.reports_dir / "daily")
@@ -313,8 +400,8 @@ class ReportGenerator:
                 ]
             )
 
+        next_idx = 5 if bearish else 4
         if market_regime is not None or compliance is not None:
-            next_idx = 5 if bearish else 4
             if market_regime is not None:
                 lines.extend(
                     [
@@ -332,6 +419,32 @@ class ReportGenerator:
                         *_render_compliance_section(compliance),
                     ]
                 )
+                next_idx += 1
+
+        watchlist_symbols: set[str] = set()
+        if self.repository is not None:
+            try:
+                wl_rows = self.repository.get_watchlist(only_active=True)
+                watchlist_symbols = {
+                    str(r["symbol"]).strip().upper()
+                    for r in wl_rows
+                    if r.get("symbol")
+                }
+            except Exception:
+                watchlist_symbols = set()
+
+        lines.extend(
+            [
+                f"## {next_idx}. Sự kiện doanh nghiệp (Cổ tức / Phát hành thêm)",
+                "",
+                *_render_corporate_events_section(
+                    corporate_events=corporate_events,
+                    report_date=report_date,
+                    holdings=nav_snapshot.holdings,
+                    watchlist_symbols=watchlist_symbols,
+                ),
+            ]
+        )
 
         out_path.write_text("\n".join(lines), encoding="utf-8")
         return out_path
