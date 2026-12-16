@@ -17,6 +17,7 @@ from fund.agents.analyzer import (
     VolumeProfileResult,
 )
 from fund.agents.collector import DataCollector
+from fund.agents.fund_collector import InstitutionalFundCollector
 from fund.agents.nav_calculator import NavCalculator, PortfolioAllocationCompliance
 from fund.agents.reporter import ReportGenerator
 from fund.config import get_settings
@@ -46,6 +47,8 @@ class _InMemoryRepository(FundRepository):
         self.watchlist: dict[str, dict[str, Any]] = {}
         self.market_regimes: dict[str, dict[str, Any]] = {}
         self.volume_profiles: dict[tuple[str, str, int], dict[str, Any]] = {}
+        self.institutional_funds: dict[str, dict[str, Any]] = {}
+        self.fund_holdings: dict[tuple[str, str, str], dict[str, Any]] = {}
 
     def upsert_tickers(self, tickers: list[dict[str, Any]]) -> int:
         for row in tickers:
@@ -228,6 +231,45 @@ class _InMemoryRepository(FundRepository):
             rows = [r for r in rows if int(r["lookback_days"]) == lookback_days]
         return sorted(rows, key=lambda r: str(r["as_of_date"]), reverse=True)
 
+    def upsert_institutional_funds(self, funds: list[dict[str, Any]]) -> int:
+        for row in funds:
+            code = str(row["fund_code"]).upper()
+            as_of = str(row["as_of_date"])[:10] if row.get("as_of_date") else None
+            self.institutional_funds[code] = {**row, "fund_code": code, "as_of_date": as_of}
+        return len(funds)
+
+    def upsert_fund_holdings(self, holdings: list[dict[str, Any]]) -> int:
+        for row in holdings:
+            code = str(row["fund_code"]).upper()
+            sym = str(row["symbol"]).upper()
+            dt = str(row["report_date"])[:10]
+            self.fund_holdings[(code, sym, dt)] = {
+                **row,
+                "fund_code": code,
+                "symbol": sym,
+                "report_date": dt,
+            }
+        return len(holdings)
+
+    def get_institutional_funds(self) -> list[dict[str, Any]]:
+        return sorted(self.institutional_funds.values(), key=lambda r: str(r["fund_code"]))
+
+    def get_fund_holdings(
+        self,
+        fund_code: str | None = None,
+        symbol: str | None = None,
+    ) -> list[dict[str, Any]]:
+        rows = list(self.fund_holdings.values())
+        if fund_code:
+            rows = [r for r in rows if str(r["fund_code"]).upper() == fund_code.strip().upper()]
+        if symbol:
+            rows = [r for r in rows if str(r["symbol"]).upper() == symbol.strip().upper()]
+        return sorted(
+            rows,
+            key=lambda r: (str(r["report_date"]), float(r.get("weight_pct") or 0.0)),
+            reverse=True,
+        )
+
 
 def _parse_cli_date(value: str | None) -> date | None:
     if not value:
@@ -245,7 +287,13 @@ def _build_provider(mock: bool) -> MarketDataProvider:
     settings = get_settings()
     if mock:
         return MockMarketDataProvider()
-    return VietcapProvider(rate_limit_sec=settings.vietcap_rate_limit_sec)
+    return VietcapProvider(
+        rate_limit_sec=settings.vietcap_rate_limit_sec,
+        access_token=settings.vietcap_access_token or None,
+        refresh_token=settings.vietcap_refresh_token or None,
+        username=settings.vietcap_username or None,
+        password=settings.vietcap_password or None,
+    )
 
 
 def _build_repo(dry_run: bool) -> FundRepository:
@@ -678,6 +726,69 @@ def trade(
         f"(fee={float(record['fee']):,.0f}, tax={float(record['tax']):,.0f}, "
         f"total={float(record['total_amount']):,.0f})"
     )
+
+
+@app.command(name="sync-funds")
+def sync_funds(
+    fund_code: str | None = typer.Option(None, "--fund-code", help="Comma-separated equity fund codes to sync."),
+    as_of_date: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
+    mock: bool = typer.Option(False, "--mock", help="Use offline mock provider."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
+) -> None:
+    """Sync institutional equity funds and their stock holdings (excludes bond funds)."""
+    target_date = _parse_cli_date(as_of_date) or date.today()
+    provider = _build_provider(mock=mock)
+    repo = _build_repo(dry_run=dry_run)
+    collector = InstitutionalFundCollector(provider=provider, repository=repo)
+    codes = _parse_csv(fund_code) or None
+    result = collector.sync_funds(fund_codes=codes, as_of_date=target_date)
+
+    table = Table(title=f"Institutional Equity Funds Sync ({target_date.isoformat()})")
+    table.add_column("Metric")
+    table.add_column("Value", justify="right")
+    table.add_row("Equity funds synced", str(result.funds_synced))
+    table.add_row("Holdings synced", str(result.holdings_synced))
+    table.add_row("Errors", str(len(result.errors)))
+    console.print(table)
+    if result.errors:
+        for err in result.errors[:10]:
+            console.print(f"[yellow]Warning:[/yellow] {err}")
+
+
+@app.command(name="fund-holdings")
+def fund_holdings(
+    fund_code: str | None = typer.Option(None, "--fund-code", help="Filter by fund code (e.g. VESAF)."),
+    symbol: str | None = typer.Option(None, "--symbol", help="Filter by stock ticker (e.g. FPT)."),
+    limit: int = typer.Option(30, "--limit", help="Maximum rows to display."),
+) -> None:
+    """Display latest institutional equity fund holdings stored in Supabase."""
+    repo = FundRepository()
+    rows = repo.get_fund_holdings(fund_code=fund_code, symbol=symbol)
+    if not rows:
+        console.print("[yellow]No fund holdings found.[/yellow]")
+        return
+
+    table = Table(title="Institutional Fund Holdings")
+    table.add_column("Fund")
+    table.add_column("Symbol")
+    table.add_column("Report Date")
+    table.add_column("Weight %", justify="right")
+    table.add_column("Shares", justify="right")
+    table.add_column("Market Value", justify="right")
+
+    for row in rows[:limit]:
+        weight = row.get("weight_pct")
+        shares = row.get("shares_held")
+        mv = row.get("market_value")
+        table.add_row(
+            str(row.get("fund_code", "")),
+            str(row.get("symbol", "")),
+            str(row.get("report_date", "")),
+            f"{float(weight):.2f}%" if weight is not None else "-",
+            f"{float(shares):,.0f}" if shares is not None else "-",
+            f"{float(mv):,.0f}" if mv is not None else "-",
+        )
+    console.print(table)
 
 
 if __name__ == "__main__":

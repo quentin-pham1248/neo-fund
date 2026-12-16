@@ -107,6 +107,38 @@ class FundamentalRecord(BaseModel):
     raw_json: dict[str, Any] | None = None
 
 
+class InstitutionalFund(BaseModel):
+    """Metadata and latest NAV snapshot for an institutional mutual/ETF fund."""
+
+    fund_code: str
+    organ_code: str | None = None
+    fund_name: str | None = None
+    fund_name_en: str | None = None
+    fund_type: str | None = None
+    fund_structure: str | None = None
+    management_company: str | None = None
+    nav_per_unit: float | None = None
+    total_nav: float | None = None
+    as_of_date: date | None = None
+    raw_json: dict[str, Any] | None = None
+
+
+class FundHoldingRecord(BaseModel):
+    """Stock holding position reported by an institutional fund."""
+
+    fund_code: str
+    symbol: str
+    report_date: date
+    weight_pct: float | None = None
+    shares_held: float | None = None
+    market_value: float | None = None
+    change_shares: float | None = None
+    change_weight_pct: float | None = None
+    market_price: float | None = None
+    icb_code: str | None = None
+    raw_json: dict[str, Any] | None = None
+
+
 class MarketDataProvider(ABC):
     """Abstract interface for fetching Vietnamese equity market data."""
 
@@ -130,3 +162,16 @@ class MarketDataProvider(ABC):
         start_year: int = 2021,
     ) -> list[FundamentalRecord]:
         """Return quarterly and annual fundamental records from ``start_year`` onward."""
+
+    def get_institutional_funds(self, *, equity_only: bool = True) -> list[InstitutionalFund]:
+        """Return institutional funds (equity/ETF funds by default, excluding bond funds)."""
+        raise NotImplementedError
+
+    def get_fund_holdings(
+        self,
+        fund_code: str | None = None,
+        organ_code: str | None = None,
+        as_of_date: date | None = None,
+    ) -> list[FundHoldingRecord]:
+        """Return stock holdings for an institutional fund (or all funds if supported)."""
+        raise NotImplementedError

@@ -12,7 +12,9 @@ import httpx
 from fund.providers.base import (
     DailyPrice,
     FinancialMetric,
+    FundHoldingRecord,
     FundamentalRecord,
+    InstitutionalFund,
     MarketDataProvider,
     TickerInfo,
 )
@@ -79,16 +81,27 @@ class VietcapProvider(MarketDataProvider):
         max_retries: int = 3,
         backoff_base: float = 0.5,
         client: httpx.Client | None = None,
+        access_token: str | None = None,
+        refresh_token: str | None = None,
+        username: str | None = None,
+        password: str | None = None,
     ) -> None:
         self.rate_limit_sec = max(0.0, rate_limit_sec)
         self.max_retries = max(1, max_retries)
         self.backoff_base = max(0.0, backoff_base)
         self._owns_client = client is None
+        headers = dict(DEFAULT_HEADERS)
+        if access_token:
+            headers["Authorization"] = f"Bearer {access_token.strip()}"
         self._client = client or httpx.Client(
-            headers=DEFAULT_HEADERS,
+            headers=headers,
             timeout=timeout_sec,
             follow_redirects=True,
         )
+        self._access_token = access_token or ""
+        self._refresh_token = refresh_token or ""
+        self._username = username or ""
+        self._password = password or ""
         self._last_request_ts: float = 0.0
         self._all_symbols_cache: dict[str, dict[str, Any]] | None = None
         self._group_cache: dict[str, set[str]] = {}
@@ -589,4 +602,207 @@ class VietcapProvider(MarketDataProvider):
                 )
             )
 
+        return records
+
+    @staticmethod
+    def _parse_iso_date(val: Any) -> date | None:
+        if val is None or val == "":
+            return None
+        text = str(val).strip()
+        if not text:
+            return None
+        try:
+            return date.fromisoformat(text[:10])
+        except ValueError:
+            return None
+
+    @staticmethod
+    def _is_bond_fund(
+        *,
+        fund_structure: str | None = None,
+        fund_name_vi: str | None = None,
+        fund_name_en: str | None = None,
+        ticker: str | None = None,
+    ) -> bool:
+        """Return True when a fund is a bond/fixed-income fund to exclude from equity collection."""
+        structure = (fund_structure or "").strip().lower()
+        if structure in {"bond", "bond fund", "trái phiếu", "trai phieu"}:
+            return True
+
+        combined = " ".join(
+            part.strip().lower()
+            for part in (fund_name_vi or "", fund_name_en or "", ticker or "")
+            if part
+        )
+        bond_keywords = (
+            "trái phiếu",
+            "trai phieu",
+            "bond fund",
+            "fixed income",
+            "quỹ đầu tư tp ",
+            "đầu tư tp ",
+            "tp mở",
+        )
+        return any(kw in combined for kw in bond_keywords)
+
+    def set_access_token(self, token: str) -> None:
+        """Update Bearer token on the underlying HTTP client."""
+        cleaned = token.strip()
+        self._access_token = cleaned
+        if cleaned:
+            self._client.headers["Authorization"] = f"Bearer {cleaned}"
+        else:
+            self._client.headers.pop("Authorization", None)
+
+    def get_fund_nav_latest(self, organ_code: str) -> tuple[float | None, date | None]:
+        """Fetch latest NAV per unit and trading date for a fund organCode."""
+        url = f"{IQ_BASE_URL}/funds/{organ_code}/nav-history"
+        payload = self._request_json("GET", url, params={"lengthReport": 1})
+        rows = payload.get("data") if isinstance(payload, dict) else None
+        if not isinstance(rows, list) or not rows:
+            return None, None
+        latest = rows[0] if isinstance(rows[0], dict) else {}
+        nav = _to_float(latest.get("navPerShare") or latest.get("nav"))
+        as_of = self._parse_iso_date(latest.get("tradingDate") or latest.get("date"))
+        return nav, as_of
+
+    def get_institutional_funds(self, *, equity_only: bool = True) -> list[InstitutionalFund]:
+        """Fetch institutional funds list from Vietcap IQ, excluding bond funds by default."""
+        payload = self._request_json("GET", f"{IQ_BASE_URL}/funds")
+        rows = payload.get("data") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            return []
+
+        funds: list[InstitutionalFund] = []
+        for item in rows:
+            if not isinstance(item, dict):
+                continue
+            fund_code = str(item.get("ticker") or item.get("tag") or item.get("organCode") or "").strip().upper()
+            if not fund_code:
+                continue
+            organ_code = str(item.get("organCode") or "").strip() or None
+            name_vi = item.get("organNameVi") or item.get("viOrganName")
+            name_en = item.get("organNameEn") or item.get("enOrganName")
+            fund_structure = item.get("fundStructure") or item.get("structureName")
+            fund_type = item.get("fundType") or item.get("typeName")
+
+            if equity_only and self._is_bond_fund(
+                fund_structure=str(fund_structure) if fund_structure else None,
+                fund_name_vi=str(name_vi) if name_vi else None,
+                fund_name_en=str(name_en) if name_en else None,
+                ticker=fund_code,
+            ):
+                continue
+
+            if not fund_structure:
+                fund_structure = "Equity"
+
+            funds.append(
+                InstitutionalFund(
+                    fund_code=fund_code,
+                    organ_code=organ_code,
+                    fund_name=str(name_vi).strip() if name_vi else None,
+                    fund_name_en=str(name_en).strip() if name_en else None,
+                    fund_type=str(fund_type).strip() if fund_type else None,
+                    fund_structure=str(fund_structure).strip(),
+                    management_company=(
+                        str(item.get("managementCompany")).strip()
+                        if item.get("managementCompany")
+                        else None
+                    ),
+                    nav_per_unit=_to_float(item.get("navPerShare") or item.get("nav")),
+                    total_nav=_to_float(item.get("totalNav")),
+                    as_of_date=self._parse_iso_date(item.get("asOfDate") or item.get("tradingDate")),
+                    raw_json=item,
+                )
+            )
+        return funds
+
+    def get_holdings_summary(self) -> list[dict[str, Any]]:
+        """Fetch aggregated stock holdings across funds (`?tab=holdings`)."""
+        url = f"{IQ_BASE_URL}/funds/holding"
+        payload = self._request_json("POST", url, json_body={})
+        rows = payload.get("data") if isinstance(payload, dict) else None
+        return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
+
+    def get_fund_holdings(
+        self,
+        fund_code: str | None = None,
+        organ_code: str | None = None,
+        as_of_date: date | None = None,
+    ) -> list[FundHoldingRecord]:
+        """Fetch stock holdings for a specific institutional fund."""
+        target_organ = (organ_code or "").strip()
+        target_code = (fund_code or "").strip().upper()
+        if not target_organ:
+            if not target_code:
+                raise ValueError("Either organ_code or fund_code must be provided.")
+            funds = self.get_institutional_funds(equity_only=False)
+            match = next((f for f in funds if f.fund_code == target_code), None)
+            if match is None or not match.organ_code:
+                return []
+            target_organ = match.organ_code
+        if not target_code:
+            target_code = target_organ
+
+        url = f"{IQ_BASE_URL}/funds/{target_organ}/holding"
+        payload = self._request_json("POST", url, json_body={})
+        rows = payload.get("data") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            return []
+
+        fallback_date = as_of_date or date.today()
+        records: list[FundHoldingRecord] = []
+        for item in rows:
+            if not isinstance(item, dict):
+                continue
+            sym = str(item.get("assetTicker") or item.get("ticker") or "").strip().upper()
+            if not sym:
+                continue
+            rep_date = (
+                self._parse_iso_date(
+                    item.get("endDate") or item.get("reportDate") or item.get("tradingDate")
+                )
+                or fallback_date
+            )
+            portfolio_weight = _to_float(item.get("portfolioWeight"))
+            weight_pct = (
+                round(portfolio_weight * 100.0, 4)
+                if portfolio_weight is not None
+                else _to_float(
+                    item.get("percentHolding")
+                    or item.get("weight")
+                    or item.get("proportion")
+                    or item.get("percent")
+                )
+            )
+            records.append(
+                FundHoldingRecord(
+                    fund_code=target_code,
+                    symbol=sym,
+                    report_date=rep_date,
+                    weight_pct=weight_pct,
+                    shares_held=_to_float(
+                        item.get("quantity")
+                        or item.get("holdingVolume")
+                        or item.get("shares")
+                    ),
+                    market_value=_to_float(
+                        item.get("marketValue") or item.get("holdingValue")
+                    ),
+                    change_shares=_to_float(
+                        item.get("changeVolume") or item.get("changeShares")
+                    ),
+                    change_weight_pct=_to_float(
+                        item.get("changePercent") or item.get("changeWeight")
+                    ),
+                    market_price=_to_float(item.get("marketPrice")),
+                    icb_code=(
+                        str(item.get("assetIcbCodeLv2")).strip()
+                        if item.get("assetIcbCodeLv2") is not None
+                        else None
+                    ),
+                    raw_json=item,
+                )
+            )
         return records

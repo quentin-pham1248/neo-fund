@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     supabase_key: str = ""
     supabase_db_url: str = ""
     vietcap_rate_limit_sec: float = 0.4
+    vietcap_username: str = ""
+    vietcap_password: str = ""
+    vietcap_access_token: str = ""
+    vietcap_refresh_token: str = ""
     backfill_start_date: date = date(2021, 1, 1)
     default_fee_rate: float = 0.0015
     sell_tax_rate: float = 0.001

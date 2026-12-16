@@ -7,7 +7,9 @@ from datetime import date, timedelta
 
 from fund.providers.base import (
     DailyPrice,
+    FundHoldingRecord,
     FundamentalRecord,
+    InstitutionalFund,
     MarketDataProvider,
     TickerInfo,
 )
@@ -241,4 +243,101 @@ class MockMarketDataProvider(MarketDataProvider):
                     )
                 )
 
+        return records
+
+    def get_institutional_funds(self, *, equity_only: bool = True) -> list[InstitutionalFund]:
+        """Return deterministic mock institutional funds (equity + optional bond fund)."""
+        as_of = date(2026, 12, 15)
+        funds = [
+            InstitutionalFund(
+                fund_code="VESAF",
+                organ_code="900001",
+                fund_name="Quỹ Đầu tư Cổ phiếu Tiếp cận Thị trường VinaCapital",
+                fund_name_en="VinaCapital Equity Special Access Fund",
+                fund_type="Open End Fund",
+                fund_structure="Equity",
+                nav_per_unit=32500.0,
+                as_of_date=as_of,
+            ),
+            InstitutionalFund(
+                fund_code="DCDS",
+                organ_code="900002",
+                fund_name="Quỹ Đầu tư Chứng khoán Năng động DC",
+                fund_name_en="DC Dynamic Securities Fund",
+                fund_type="Open End Fund",
+                fund_structure="Equity",
+                nav_per_unit=78400.0,
+                as_of_date=as_of,
+            ),
+            InstitutionalFund(
+                fund_code="FUEVFVND",
+                organ_code="900003",
+                fund_name="Quỹ ETF DCVFMVN DIAMOND",
+                fund_name_en="DCVFMVN DIAMOND ETF",
+                fund_type="ETF Fund",
+                fund_structure="Equity",
+                nav_per_unit=34100.0,
+                as_of_date=as_of,
+            ),
+            InstitutionalFund(
+                fund_code="ABBF",
+                organ_code="900004",
+                fund_name="Quỹ Đầu tư Trái phiếu An Bình",
+                fund_name_en="An Binh Bond Fund",
+                fund_type="Open End Fund",
+                fund_structure="Bond",
+                nav_per_unit=15200.0,
+                as_of_date=as_of,
+            ),
+        ]
+        if equity_only:
+            return [f for f in funds if f.fund_structure != "Bond"]
+        return funds
+
+    def get_fund_holdings(
+        self,
+        fund_code: str | None = None,
+        organ_code: str | None = None,
+        as_of_date: date | None = None,
+    ) -> list[FundHoldingRecord]:
+        """Return deterministic mock stock holdings for equity funds."""
+        rep_date = as_of_date or date(2026, 12, 15)
+        mock_data: dict[str, list[tuple[str, float, float, float, float]]] = {
+            "VESAF": [
+                ("FPT", 9.8, 1_200_000, 162_000_000_000.0, 135_000.0),
+                ("MBB", 7.5, 4_500_000, 117_000_000_000.0, 26_000.0),
+                ("IDC", 5.2, 1_400_000, 81_200_000_000.0, 58_000.0),
+            ],
+            "DCDS": [
+                ("FPT", 10.4, 2_100_000, 283_500_000_000.0, 135_000.0),
+                ("HPG", 8.1, 7_800_000, 210_600_000_000.0, 27_000.0),
+                ("MWG", 6.9, 2_600_000, 171_600_000_000.0, 66_000.0),
+            ],
+            "FUEVFVND": [
+                ("FPT", 14.5, 12_000_000, 1_620_000_000_000.0, 135_000.0),
+                ("MBB", 11.2, 48_000_000, 1_248_000_000_000.0, 26_000.0),
+                ("MWG", 10.8, 18_000_000, 1_188_000_000_000.0, 66_000.0),
+            ],
+        }
+        target = (fund_code or "").strip().upper()
+        if not target and organ_code:
+            for f in self.get_institutional_funds(equity_only=False):
+                if f.organ_code == organ_code:
+                    target = f.fund_code
+                    break
+        codes = [target] if target else list(mock_data)
+        records: list[FundHoldingRecord] = []
+        for code in codes:
+            for sym, w, shares, mv, px in mock_data.get(code, []):
+                records.append(
+                    FundHoldingRecord(
+                        fund_code=code,
+                        symbol=sym,
+                        report_date=rep_date,
+                        weight_pct=w,
+                        shares_held=shares,
+                        market_value=mv,
+                        market_price=px,
+                    )
+                )
         return records

@@ -1,0 +1,58 @@
+name: Institutional Equity Funds Sync (Every 4 Weeks)
+
+on:
+  schedule:
+    # Check every Sunday at 09:00 ICT (02:00 UTC); only execute once every 4 weeks (SOP-05 cycle).
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+jobs:
+  sync-funds:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check 4-week schedule window
+        id: schedule_check
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            week_index=$(( $(date +%s) / 604800 ))
+            if [ $(( week_index % 4 )) -eq 0 ]; then
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Checkout repository
+        if: steps.schedule_check.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        if: steps.schedule_check.outputs.should_run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        if: steps.schedule_check.outputs.should_run == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Sync equity fund holdings from Vietcap IQ to Supabase
+        if: steps.schedule_check.outputs.should_run == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          VIETCAP_RATE_LIMIT_SEC: ${{ vars.VIETCAP_RATE_LIMIT_SEC || '0.4' }}
+          VIETCAP_USERNAME: ${{ secrets.VIETCAP_USERNAME }}
+          VIETCAP_PASSWORD: ${{ secrets.VIETCAP_PASSWORD }}
+          VIETCAP_ACCESS_TOKEN: ${{ secrets.VIETCAP_ACCESS_TOKEN }}
+          VIETCAP_REFRESH_TOKEN: ${{ secrets.VIETCAP_REFRESH_TOKEN }}
+        run: |
+          fund sync-funds

@@ -2,7 +2,9 @@
 
 from fund.providers.base import (
     DailyPrice,
+    FundHoldingRecord,
     FundamentalRecord,
+    InstitutionalFund,
     MarketDataProvider,
     TickerInfo,
 )
@@ -11,7 +13,9 @@ from fund.providers.vietcap_provider import VietcapProvider
 
 __all__ = [
     "DailyPrice",
+    "FundHoldingRecord",
     "FundamentalRecord",
+    "InstitutionalFund",
     "MarketDataProvider",
     "MockMarketDataProvider",
     "TickerInfo",
