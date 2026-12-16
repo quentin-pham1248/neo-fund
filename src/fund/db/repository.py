@@ -1,6 +1,6 @@
 """Repository layer for reading and writing fund data in Supabase."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any
 
 from supabase import Client
@@ -355,6 +355,54 @@ class FundRepository:
         query = query.order("report_date", desc=True).order("weight_pct", desc=True)
         return self._fetch_all_pages(query)
 
+    def upsert_corporate_events(self, events: list[dict[str, Any]]) -> int:
+        """Upsert corporate_events records keyed by (symbol, event_code, ex_date)."""
+        return self._upsert_batches(
+            "corporate_events",
+            events,
+            on_conflict="symbol,event_code,ex_date",
+            date_keys=("ex_date", "record_date", "execution_date"),
+        )
+
+    def get_corporate_events(
+        self,
+        symbol: str | None = None,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+        status: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch corporate_events ordered by ex_date and id ascending."""
+        query = self.client.table("corporate_events").select("*")
+        if symbol is not None:
+            query = query.eq("symbol", symbol.strip().upper())
+        start_iso = _to_iso_date(start_date)
+        end_iso = _to_iso_date(end_date)
+        if start_iso is not None:
+            query = query.gte("ex_date", start_iso)
+        if end_iso is not None:
+            query = query.lte("ex_date", end_iso)
+        if status is not None:
+            query = query.eq("status", status)
+        resp = query.order("ex_date").order("id").execute()
+        return list(resp.data or [])
+
+    def update_corporate_event_status(
+        self,
+        event_id: int,
+        status: str,
+    ) -> dict[str, Any]:
+        """Update status (and applied_at when APPLIED) for a corporate_events row."""
+        payload: dict[str, Any] = {"status": status}
+        if status == "APPLIED":
+            payload["applied_at"] = datetime.now(timezone.utc).isoformat()
+        resp = (
+            self.client.table("corporate_events")
+            .update(payload)
+            .eq("id", event_id)
+            .execute()
+        )
+        return resp.data[0] if resp.data else {"id": event_id, **payload}
+
     def get_latest_market_regime(self) -> dict[str, Any] | None:
         """Fetch the most recent market_regime_weekly record, or None if empty."""
         rows = self.get_market_regime(limit=1)
@@ -435,3 +483,51 @@ class FundRepository:
             query = query.eq("symbol", symbol.strip().upper())
         query = query.order("report_date", desc=True).order("weight_pct", desc=True)
         return self._fetch_all_pages(query)
+
+    def upsert_corporate_events(self, events: list[dict[str, Any]]) -> int:
+        """Upsert corporate_events records keyed by (symbol, event_code, ex_date)."""
+        return self._upsert_batches(
+            "corporate_events",
+            events,
+            on_conflict="symbol,event_code,ex_date",
+            date_keys=("ex_date", "record_date", "execution_date"),
+        )
+
+    def get_corporate_events(
+        self,
+        symbol: str | None = None,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+        status: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch corporate_events ordered by ex_date and id ascending."""
+        query = self.client.table("corporate_events").select("*")
+        if symbol is not None:
+            query = query.eq("symbol", symbol.strip().upper())
+        start_iso = _to_iso_date(start_date)
+        end_iso = _to_iso_date(end_date)
+        if start_iso is not None:
+            query = query.gte("ex_date", start_iso)
+        if end_iso is not None:
+            query = query.lte("ex_date", end_iso)
+        if status is not None:
+            query = query.eq("status", status)
+        resp = query.order("ex_date").order("id").execute()
+        return list(resp.data or [])
+
+    def update_corporate_event_status(
+        self,
+        event_id: int,
+        status: str,
+    ) -> dict[str, Any]:
+        """Update status (and applied_at when APPLIED) for a corporate_events row."""
+        payload: dict[str, Any] = {"status": status}
+        if status == "APPLIED":
+            payload["applied_at"] = datetime.now(timezone.utc).isoformat()
+        resp = (
+            self.client.table("corporate_events")
+            .update(payload)
+            .eq("id", event_id)
+            .execute()
+        )
+        return resp.data[0] if resp.data else {"id": event_id, **payload}
