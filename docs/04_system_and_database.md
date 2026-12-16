@@ -4,7 +4,7 @@
 - **Ngôn ngữ & Runtime:** Python `>= 3.11` (Typer CLI `fund`, Pandas, Pydantic Settings, httpx, Rich).
 - **Nguồn dữ liệu thị trường:** Vietcap IQ / VCI (`VietcapProvider`) và bộ dữ liệu giả lập kiểm thử (`MockMarketDataProvider`).
 - **Cơ sở dữ liệu:** **Supabase PostgreSQL** (truy cập qua `supabase-py`, `psycopg` và MCP `supabase_mcp`).
-- **Tự động hóa & Trực quan hóa:** **GitHub Actions** (`daily_pipeline.yml`, `weekly_report.yml`) và **Power BI Desktop** (kết nối schema `analytics`).
+- **Tự động hóa & Trực quan hóa:** **GitHub Actions** (`daily_pipeline.yml`, `weekly_report.yml`, `funds_sync.yml` mỗi 4 tuần) và **Power BI Desktop** (kết nối schema `analytics`).
 
 ---
 
@@ -50,3 +50,12 @@ flowchart LR
 | `public.stock_volume_profile` | Lưu bản đồ cung–cầu theo giá cho `Watchlist` (`symbol`, `as_of_date`, `lookback_days`, `poc`, `vah`, `val`, `hvn_zones`, `lvn_zones`). |
 | Mở rộng `portfolio_daily_nav` & `cash_transactions` | Bổ sung hạch toán Margin: `margin_debt` (dư nợ vay), `margin_interest_rate`, `daily_margin_interest` (lãi vay cộng dồn), `equity_ratio` (tỷ lệ ký quỹ). |
 | `analytics.v_portfolio_compliance` | Tự động kiểm tra tuân thủ: `core_fuevfvnd_pct` (`40%`), `bank_pct` (`20%–30%` hoặc `0%` khi Risk-Off), `max_single_satellite_pct` (`<= 10%`), `margin_pct` (`0%–40%`), `rebalance_needed`. |
+
+### 3.3. Dữ liệu Tham khảo Quỹ Đầu tư Cổ phiếu (Migration `007_institutional_funds.sql`)
+
+| Tên đối tượng | Schema | Vai trò trong hệ thống |
+| :--- | :--- | :--- |
+| `institutional_funds` | `public` | Danh sách các quỹ đầu tư cổ phiếu & ETF trên Vietcap IQ (đã lọc bỏ quỹ trái phiếu), kèm NAV/đơn vị và ngày cập nhật. |
+| `fund_holdings` | `public` | Chi tiết cổ phiếu nắm giữ theo từng quỹ và kỳ báo cáo (`fund_code`, `symbol`, `report_date`, `weight_pct`, `shares_held`, `market_value`). |
+| `v_fund_holding_details` | `analytics` | Danh mục nắm giữ kỳ mới nhất theo từng quỹ, đối chiếu trạng thái `in_watchlist` với `public.watchlist`. |
+| `v_fund_consensus_holdings` | `analytics` | Tổng hợp số lượng quỹ nắm giữ, tổng giá trị và tỷ trọng bình quân theo từng mã cổ phiếu để hỗ trợ sàng lọc `Watchlist`. |

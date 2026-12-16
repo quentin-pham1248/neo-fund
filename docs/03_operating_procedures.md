@@ -34,6 +34,7 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
 - **Nội dung bắt buộc của Báo cáo Doanh nghiệp:**
   1. **Phân tích Cơ bản:** Tăng trưởng Doanh thu/LNST (YoY, QoQ), biên lợi nhuận, `ROE`/`ROA`/`ROIC`, sức khỏe tài chính (`D/E`, `CFO` vs LNST), định giá (`P/E`, `P/B`, `EV/EBITDA`, `PEG`), Moat/Catalyst và thanh khoản tối thiểu (`>= 10–20 tỷ VND/phiên`).
   2. **Phân tích Kỹ thuật (Tập trung Volume Profile):** Xây dựng bản đồ cung–cầu theo giá trung/dài hạn (`POC`, `VAH/VAL`, `HVN`, `LVN`) để định vị sẵn vùng tích lũy, vùng breakout và vùng chốt lời.
+  3. **Tham khảo Dữ liệu Đồng thuận Quỹ Cổ phiếu:** Đối chiếu `analytics.v_fund_consensus_holdings` (từ `fund sync-funds`) để phát hiện các cổ phiếu đang được nhiều quỹ cổ phiếu/ETF nắm giữ với tỷ trọng cao nhưng chưa có trong `Watchlist`.
 - **Đầu ra:** Chủ đầu tư phê duyệt danh sách `Watchlist` chính thức cho quý mới (loại mã suy yếu, bổ sung mã đạt chuẩn).
 
 ---
@@ -55,3 +56,4 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
   1. Tầng 1 đo tỷ trọng thực tế so với cấu trúc chuẩn (`40% Core FUEVFVND`, `20%–30% Ngân hàng` theo mức Margin hoặc `0%` nếu Risk-Off, trần `10%`/mã Satellite, tỷ lệ Margin).
   2. Nếu hợp phần lệch ngưỡng (ví dụ `±5%`) hoặc mã Satellite tăng vượt trần `10%` vốn tự có: chốt bớt phần vượt trần hoặc điều chuyển vốn về tỷ trọng mục tiêu.
   3. Rà soát và loại bỏ các mã Satellite yếu hơn `VNINDEX` (laggard pruning).
+  4. Tự động chạy `funds_sync.yml` (`fund sync-funds`) theo chu kỳ mỗi 4 tuần để cập nhật danh mục nắm giữ mới nhất của các quỹ cổ phiếu làm cơ sở tham khảo.

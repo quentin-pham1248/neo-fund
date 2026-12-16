@@ -24,12 +24,12 @@ TẦNG 2 (4 AI Agents — Chạy theo yêu cầu)
 - `docs/` — Bộ Văn bản Hành chính & Quy chế Vận hành Quỹ `neo-fund` ([docs/README.md](docs/README.md)).
 - `src/fund/providers/` — Kết nối dữ liệu Vietcap (`VietcapProvider`) và dữ liệu giả lập (`MockMarketDataProvider`).
 - `src/fund/db/` — Cấu hình, kết nối Supabase và `FundRepository` thao tác dữ liệu.
-- `src/fund/agents/` — Các engine Tầng 1: `collector`, `analyzer` (MA/RSI, `MarketRegimeCalculator`, `VolumeProfileCalculator`), `nav_calculator` (NAV, TWR, Margin, Compliance), `reporter`.
+- `src/fund/agents/` — Các engine Tầng 1: `collector`, `fund_collector` (thu thập danh mục cổ phiếu của các quỹ đầu tư), `analyzer` (MA/RSI, `MarketRegimeCalculator`, `VolumeProfileCalculator`), `nav_calculator` (NAV, TWR, Margin, Compliance), `reporter`.
 - `src/fund/cli.py` — Giao diện dòng lệnh `fund` (Typer CLI).
-- `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `006_neo_fund_layer1.sql`).
+- `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `007_institutional_funds.sql`).
 - `powerbi/` — Hướng dẫn kết nối và thiết kế Dashboard 4 trang trên Power BI Desktop.
 - `reports/` — Báo cáo ngày (`daily/`), báo cáo tuần (`weekly/`) và báo cáo doanh nghiệp (`theses/`).
-- `.github/workflows/` — Pipeline tự động chạy hàng ngày (`daily_pipeline.yml`) và cuối tuần (`weekly_report.yml`).
+- `.github/workflows/` — Pipeline tự động chạy hàng ngày (`daily_pipeline.yml`), cuối tuần (`weekly_report.yml`) và đồng bộ danh mục các quỹ cổ phiếu mỗi 4 tuần (`funds_sync.yml`).
 
 ---
 
@@ -56,14 +56,14 @@ pip install -e .
 ### Bước 2: Khởi tạo Database trên Supabase
 1. Mở **Supabase Dashboard** → **SQL Editor** (hoặc dùng `supabase_mcp`).
 2. Chạy lần lượt các file migration trong `supabase/migrations/`:
-   - `001_initial_schema.sql` → `006_neo_fund_layer1.sql`
+   - `001_initial_schema.sql` → `007_institutional_funds.sql`
 
 ### Bước 3: Cấu hình biến môi trường (`.env`)
 Sao chép `.env.example` thành `.env` và điền thông tin Supabase:
 ```bash
 cp .env.example .env
 ```
-Các biến cần thiết: `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_DB_URL`, `VIETCAP_RATE_LIMIT_SEC` (mặc định `0.4`).
+Các biến cần thiết: `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_DB_URL`, `VIETCAP_RATE_LIMIT_SEC` (mặc định `0.4`). Để đồng bộ danh mục các quỹ đầu tư từ Vietcap IQ, bổ sung `VIETCAP_ACCESS_TOKEN` (hoặc `VIETCAP_USERNAME`, `VIETCAP_PASSWORD`, `VIETCAP_REFRESH_TOKEN`).
 
 ---
 
@@ -96,6 +96,11 @@ Các lệnh vận hành chính:
    ```bash
    fund check-compliance
    ```
+6. **Đồng bộ & tra cứu danh mục cổ phiếu nắm giữ của các quỹ đầu tư (`sync-funds`, `fund-holdings`):**
+   ```bash
+   fund sync-funds
+   fund fund-holdings --symbol FPT
+   ```
 
 ---
 
@@ -103,8 +108,9 @@ Các lệnh vận hành chính:
 
 - `daily_pipeline.yml`: Tự động chạy lúc **15:30 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường.
 - `weekly_report.yml`: Tự động chạy vào **Chủ nhật hàng tuần**.
+- `funds_sync.yml`: Tự động chạy mỗi **4 tuần** (Chủ nhật 09:00 ICT) để đồng bộ danh sách các quỹ cổ phiếu (loại trừ quỹ trái phiếu) và danh mục nắm giữ từ Vietcap IQ lên Supabase.
 
-Thêm các **Repository secrets** tại **Settings → Secrets and variables → Actions**: `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_DB_URL`.
+Thêm các **Repository secrets** tại **Settings → Secrets and variables → Actions**: `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_DB_URL`, cùng với `VIETCAP_ACCESS_TOKEN` (và tùy chọn `VIETCAP_USERNAME`, `VIETCAP_PASSWORD`, `VIETCAP_REFRESH_TOKEN`).
 
 ---
 
