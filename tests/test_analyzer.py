@@ -207,8 +207,11 @@ def test_detect_vsa_signals_all_patterns() -> None:
 
 
 def test_market_regime_calculator_risk_on() -> None:
-    vnindex = _make_series(start_price=1100.0, step=1.2, days=260, volume=800_000)
-    vn30 = _make_series(start_price=1150.0, step=1.3, days=260, volume=400_000)
+    # 355 calendar days (>50 weeks, still in ISO year 2025) so weekly MA50w is populated
+    vnindex = _make_series(start_price=1100.0, step=1.2, days=355, volume=800_000)
+    # Keep final bar volume steady so a +0.085% move on 2x volume does not trigger EFFORT_WITHOUT_RESULT
+    vnindex[-1]["volume"] = 800_000
+    vn30 = _make_series(start_price=1150.0, step=1.3, days=355, volume=400_000)
     universe = {
         "AAA": _make_series(start_price=20_000.0, step=50.0, days=70),
         "BBB": _make_series(start_price=30_000.0, step=60.0, days=70),

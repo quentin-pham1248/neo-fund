@@ -514,6 +514,44 @@ def test_apply_due_corporate_events() -> None:
                     "stock_ratio": 0.0,
                     "status": "PENDING",
                 },
+                # Vietcap-style rights issue (event_code='ISS', issue_price=None) -> must stay PENDING
+                {
+                    "id": 105,
+                    "symbol": "MBB",
+                    "event_code": "ISS",
+                    "event_name": "Phát hành cổ phiếu - Quyền mua CP cho Cổ đông hiện hữu tỉ lệ 25.0%",
+                    "ex_date": "2026-03-10",
+                    "execution_date": "2026-03-20",
+                    "cash_dividend_per_share": 0.0,
+                    "stock_ratio": 0.25,
+                    "issue_price": None,
+                    "status": "PENDING",
+                },
+                # Vietcap-style ESOP / Private placement -> must NOT be auto-applied
+                {
+                    "id": 106,
+                    "symbol": "MBB",
+                    "event_code": "ISS",
+                    "event_name": "Phát hành cổ phiếu - Phát hành cho CBCNV tỉ lệ 1.0%",
+                    "ex_date": "2026-03-10",
+                    "execution_date": "2026-03-20",
+                    "cash_dividend_per_share": 0.0,
+                    "stock_ratio": 0.01,
+                    "issue_price": None,
+                    "status": "PENDING",
+                },
+                {
+                    "id": 107,
+                    "symbol": "MBB",
+                    "event_code": "ISS",
+                    "event_name": "Phát hành cổ phiếu - Phát hành riêng lẻ tỉ lệ 2.0%",
+                    "ex_date": "2026-03-10",
+                    "execution_date": "2026-03-20",
+                    "cash_dividend_per_share": 0.0,
+                    "stock_ratio": 0.02,
+                    "issue_price": None,
+                    "status": "PENDING",
+                },
             ]
             self.status_updates: list[tuple[int, str]] = []
 
@@ -563,6 +601,75 @@ def test_apply_due_corporate_events() -> None:
     assert bonus_trade["price"] == 0.0
     assert bonus_trade["fee"] == 0.0
 
-    # Rights issue (103) and future dividend (104) remain PENDING
+    # Rights issue (103), future dividend (104), and Vietcap-style ISS non-entitled events (105..107) remain PENDING
     assert repo.events[2]["status"] == "PENDING"
     assert repo.events[3]["status"] == "PENDING"
+    assert repo.events[4]["status"] == "PENDING"
+    assert repo.events[5]["status"] == "PENDING"
+    assert repo.events[6]["status"] == "PENDING"
+
+
+def test_non_entitled_iss_events_excluded_from_receivables() -> None:
+    cash_txs = [
+        {"id": 1, "tx_date": "2026-03-01", "tx_type": "DEPOSIT", "amount": 50_000_000},
+    ]
+    trades = [
+        {"id": 1, "trade_date": "2026-03-01", "symbol": "MBB", "side": "BUY", "quantity": 1000, "price": 25_000, "fee": 0.0},
+    ]
+    events = [
+        {
+            "id": 201,
+            "symbol": "MBB",
+            "event_code": "ISS",
+            "event_name": "Phát hành cổ phiếu - Quyền mua CP cho Cổ đông hiện hữu tỉ lệ 25.0%",
+            "ex_date": "2026-03-10",
+            "cash_dividend_per_share": 0.0,
+            "stock_ratio": 0.25,
+            "issue_price": None,
+            "status": "PENDING",
+        },
+        {
+            "id": 202,
+            "symbol": "MBB",
+            "event_code": "ISS",
+            "event_name": "Phát hành cổ phiếu - Phát hành cho CBCNV tỉ lệ 1.0%",
+            "ex_date": "2026-03-10",
+            "cash_dividend_per_share": 0.0,
+            "stock_ratio": 0.01,
+            "issue_price": None,
+            "status": "PENDING",
+        },
+        {
+            "id": 203,
+            "symbol": "MBB",
+            "event_code": "ISS",
+            "event_name": "Phát hành cổ phiếu - Phát hành riêng lẻ tỉ lệ 2.0%",
+            "ex_date": "2026-03-10",
+            "cash_dividend_per_share": 0.0,
+            "stock_ratio": 0.02,
+            "issue_price": None,
+            "status": "PENDING",
+        },
+        {
+            "id": 204,
+            "symbol": "MBB",
+            "event_code": "ISS",
+            "event_name": "Phát hành cổ phiếu - Chuyển từ trái phiếu chuyển đổi tỉ lệ 0.5%",
+            "ex_date": "2026-03-10",
+            "cash_dividend_per_share": 0.0,
+            "stock_ratio": 0.005,
+            "issue_price": None,
+            "status": "PENDING",
+        },
+    ]
+
+    snap = compute_portfolio_state(
+        as_of_date=date(2026, 3, 12),
+        cash_transactions=cash_txs,
+        trades=trades,
+        prices_by_symbol={"MBB": 25_000.0},
+        corporate_events=events,
+    )
+    assert snap.stock_receivable_value == 0.0
+    assert snap.equity_value == pytest.approx(25_000_000.0)
+    assert snap.total_nav == pytest.approx(50_000_000.0)

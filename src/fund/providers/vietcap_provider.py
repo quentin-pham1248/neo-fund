@@ -885,6 +885,14 @@ class VietcapProvider(MarketDataProvider):
                 return [r for r in nested if isinstance(r, dict)]
         return []
 
+    @staticmethod
+    def _first_present(item: dict[str, Any], *keys: str) -> Any:
+        for key in keys:
+            val = item.get(key)
+            if val is not None and val != "":
+                return val
+        return None
+
     def get_corporate_events(
         self,
         symbol: str,
@@ -897,26 +905,40 @@ class VietcapProvider(MarketDataProvider):
         if not sym:
             return []
 
-        params: dict[str, Any] = {
+        # Vietcap IQ /events returns 400 "Invalid datetime" if fromDate/toDate are omitted.
+        effective_from = from_date or date(2021, 1, 1)
+        effective_to = to_date or date(date.today().year + 1, 12, 31)
+
+        base_params: dict[str, Any] = {
             "ticker": sym,
-            "page": 0,
             "size": 100,
+            "fromDate": effective_from.strftime("%Y%m%d"),
+            "toDate": effective_to.strftime("%Y%m%d"),
         }
-        if from_date is not None:
-            params["fromDate"] = from_date.strftime("%Y%m%d")
-        if to_date is not None:
-            params["toDate"] = to_date.strftime("%Y%m%d")
         if event_codes:
             codes = ",".join(c.strip().upper() for c in event_codes if c.strip())
             if codes:
-                params["eventCode"] = codes
+                base_params["eventCode"] = codes
 
-        try:
-            payload = self._request_json("GET", f"{IQ_BASE_URL}/events", params=params)
-        except Exception as exc:
-            logger.warning("Failed to fetch corporate events for %s: %s", sym, exc)
-            return []
-        rows = self._extract_event_rows(payload)
+        rows: list[dict[str, Any]] = []
+        page = 0
+        total_pages = 1
+        while page < total_pages:
+            params = {**base_params, "page": page}
+            try:
+                payload = self._request_json("GET", f"{IQ_BASE_URL}/events", params=params)
+            except Exception as exc:
+                logger.warning("Failed to fetch corporate events for %s (page %d): %s", sym, page, exc)
+                break
+            page_rows = self._extract_event_rows(payload)
+            if not page_rows:
+                break
+            rows.extend(page_rows)
+            if isinstance(payload, dict) and isinstance(payload.get("data"), dict):
+                tp = _to_int(payload["data"].get("totalPages"), default=1)
+                total_pages = max(tp, 1)
+            page += 1
+
         if not rows:
             return []
 
@@ -924,9 +946,7 @@ class VietcapProvider(MarketDataProvider):
         for item in rows:
             try:
                 ex_dt = self._parse_event_date(
-                    item.get("exDate")
-                    or item.get("exRightDate")
-                    or item.get("exDividendDate")
+                    self._first_present(item, "exrightDate", "exDate", "exRightDate", "exDividendDate")
                 )
                 if ex_dt is None:
                     continue
@@ -936,79 +956,61 @@ class VietcapProvider(MarketDataProvider):
                     continue
 
                 item_sym = str(
-                    item.get("ticker") or item.get("symbol") or sym
+                    self._first_present(item, "ticker", "symbol") or sym
                 ).strip().upper() or sym
                 event_code = str(
-                    item.get("eventCode")
-                    or item.get("eventType")
-                    or item.get("code")
-                    or "OTHER"
+                    self._first_present(item, "eventCode", "eventType", "code") or "OTHER"
                 ).strip().upper() or "OTHER"
-                raw_name = (
-                    item.get("eventName")
-                    or item.get("eventTitle")
-                    or item.get("title")
-                    or item.get("name")
-                    or item.get("description")
+                raw_name = self._first_present(
+                    item,
+                    "eventTitleVi",
+                    "eventName",
+                    "eventTitleEn",
+                    "eventTitle",
+                    "eventNameVi",
+                    "eventNameEn",
+                    "name",
+                    "title",
+                    "description",
                 )
                 event_name = str(raw_name).strip() if raw_name is not None else None
 
                 record_dt = self._parse_event_date(
-                    item.get("recordDate") or item.get("lastRegisterDate")
+                    self._first_present(item, "recordDate", "lastRegisterDate")
                 )
                 exec_dt = self._parse_event_date(
-                    item.get("executionDate")
-                    or item.get("issueDate")
-                    or item.get("payDate")
-                    or item.get("paymentDate")
-                )
-
-                cash_val = _to_float(
-                    item.get("cashDividendPerShare")
-                    if item.get("cashDividendPerShare") is not None
-                    else (
-                        item.get("cashDividend")
-                        if item.get("cashDividend") is not None
-                        else (
-                            item.get("dividendPerShare")
-                            if item.get("dividendPerShare") is not None
-                            else item.get("cashPerShare")
-                        )
+                    self._first_present(
+                        item,
+                        "payoutDate",
+                        "listingDate",
+                        "executionDate",
+                        "issueDate",
+                        "payDate",
+                        "paymentDate",
                     )
                 )
+
+                cash_keys = ("cashDividendPerShare", "cashDividend", "dividendPerShare", "cashPerShare")
+                if event_code == "DIV":
+                    cash_keys = (*cash_keys, "valuePerShare")
+                cash_val = _to_float(self._first_present(item, *cash_keys))
                 cash_dividend = float(cash_val) if cash_val is not None else 0.0
 
-                raw_ratio = (
-                    item.get("stockRatio")
-                    if item.get("stockRatio") is not None
-                    else (
-                        item.get("stockDividendRatio")
-                        if item.get("stockDividendRatio") is not None
-                        else (
-                            item.get("bonusRatio")
-                            if item.get("bonusRatio") is not None
-                            else (
-                                item.get("issueRatio")
-                                if item.get("issueRatio") is not None
-                                else (
-                                    item.get("rightRatio")
-                                    if item.get("rightRatio") is not None
-                                    else item.get("shareRatio")
-                                )
-                            )
-                        )
-                    )
+                ratio_keys = (
+                    "stockRatio",
+                    "stockDividendRatio",
+                    "bonusRatio",
+                    "issueRatio",
+                    "rightRatio",
+                    "shareRatio",
                 )
-                stock_ratio = self._parse_ratio(raw_ratio)
+                if event_code != "DIV":
+                    # Vietcap IQ includes exerciseRatio on DIV rows as % of par value, not a stock ratio.
+                    ratio_keys = (*ratio_keys, "exerciseRatio")
+                stock_ratio = self._parse_ratio(self._first_present(item, *ratio_keys))
 
                 issue_price = _to_float(
-                    item.get("issuePrice")
-                    if item.get("issuePrice") is not None
-                    else (
-                        item.get("subscriptionPrice")
-                        if item.get("subscriptionPrice") is not None
-                        else item.get("price")
-                    )
+                    self._first_present(item, "issuePrice", "subscriptionPrice", "price")
                 )
 
                 events.append(

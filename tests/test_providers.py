@@ -386,6 +386,78 @@ class TestVietcapProvider:
         provider = self._make_mock_provider(handler)
         assert provider.get_corporate_events("FPT") == []
 
+    def test_get_corporate_events_vietcap_iq_live_shape_and_pagination(self) -> None:
+        pages_requested: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            params = dict(request.url.params)
+            assert "fromDate" in params
+            assert "toDate" in params
+            page = params.get("page", "0")
+            pages_requested.append(page)
+            if page == "0":
+                return httpx.Response(
+                    200,
+                    json={
+                        "data": {
+                            "totalPages": 2,
+                            "content": [
+                                {
+                                    "ticker": "FPT",
+                                    "eventCode": "DIV",
+                                    "eventNameVi": "Trả cổ tức bằng tiền mặt",
+                                    "eventTitleVi": "Trả cổ tức bằng tiền mặt - Đợt 1 2026 - 1,000 VND",
+                                    "exrightDate": "2026-11-27T00:00:00",
+                                    "recordDate": "2026-11-30T00:00:00",
+                                    "payoutDate": "2026-12-10T00:00:00",
+                                    "valuePerShare": 1000.0,
+                                    "exerciseRatio": 0.1,
+                                }
+                            ],
+                        }
+                    },
+                )
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "totalPages": 2,
+                        "content": [
+                            {
+                                "ticker": "FPT",
+                                "eventCode": "ISS",
+                                "eventNameVi": "Phát hành cổ phiếu",
+                                "eventTitleVi": "Phát hành cổ phiếu - Cổ phiếu thưởng tỉ lệ 10.0%",
+                                "exrightDate": "2026-09-21T00:00:00",
+                                "recordDate": "2026-09-22T00:00:00",
+                                "listingDate": "2026-11-12T00:00:00",
+                                "exerciseRatio": 0.1,
+                            }
+                        ],
+                    }
+                },
+            )
+
+        provider = self._make_mock_provider(handler)
+        events = provider.get_corporate_events("FPT")
+        assert pages_requested == ["0", "1"]
+        assert len(events) == 2
+
+        div_ev, iss_ev = events
+        assert div_ev.event_code == "DIV"
+        assert div_ev.event_name == "Trả cổ tức bằng tiền mặt - Đợt 1 2026 - 1,000 VND"
+        assert div_ev.ex_date == date(2026, 11, 27)
+        assert div_ev.record_date == date(2026, 11, 30)
+        assert div_ev.execution_date == date(2026, 12, 10)
+        assert div_ev.cash_dividend_per_share == 1000.0
+        assert div_ev.stock_ratio == 0.0
+
+        assert iss_ev.event_code == "ISS"
+        assert iss_ev.ex_date == date(2026, 9, 21)
+        assert iss_ev.execution_date == date(2026, 11, 12)
+        assert iss_ev.cash_dividend_per_share == 0.0
+        assert iss_ev.stock_ratio == pytest.approx(0.1)
+
 
 class _FakeCollectorRepo:
     def __init__(self, events_by_symbol: dict[str, list[dict]] | None = None) -> None:

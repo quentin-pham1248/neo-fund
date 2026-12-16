@@ -26,7 +26,7 @@ TẦNG 2 (4 AI Agents — Chạy theo yêu cầu)
 - `src/fund/db/` — Cấu hình, kết nối Supabase và `FundRepository` thao tác dữ liệu.
 - `src/fund/agents/` — Các engine Tầng 1: `collector`, `fund_collector` (thu thập danh mục cổ phiếu của các quỹ đầu tư), `analyzer` (MA/RSI, `MarketRegimeCalculator`, `VolumeProfileCalculator`), `nav_calculator` (NAV, TWR, Margin, Compliance), `reporter`.
 - `src/fund/cli.py` — Giao diện dòng lệnh `fund` (Typer CLI).
-- `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `007_institutional_funds.sql`).
+- `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `008_corporate_events.sql`).
 - `powerbi/` — Hướng dẫn kết nối và thiết kế Dashboard 4 trang trên Power BI Desktop.
 - `reports/` — Báo cáo ngày (`daily/`), báo cáo tuần (`weekly/`) và báo cáo doanh nghiệp (`theses/`).
 - `.github/workflows/` — Pipeline tự động chạy hàng ngày (`daily_pipeline.yml`), cuối tuần (`weekly_report.yml`) và đồng bộ danh mục các quỹ cổ phiếu mỗi 4 tuần (`funds_sync.yml`).
@@ -56,7 +56,7 @@ pip install -e .
 ### Bước 2: Khởi tạo Database trên Supabase
 1. Mở **Supabase Dashboard** → **SQL Editor** (hoặc dùng `supabase_mcp`).
 2. Chạy lần lượt các file migration trong `supabase/migrations/`:
-   - `001_initial_schema.sql` → `007_institutional_funds.sql`
+   - `001_initial_schema.sql` → `008_corporate_events.sql`
 
 ### Bước 3: Cấu hình biến môi trường (`.env`)
 Sao chép `.env.example` thành `.env` và điền thông tin Supabase:
@@ -100,6 +100,10 @@ Các lệnh vận hành chính:
    ```bash
    fund sync-funds
    fund fund-holdings --symbol FPT
+   ```
+7. **Đồng bộ sự kiện doanh nghiệp (`sync-events`):**
+   ```bash
+   fund sync-events --from-date 2021-01-01 --to-date 2027-12-31
    ```
 
 ---

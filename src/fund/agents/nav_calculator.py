@@ -224,6 +224,51 @@ def _is_dividend_paid_in_cash(
     return False
 
 
+_NON_ENTITLED_STOCK_KEYWORDS: tuple[str, ...] = (
+    "QUYỀN MUA",
+    "RIGHTS",
+    "CBCNV",
+    "ESOP",
+    "NGƯỜI LAO ĐỘNG",
+    "EMPLOYEE",
+    "RIÊNG LẺ",
+    "PRIVATE PLACEMENT",
+    "TRÁI PHIẾU",
+    "TRÁI CHỦ",
+    "CONVERTIBLE",
+    "ĐẤU GIÁ",
+    "AUCTION",
+    "SÁP NHẬP",
+    "MERGER",
+)
+
+
+def _is_entitled_free_stock_event(ev: dict[str, Any]) -> bool:
+    """Return True only for free share distributions (stock dividend, bonus, split).
+
+    Excludes rights issues (even when Vietcap IQ omits issue_price) and dilutive
+    issuances not distributed pro-rata to existing shareholders (ESOP, private
+    placements, convertible bond conversions, auctions, mergers).
+    """
+    stock_ratio = float(ev.get("stock_ratio") or 0.0)
+    if stock_ratio <= 0:
+        return False
+
+    event_code = str(ev.get("event_code") or "").strip().upper()
+    if event_code == "RIGHTS_ISSUE":
+        return False
+
+    issue_price = ev.get("issue_price")
+    if issue_price is not None and float(issue_price) > 0:
+        return False
+
+    event_name_upper = str(ev.get("event_name") or "").upper()
+    if any(kw in event_name_upper for kw in _NON_ENTITLED_STOCK_KEYWORDS):
+        return False
+
+    return True
+
+
 def compute_portfolio_state(
     as_of_date: date,
     cash_transactions: Sequence[dict[str, Any]],
@@ -374,8 +419,8 @@ def compute_portfolio_state(
         ):
             dividend_receivable += entitled_qty * cash_div
 
-        stock_ratio = float(ev.get("stock_ratio") or 0.0)
-        if stock_ratio > 0:
+        if _is_entitled_free_stock_event(ev):
+            stock_ratio = float(ev.get("stock_ratio") or 0.0)
             pos_info = positions.get(sym)
             fallback_price = (
                 pos_info["total_cost"] / pos_info["quantity"]
@@ -823,19 +868,12 @@ class NavCalculator:
             ex_dt = _parse_date(ex_raw)
 
             event_code = str(ev.get("event_code") or "").upper()
-            issue_price = ev.get("issue_price")
-            if event_code == "RIGHTS_ISSUE" or (
-                issue_price is not None and float(issue_price) > 0
-            ):
-                continue
-
             sym = str(ev["symbol"]).upper()
             entitled_qty = _quantity_held_before(trades, sym, ex_dt)
             if entitled_qty <= 0:
                 continue
 
             cash_div = float(ev.get("cash_dividend_per_share") or 0.0)
-            stock_ratio = float(ev.get("stock_ratio") or 0.0)
             did_apply = False
 
             if cash_div > 0 and not _is_dividend_paid_in_cash(
@@ -851,7 +889,8 @@ class NavCalculator:
                     )
                     did_apply = True
 
-            if stock_ratio > 0:
+            if _is_entitled_free_stock_event(ev):
+                stock_ratio = float(ev.get("stock_ratio") or 0.0)
                 new_shares = round(entitled_qty * stock_ratio, 6)
                 if new_shares > 0:
                     event_name_upper = str(ev.get("event_name") or "").upper()

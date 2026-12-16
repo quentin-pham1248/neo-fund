@@ -59,3 +59,28 @@ flowchart LR
 | `fund_holdings` | `public` | Chi tiết cổ phiếu nắm giữ theo từng quỹ và kỳ báo cáo (`fund_code`, `symbol`, `report_date`, `weight_pct`, `shares_held`, `market_value`). |
 | `v_fund_holding_details` | `analytics` | Danh mục nắm giữ kỳ mới nhất theo từng quỹ, đối chiếu trạng thái `in_watchlist` với `public.watchlist`. |
 | `v_fund_consensus_holdings` | `analytics` | Tổng hợp số lượng quỹ nắm giữ, tổng giá trị và tỷ trọng bình quân theo từng mã cổ phiếu để hỗ trợ sàng lọc `Watchlist`. |
+
+### 3.4. Sự kiện Doanh nghiệp (Migration `008_corporate_events.sql`)
+
+| Tên đối tượng | Schema | Vai trò trong hệ thống |
+| :--- | :--- | :--- |
+| `corporate_events` | `public` | Lưu sự kiện doanh nghiệp (`DIV`, `ISS`) theo khóa duy nhất `(symbol, event_code, ex_date)`: ngày GDKHQ (`ex_date`), `record_date`, `execution_date`, `cash_dividend_per_share`, `stock_ratio`, `issue_price`, `raw_json`, trạng thái (`PENDING`/`RECEIVABLE`/`APPLIED`/`IGNORED`). |
+| `trade_ledger` (mở rộng) | `public` | Hỗ trợ thêm các loại giao dịch quyền/cổ tức cổ phiếu (`STOCK_DIVIDEND`, `BONUS`, `SPLIT`, `RIGHTS_ISSUE`) và `price >= 0`. |
+| `v_current_holdings` (cập nhật) | `analytics` | Tính gộp cổ phiếu nhận từ sự kiện doanh nghiệp vào `net_quantity` và `avg_cost`. |
+
+---
+
+## 4. Lưu ý Kỹ thuật API Vietcap IQ (`/events`)
+
+Khi trích xuất dữ liệu sự kiện doanh nghiệp từ endpoint `GET https://iq.vietcap.com.vn/api/iq-insight-service/v1/events`:
+
+1. **Tham số ngày bắt buộc (`fromDate`, `toDate`):** Endpoint yêu cầu truyền cả `fromDate` và `toDate` (định dạng `YYYY-MM-DD` hoặc `YYYYMMDD`). Nếu bỏ trống sẽ trả lỗi `400` (`code: 202`, `exception: "Invalid datetime"`).
+2. **Ánh xạ tên trường JSON thực tế:** Payload trả về trong `data.content[]` sử dụng các khóa:
+   - `exrightDate` (chữ `r` viết thường) cho ngày giao dịch không hưởng quyền (`ex_date`).
+   - `eventTitleVi` / `eventTitleEn` / `eventNameVi` cho tên sự kiện (`event_name`).
+   - `valuePerShare` cho cổ tức tiền mặt (`cash_dividend_per_share` khi `eventCode = 'DIV'`).
+   - `exerciseRatio` cho tỷ lệ phát hành (`stock_ratio` khi `eventCode = 'ISS'`; lưu ý bản ghi `DIV` cũng có thể kèm `exerciseRatio` là tỷ lệ % mệnh giá nên cần tách theo `eventCode`).
+   - `payoutDate` (tiền mặt) hoặc `listingDate` (cổ phiếu phát hành thêm) cho `execution_date`.
+   - Khi chạy `fund sync-events`, cần đảm bảo parser `VietcapProvider.get_corporate_events` ([vietcap_provider.py](../src/fund/providers/vietcap_provider.py)) hỗ trợ đầy đủ các tên trường trên.
+3. **Encoding tiếng Việt trên Windows PowerShell 5.1:** Phản hồi HTTP từ Vietcap IQ không khai báo `charset=utf-8` trong header `Content-Type`, khiến `Invoke-RestMethod` mặc định giải mã theo ISO-8859-1 (gây lỗi dấu tiếng Việt). Cần chuyển đổi lại byte `ISO-8859-1` → `UTF-8` trước khi nạp vào PostgreSQL.
+4. **Mã ETF & Timeout:** Các mã chứng chỉ quỹ ETF (ví dụ `FUEVFVND`) thường không phát sinh sự kiện doanh nghiệp chuẩn và có thể gây timeout khi gọi `/events`; nên lọc bỏ hoặc xử lý timeout riêng.
