@@ -110,7 +110,7 @@ Các lệnh vận hành chính:
 
 ## 4. Tự động hóa với GitHub Actions & CI
 
-- `daily_pipeline.yml`: Tự động chạy lúc **15:30 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường (bắt đầu từ **21/12/2026**), thực thi tuần tự `fund sync-daily` và `fund run-daily` (đồng bộ dữ liệu, tính tín hiệu ngày, NAV/Margin tích lũy, kiểm tra tuân thủ).
+- `daily_pipeline.yml`: Tự động chạy lúc **17:00 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường (bắt đầu từ **21/12/2026**), thực thi tuần tự `fund sync-daily` và `fund run-daily` (đồng bộ dữ liệu, tính tín hiệu ngày, NAV/Margin tích lũy, kiểm tra tuân thủ).
 - `weekly_report.yml`: Tự động chạy lúc **09:00 ICT (Chủ nhật hàng tuần)** (bắt đầu từ **27/12/2026**), thực thi `fund run-weekly` (tính Market Regime, Volume Profile, Benchmark, đẩy dữ liệu lên Supabase) và tự động commit/push báo cáo `reports/weekly/*.md` lên repo.
 - `funds_sync.yml`: Tự động chạy mỗi **4 tuần** (Chủ nhật 09:00 ICT) để đồng bộ danh sách các quỹ cổ phiếu (loại trừ quỹ trái phiếu) và danh mục nắm giữ từ Vietcap IQ lên Supabase.
 - `ci.yml`: Tự động chạy `pytest tests/ -v` và smoke-test `--dry-run` các lệnh CLI trên mọi `push` và `pull_request` vào nhánh `main` (kết hợp local git hook `.git/hooks/pre-push` kiểm tra test trước khi đẩy code).

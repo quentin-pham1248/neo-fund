@@ -8,7 +8,7 @@ Tài liệu này quy định danh sách chính thức các báo cáo phục vụ
 
 | Mã báo cáo | Tên báo cáo | Tần suất | Đơn vị soạn thảo | Nguồn dữ liệu chính | Nơi lưu trữ |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RPT-D01** | **Báo cáo Trạng thái Ngày** | Hàng ngày (15:30 ICT) | Tầng 1 (`reporter.py`) | `portfolio_daily_nav`, `agent_signals`, `v_current_holdings` | `reports/daily/YYYY-MM-DD.md` |
+| **RPT-D01** | **Báo cáo Trạng thái Ngày** | Hàng ngày (17:00 ICT) | Tầng 1 (`reporter.py`) | `portfolio_daily_nav`, `agent_signals`, `v_current_holdings` | `reports/daily/YYYY-MM-DD.md` |
 | **RPT-W01** | **Báo cáo Market Regime Tuần** | Hàng tuần (Cuối tuần) | Tầng 1 (`reporter.py`) | `market_regime_weekly`, `market_prices_daily` (`VNINDEX`, `VN30`) | `reports/weekly/YYYY-Www.md` |
 | **RPT-W02** | **Báo cáo Tổng hợp Kết quả Đầu tư Tuần** | Hàng tuần (Cuối tuần) | **Agent 3** (Chế độ 1 — Portfolio Manager) | `v_nav_performance`, `v_current_holdings`, `v_portfolio_compliance`, `trade_ledger` | `reports/weekly/` *(hoặc phụ lục tuần)* |
 | **RPT-M01** | **Báo cáo Tái cân bằng Chu kỳ 4 Tuần** | Mỗi 4 tuần | Tầng 1 + **Agent 3** | `v_portfolio_compliance`, `v_current_holdings`, `market_regime_weekly` | `reports/rebalance/` *(quy hoạch)* |

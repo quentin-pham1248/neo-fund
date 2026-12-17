@@ -2,8 +2,8 @@ name: Daily Fund Pipeline
 
 on:
   schedule:
-    # 15:30 ICT (UTC+7) = 08:30 UTC, Monday to Friday (starts 2026-12-21)
-    - cron: "30 8 * * 1-5"
+    # 17:00 ICT (UTC+7) = 10:00 UTC, Monday to Friday (starts 2026-12-21)
+    - cron: "0 10 * * 1-5"
   workflow_dispatch:
 
 jobs:
