@@ -30,7 +30,7 @@ flowchart LR
 | Tên đối tượng | Schema | Vai trò trong hệ thống |
 | :--- | :--- | :--- |
 | `market_tickers` | `public` | Danh mục mã chứng khoán (`VNINDEX`, `VN30`, `VN100`), sàn niêm yết, ngành. |
-| `market_prices_daily` | `public` | Dữ liệu giá OHLCV hàng ngày (phục vụ tính MA, RSI, RS, VSA và Volume Profile). |
+| `market_prices_daily` | `public` | Dữ liệu giá OHLCV hàng ngày (phục vụ tính MA, RSI, VSA và Volume Profile). |
 | `financial_fundamentals` | `public` | Dữ liệu Báo cáo Tài chính quý/năm (Doanh thu, LNST, VCSH, Nợ, CFO...). |
 | `financial_metrics` | `public` | Các chỉ số tài chính mở rộng từ Vietcap (`ROE`, `ROA`, `P/E`, `P/B`...). |
 | `agent_signals` | `public` | Kết quả chấm điểm định lượng hàng ngày của `MarketAnalyzer`. |
@@ -41,15 +41,15 @@ flowchart LR
 | `v_nav_performance` | `analytics` | Lịch sử hiệu suất NAV, TWR, Drawdown và so sánh với `VNINDEX`. |
 | `v_agent_signal_board` | `analytics` | Bảng tổng hợp tín hiệu kỹ thuật & cơ bản mới nhất cho từng mã. |
 
-### 3.2. Các Bảng & Views Quy hoạch Mở rộng (Phục vụ Quy trình mới)
+### 3.2. Các Bảng & Views Layer 1 (Migrations `006` & `009`)
 
-| Tên đối tượng đề xuất | Vai trò & Trường dữ liệu trọng yếu |
+| Tên đối tượng | Vai trò & Trường dữ liệu trọng yếu |
 | :--- | :--- |
 | `public.watchlist` | Quản lý danh sách mã được phép giao dịch (`symbol`, `group_type`: `CORE`/`BANK`/`SATELLITE`, `thesis_path`, `last_quarterly_review`, `is_active`). |
 | `public.market_regime_weekly` | Lưu kết quả Market Regime hàng tuần (`week_id`, `regime`: `RISK_ON`/`NEUTRAL`/`RISK_OFF`, `vsa_signals`, `distribution_days`, `breadth_pct_above_ma50`, `max_margin_allowed`). |
 | `public.stock_volume_profile` | Lưu bản đồ cung–cầu theo giá cho `Watchlist` (`symbol`, `as_of_date`, `lookback_days`, `poc`, `vah`, `val`, `hvn_zones`, `lvn_zones`). |
-| Mở rộng `portfolio_daily_nav` & `cash_transactions` | Bổ sung hạch toán Margin: `margin_debt` (dư nợ vay), `margin_interest_rate`, `daily_margin_interest` (lãi vay cộng dồn), `equity_ratio` (tỷ lệ ký quỹ). |
-| `analytics.v_portfolio_compliance` | Tự động kiểm tra tuân thủ: `core_fuevfvnd_pct` (`40%`), `bank_pct` (`20%–30%` hoặc `0%` khi Risk-Off), `max_single_satellite_pct` (`<= 10%`), `margin_pct` (`0%–40%`), `rebalance_needed`. |
+| Mở rộng `portfolio_daily_nav` & `cash_transactions` | Bổ sung hạch toán Margin: `margin_debt` (dư nợ vay), `daily_margin_interest` (lãi vay ngày, được cộng dồn qua các ngày khi tính NAV), `equity_ratio` (tỷ lệ ký quỹ), `benchmark_vnindex_return`. |
+| `analytics.v_portfolio_compliance` | Tự động kiểm tra tuân thủ (đã đồng bộ với Python qua `009_sync_compliance_view.sql`): `core_pct` (`40%`), `bank_pct` (`20%–30%` hoặc `0%` khi `RISK_OFF`), `satellite_pct` (gồm cả `BANK` và `SATELLITE`), `max_single_satellite_pct` (`<= 10%` áp dụng cho cả `BANK` và `SATELLITE`), `margin_pct` (`0%–40%`), `rebalance_needed`. |
 
 ### 3.3. Dữ liệu Tham khảo Quỹ Đầu tư Cổ phiếu (Migration `007_institutional_funds.sql`)
 

@@ -26,10 +26,10 @@ TẦNG 2 (4 AI Agents — Chạy theo yêu cầu)
 - `src/fund/db/` — Cấu hình, kết nối Supabase và `FundRepository` thao tác dữ liệu.
 - `src/fund/agents/` — Các engine Tầng 1: `collector`, `fund_collector` (thu thập danh mục cổ phiếu của các quỹ đầu tư), `analyzer` (MA/RSI, `MarketRegimeCalculator`, `VolumeProfileCalculator`), `nav_calculator` (NAV, TWR, Margin, Compliance), `reporter`.
 - `src/fund/cli.py` — Giao diện dòng lệnh `fund` (Typer CLI).
-- `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `008_corporate_events.sql`).
+- `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `009_sync_compliance_view.sql`).
 - `powerbi/` — Hướng dẫn kết nối và thiết kế Dashboard 4 trang trên Power BI Desktop.
 - `reports/` — Báo cáo ngày (`daily/`), báo cáo tuần (`weekly/`) và báo cáo doanh nghiệp (`theses/`).
-- `.github/workflows/` — Pipeline tự động chạy hàng ngày (`daily_pipeline.yml`), cuối tuần (`weekly_report.yml`) và đồng bộ danh mục các quỹ cổ phiếu mỗi 4 tuần (`funds_sync.yml`).
+- `.github/workflows/` — Pipeline tự động chạy hàng ngày (`daily_pipeline.yml`), hàng tuần (`weekly_report.yml`), đồng bộ danh mục các quỹ cổ phiếu mỗi 4 tuần (`funds_sync.yml`), và kiểm thử tự động (`ci.yml`).
 
 ---
 
@@ -56,7 +56,7 @@ pip install -e .
 ### Bước 2: Khởi tạo Database trên Supabase
 1. Mở **Supabase Dashboard** → **SQL Editor** (hoặc dùng `supabase_mcp`).
 2. Chạy lần lượt các file migration trong `supabase/migrations/`:
-   - `001_initial_schema.sql` → `008_corporate_events.sql`
+   - `001_initial_schema.sql` → `009_sync_compliance_view.sql`
 
 ### Bước 3: Cấu hình biến môi trường (`.env`)
 Sao chép `.env.example` thành `.env` và điền thông tin Supabase:
@@ -108,11 +108,12 @@ Các lệnh vận hành chính:
 
 ---
 
-## 4. Tự động hóa với GitHub Actions
+## 4. Tự động hóa với GitHub Actions & CI
 
-- `daily_pipeline.yml`: Tự động chạy lúc **15:30 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường.
-- `weekly_report.yml`: Tự động chạy vào **Chủ nhật hàng tuần**.
+- `daily_pipeline.yml`: Tự động chạy lúc **15:30 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường (bắt đầu từ **21/12/2026**), thực thi tuần tự `fund sync-daily` và `fund run-daily` (đồng bộ dữ liệu, tính tín hiệu ngày, NAV/Margin tích lũy, kiểm tra tuân thủ).
+- `weekly_report.yml`: Tự động chạy lúc **09:00 ICT (Chủ nhật hàng tuần)** (bắt đầu từ **27/12/2026**), thực thi `fund run-weekly` (tính Market Regime, Volume Profile, Benchmark, đẩy dữ liệu lên Supabase) và tự động commit/push báo cáo `reports/weekly/*.md` lên repo.
 - `funds_sync.yml`: Tự động chạy mỗi **4 tuần** (Chủ nhật 09:00 ICT) để đồng bộ danh sách các quỹ cổ phiếu (loại trừ quỹ trái phiếu) và danh mục nắm giữ từ Vietcap IQ lên Supabase.
+- `ci.yml`: Tự động chạy `pytest tests/ -v` và smoke-test `--dry-run` các lệnh CLI trên mọi `push` và `pull_request` vào nhánh `main` (kết hợp local git hook `.git/hooks/pre-push` kiểm tra test trước khi đẩy code).
 
 Thêm các **Repository secrets** tại **Settings → Secrets and variables → Actions**: `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_DB_URL`, cùng với `VIETCAP_ACCESS_TOKEN` (và tùy chọn `VIETCAP_USERNAME`, `VIETCAP_PASSWORD`, `VIETCAP_REFRESH_TOKEN`).
 

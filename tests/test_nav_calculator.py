@@ -673,3 +673,59 @@ def test_non_entitled_iss_events_excluded_from_receivables() -> None:
     assert snap.stock_receivable_value == 0.0
     assert snap.equity_value == pytest.approx(25_000_000.0)
     assert snap.total_nav == pytest.approx(50_000_000.0)
+
+
+def test_calculate_and_save_daily_nav_accumulates_margin_interest() -> None:
+    class _FakeRepo:
+        def __init__(self) -> None:
+            self.navs: dict[str, dict[str, object]] = {}
+
+        def get_cash_transactions(self, end_date: date | None = None) -> list[dict[str, object]]:
+            return [{"id": 1, "tx_date": "2026-01-02", "tx_type": "DEPOSIT", "amount": 100_000_000.0}]
+
+        def get_trades(self, end_date: date | None = None) -> list[dict[str, object]]:
+            return [
+                {
+                    "id": 1,
+                    "trade_date": "2026-01-02",
+                    "symbol": "FUEVFVND",
+                    "side": "BUY",
+                    "quantity": 4000,
+                    "price": 30_000.0,
+                    "fee": 0.0,
+                    "tax": 0.0,
+                }
+            ]
+
+        def get_corporate_events(self, end_date: date | None = None) -> list[dict[str, object]]:
+            return []
+
+        def get_prices(self, symbol: str, end_date: date | None = None) -> list[dict[str, object]]:
+            if symbol == "FUEVFVND":
+                return [{"trade_date": "2026-01-02", "close": 30_000.0}]
+            if symbol == "VNINDEX":
+                return [{"trade_date": "2026-01-02", "close": 1200.0}]
+            return []
+
+        def get_daily_nav(self, end_date: date | None = None) -> list[dict[str, object]]:
+            end_iso = end_date.isoformat() if end_date else None
+            rows = [
+                row for dt, row in sorted(self.navs.items()) if end_iso is None or dt <= end_iso
+            ]
+            return rows
+
+        def upsert_daily_nav(self, nav: dict[str, object]) -> dict[str, object]:
+            self.navs[str(nav["nav_date"])] = dict(nav)
+            return dict(nav)
+
+    repo = _FakeRepo()
+    calc = NavCalculator(repo, margin_annual_rate=0.12)  # type: ignore[arg-type]
+
+    d1 = calc.calculate_and_save_daily_nav(nav_date=date(2026, 1, 2), persist=True)
+    d2 = calc.calculate_and_save_daily_nav(nav_date=date(2026, 1, 3), persist=True)
+
+    expected_daily = 20_000_000.0 * 0.12 / 365.0
+    assert d1.accrued_margin_interest == pytest.approx(expected_daily, abs=0.01)
+    assert d2.accrued_margin_interest == pytest.approx(2 * expected_daily, abs=0.02)
+    assert d2.total_nav == pytest.approx(100_000_000.0 - 2 * expected_daily, abs=0.02)
+

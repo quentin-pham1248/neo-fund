@@ -38,7 +38,7 @@
 ### 2.2. Tầng 1 — Hệ thống Tự động Phi AI (`src/fund/`)
 Vận hành 100% bằng mã nguồn Python thuần, không sử dụng AI/LLM để đảm bảo tính chính xác số học:
 - **`DataCollector`** ([collector.py](../src/fund/agents/collector.py)): Thu thập giá OHLCV, thông tin mã, BCTC từ Vietcap (`VietcapProvider`) lưu vào Supabase.
-- **`MarketAnalyzer`** ([analyzer.py](../src/fund/agents/analyzer.py)): Tính toán chỉ báo kỹ thuật (`MA`, `RSI(14)`, `RS`), chấm điểm cơ bản, tính `MarketRegime` hàng tuần và `VolumeProfile` cho `Watchlist`.
+- **`MarketAnalyzer`** ([analyzer.py](../src/fund/agents/analyzer.py)): Tính toán chỉ báo kỹ thuật (`MA`, `RSI(14)`), chấm điểm cơ bản, tính `MarketRegime` hàng tuần và `VolumeProfile` cho `Watchlist`.
 - **`NavCalculator`** ([nav_calculator.py](../src/fund/agents/nav_calculator.py)): Tính NAV, TWR, thuế/phí, hạch toán dư nợ/lãi vay Margin và kiểm tra tuân thủ tỷ trọng Core/Bank/Satellite.
 - **`ReportGenerator`** ([reporter.py](../src/fund/agents/reporter.py)): Render tự động các báo cáo Markdown định kỳ theo mẫu chuẩn.
 

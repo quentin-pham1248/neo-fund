@@ -5,17 +5,17 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
 ---
 
 ## 1. SOP-01: Vận hành Hàng ngày (15:30 ICT, Thứ 2 – Thứ 6)
-- **Đơn vị thực hiện:** Tầng 1 Tự động (GitHub Actions `daily_pipeline.yml` hoặc CLI `fund run-daily`).
+- **Đơn vị thực hiện:** Tầng 1 Tự động (GitHub Actions `daily_pipeline.yml` chạy `fund sync-daily` và `fund run-daily`, bắt đầu từ `2026-12-21`).
 - **Các bước thực hiện:**
-  1. Đồng bộ giá đóng cửa OHLCV mới nhất và BCTC cập nhật (nếu có) vào Supabase.
-  2. Chạy `MarketAnalyzer` cập nhật chỉ báo kỹ thuật (`MA`, `RSI(14)`, `RS`) và tín hiệu VSA ngày.
-  3. Chạy `NavCalculator` tính NAV cuối ngày, lãi vay Margin cộng dồn, TWR lũy kế và kiểm tra ngưỡng cắt lỗ cứng (`-7%` đến `-8%`) hoặc cảnh báo biến cố thị trường (`VNINDEX` gãy `MA50`/`MA200` kèm `SOW`).
+  1. Đồng bộ giá đóng cửa OHLCV mới nhất, BCTC cập nhật và sự kiện doanh nghiệp vào Supabase.
+  2. Chạy `MarketAnalyzer` cập nhật chỉ báo kỹ thuật (`MA`, `RSI(14)`) và tín hiệu VSA ngày.
+  3. Chạy `NavCalculator` hạch toán sự kiện quyền đến hạn, tính NAV cuối ngày (đã khấu trừ **lãi vay Margin tích lũy qua các ngày**), TWR lũy kế, kiểm tra tuân thủ danh mục (`check_allocation_compliance`) và kiểm tra ngưỡng cắt lỗ cứng (`-7%` đến `-8%`).
   4. Xuất báo cáo trạng thái ngày vào `reports/daily/YYYY-MM-DD.md`.
 
 ---
 
-## 2. SOP-02: Đánh giá Thị trường & Kết quả Đầu tư Hàng tuần (Cuối tuần)
-- **Đơn vị thực hiện:** Tầng 1 Tự động + Agent 1 + Agent 3 (Chế độ 1).
+## 2. SOP-02: Đánh giá Thị trường & Kết quả Đầu tư Hàng tuần (09:00 ICT, Chủ nhật)
+- **Đơn vị thực hiện:** Tầng 1 Tự động (GitHub Actions `weekly_report.yml` chạy `fund run-weekly`, bắt đầu từ `2026-12-27`, đồng thời đẩy báo cáo `reports/weekly/*.md` lên repo) + Agent 1 + Agent 3 (Chế độ 1).
 - **Các bước thực hiện:**
   1. **Phân tích Điều kiện Thị trường (`VNINDEX`, `VN30`):**
      - Đánh giá xu hướng khung Tuần (`MA10W`, `MA20W`, `MA50W`) và Ngày (`MA20`, `MA50`, `MA200`), thanh khoản tuần và số phiên phân phối trong 20–25 phiên gần nhất.
@@ -40,7 +40,7 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
 ---
 
 ## 4. SOP-04: Quy trình Đặt lệnh & Thực thi Giao dịch (On-Demand)
-1. **Sàng lọc Setup (Agent 2):** Chỉ xét các mã trong `Watchlist` có báo cáo quý mới nhất; tìm điểm mua theo `RS`, nền giá, `Volume Profile` và tín hiệu `VSA/Wyckoff` (`Spring`, `No Supply`, `SOS`, `LPS`).
+1. **Sàng lọc Setup (Agent 2):** Chỉ xét các mã trong `Watchlist` có báo cáo quý mới nhất; tìm điểm mua theo nền giá, `Volume Profile` và tín hiệu `VSA/Wyckoff` (`Spring`, `No Supply`, `SOS`, `LPS`).
 2. **Phản biện & Kiểm tra Pre-Trade Gate (Agent 3 — Chế độ 2):**
    - [ ] Giao dịch chỉ dùng vốn **Satellite** hoặc **Margin** hợp lệ (không xâm phạm **`40%` Core `FUEVFVND`**)?
    - [ ] Đảm bảo tỷ trọng nhóm **Ngân hàng** (`20%–30%` khi Risk-On/Neutral; `0%` khi Risk-Off)?

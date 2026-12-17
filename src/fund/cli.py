@@ -18,7 +18,11 @@ from fund.agents.analyzer import (
 )
 from fund.agents.collector import DataCollector
 from fund.agents.fund_collector import InstitutionalFundCollector
-from fund.agents.nav_calculator import NavCalculator, PortfolioAllocationCompliance
+from fund.agents.nav_calculator import (
+    DailyNavSnapshot,
+    NavCalculator,
+    PortfolioAllocationCompliance,
+)
 from fund.agents.reporter import ReportGenerator
 from fund.config import get_settings
 from fund.db.repository import FundRepository
@@ -79,6 +83,18 @@ class _InMemoryRepository(FundRepository):
         key = (str(signal["symbol"]).upper(), dt)
         self.signals[key] = {**signal, "signal_date": dt}
         return self.signals[key]
+
+    def get_latest_signals(
+        self,
+        signal_date: date | str | None = None,
+    ) -> list[dict[str, Any]]:
+        if not self.signals:
+            return []
+        target = signal_date.isoformat() if isinstance(signal_date, date) else signal_date
+        if target is None:
+            target = max(str(row["signal_date"]) for row in self.signals.values())
+        rows = [row for row in self.signals.values() if str(row["signal_date"]) == target]
+        return sorted(rows, key=lambda r: float(r.get("score") or 0.0), reverse=True)
 
     def get_tickers(
         self,
@@ -645,37 +661,60 @@ def run_daily(
     )
 
 
+def _snapshot_from_nav_row(row: dict[str, Any] | None, fallback_date: date) -> DailyNavSnapshot:
+    """Construct a read-only DailyNavSnapshot from a portfolio_daily_nav DB row."""
+    if not row:
+        return DailyNavSnapshot(
+            nav_date=fallback_date,
+            cash_balance=0.0,
+            equity_value=0.0,
+            total_nav=0.0,
+            net_cash_flow=0.0,
+            daily_return=0.0,
+            twr_cumulative=0.0,
+            realized_pnl=0.0,
+            unrealized_pnl=0.0,
+            vnindex_close=None,
+            holdings=[],
+        )
+    nav_dt_raw = row.get("nav_date")
+    nav_dt = date.fromisoformat(str(nav_dt_raw)[:10]) if nav_dt_raw else fallback_date
+    vnidx = row.get("vnindex_close")
+    bench = row.get("benchmark_vnindex_return")
+    return DailyNavSnapshot(
+        nav_date=nav_dt,
+        cash_balance=float(row.get("cash_balance") or 0.0),
+        equity_value=float(row.get("equity_value") or 0.0),
+        total_nav=float(row.get("total_nav") or 0.0),
+        net_cash_flow=float(row.get("net_cash_flow") or 0.0),
+        daily_return=float(row.get("daily_return") or 0.0),
+        twr_cumulative=float(row.get("twr_cumulative") or 0.0),
+        realized_pnl=float(row.get("realized_pnl") or 0.0),
+        unrealized_pnl=float(row.get("unrealized_pnl") or 0.0),
+        vnindex_close=float(vnidx) if vnidx is not None else None,
+        holdings=[],
+        margin_debt=float(row.get("margin_debt") or 0.0),
+        daily_margin_interest=float(row.get("daily_margin_interest") or 0.0),
+        equity_ratio=float(row.get("equity_ratio") or 0.0),
+        benchmark_vnindex_return=float(bench) if bench is not None else None,
+    )
+
+
 @app.command("run-weekly")
 def run_weekly(
     as_of: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
-    watchlist: str = typer.Option("IDC", help="Comma-separated extra watchlist tickers."),
     symbols: str | None = typer.Option(None, help="Optional comma-separated symbol subset."),
     lookback: int = typer.Option(250, "--lookback", help="Volume Profile lookback days (180-500)."),
-    mock: bool = typer.Option(False, "--mock", help="Use MockMarketDataProvider."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
 ) -> None:
-    """Run weekly Layer 1 pipeline: Market Regime, Volume Profile, NAV/Margin, Compliance & Report."""
-    repo, target_date = _run_raw_sync(
-        as_of=as_of,
-        watchlist=watchlist,
-        symbols=symbols,
-        mock=mock,
-        dry_run=dry_run,
-    )
+    """Run weekly Layer 1 pipeline: Market Regime, Volume Profile, Benchmark & Report."""
+    target_date = _parse_cli_date(as_of) or date.today()
+    repo = _build_repo(dry_run=dry_run)
     sym_filter = _parse_csv(symbols) or None
 
     regime_result = _compute_market_regime(repo, target_date=target_date, persist=True)
-    regime_label = regime_result.regime if regime_result is not None else "NEUTRAL"
 
-    signals = MarketAnalyzer(repo).analyze_universe(
-        as_of_date=target_date,
-        symbols=sym_filter,
-        persist=True,
-    )
-    nav_calc = NavCalculator(repo)
-    snapshot = nav_calc.calculate_and_save_daily_nav(nav_date=target_date, persist=True)
-
-    # Target symbols for Volume Profile: explicit symbols, active watchlist, holdings, or VN30
+    # Target symbols for Volume Profile: explicit symbols, active watchlist, or VN30
     vp_symbols: list[str] = list(sym_filter or [])
     try:
         vp_symbols.extend(
@@ -683,7 +722,6 @@ def run_weekly(
         )
     except Exception:
         pass
-    vp_symbols.extend(h.symbol for h in snapshot.holdings)
     if not vp_symbols:
         vp_symbols.extend(
             str(t["symbol"]).upper() for t in repo.get_tickers(only_vn30=True)
@@ -696,20 +734,22 @@ def run_weekly(
         persist=True,
     )
 
-    banking_symbols = _resolve_banking_symbols(repo)
-    compliance = nav_calc.check_allocation_compliance(
-        snapshot=snapshot,
-        banking_symbols=banking_symbols,
-        market_regime=regime_label,
-    )
-    benchmark = nav_calc.compare_with_vnindex(end_date=target_date)
+    nav_rows = repo.get_daily_nav(end_date=target_date)
+    snapshot = _snapshot_from_nav_row(nav_rows[-1] if nav_rows else None, fallback_date=target_date)
+
+    signals = repo.get_latest_signals()
+    if sym_filter:
+        allowed = {s.upper() for s in sym_filter}
+        signals = [s for s in signals if str(s.get("symbol", "")).upper() in allowed]
+
+    benchmark = NavCalculator(repo).compare_with_vnindex(end_date=target_date)
 
     report_path = ReportGenerator(repo).generate_weekly_report(
         report_date=target_date,
         nav_snapshot=snapshot,
         signals=signals,
         market_regime=regime_result,
-        compliance=compliance,
+        compliance=None,
         benchmark=benchmark,
         volume_profiles=volume_profiles,
     )
@@ -720,7 +760,6 @@ def run_weekly(
             f"{regime_result.regime} | max_margin={regime_result.max_margin_allowed * 100:.0f}% | "
             f"dist_days={regime_result.distribution_days} | {regime_result.notes}"
         )
-    _print_compliance_table(compliance)
     console.print(
         f"[green]Weekly pipeline complete[/green]: "
         f"NAV={snapshot.total_nav:,.0f} VND, volume_profiles={len(volume_profiles)}, "

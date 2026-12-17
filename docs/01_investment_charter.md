@@ -14,7 +14,7 @@
 ### 2.1. Nguyên tắc Bộ lọc 2 Lớp (Top-Down + Bottom-Up)
 Mọi quyết định giải ngân mới của **neo-fund** chỉ được thực hiện khi vượt qua đồng thời 2 lớp bộ lọc độc lập:
 1. **Lớp 1 — Điều kiện Thị trường Chung (Market Regime):** Đánh giá định kỳ hàng tuần qua xu hướng `VNINDEX`, `VN30`, mẫu hình **VSA / Wyckoff** và cấu trúc độ rộng thị trường để xác định trạng thái (**Risk-On / Neutral / Risk-Off**). Không mở vị thế mới khi thị trường ở trạng thái **Risk-Off**.
-2. **Lớp 2 — Diễn biến & Chất lượng Cổ phiếu (`Watchlist`):** Chỉ giao dịch các cổ phiếu thuộc danh mục **`Watchlist`** (được sàng lọc và cập nhật hàng quý bằng Báo cáo Phân tích Doanh nghiệp toàn diện: Cơ bản + Kỹ thuật tập trung **Volume Profile**), kết hợp tín hiệu điểm mua **VSA / Wyckoff** và sức mạnh tương đối (`RS`).
+2. **Lớp 2 — Diễn biến & Chất lượng Cổ phiếu (`Watchlist`):** Chỉ giao dịch các cổ phiếu thuộc danh mục **`Watchlist`** (được sàng lọc và cập nhật hàng quý bằng Báo cáo Phân tích Doanh nghiệp toàn diện: Cơ bản + Kỹ thuật tập trung **Volume Profile**), kết hợp tín hiệu điểm mua **VSA / Wyckoff**.
 
 ### 2.2. Chiến lược Phân bổ Vốn Core-Satellite & Margin Linh hoạt
 Quỹ vận hành theo mô hình **Core-Satellite** nhằm cân bằng giữa tăng trưởng dài hạn ổn định và khả năng tìm kiếm Alpha chủ động:

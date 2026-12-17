@@ -318,43 +318,6 @@ class FundRepository:
         resp = query.order("as_of_date", desc=True).execute()
         return list(resp.data or [])
 
-    def upsert_institutional_funds(self, funds: list[dict[str, Any]]) -> int:
-        """Upsert institutional_funds records keyed by fund_code."""
-        return self._upsert_batches(
-            "institutional_funds",
-            funds,
-            on_conflict="fund_code",
-            date_keys=("as_of_date",),
-        )
-
-    def upsert_fund_holdings(self, holdings: list[dict[str, Any]]) -> int:
-        """Upsert fund_holdings records keyed by (fund_code, symbol, report_date)."""
-        return self._upsert_batches(
-            "fund_holdings",
-            holdings,
-            on_conflict="fund_code,symbol,report_date",
-            date_keys=("report_date",),
-        )
-
-    def get_institutional_funds(self) -> list[dict[str, Any]]:
-        """Fetch institutional_funds records ordered by fund_code."""
-        query = self.client.table("institutional_funds").select("*").order("fund_code")
-        return self._fetch_all_pages(query)
-
-    def get_fund_holdings(
-        self,
-        fund_code: str | None = None,
-        symbol: str | None = None,
-    ) -> list[dict[str, Any]]:
-        """Fetch fund_holdings records optionally filtered by fund_code or symbol."""
-        query = self.client.table("fund_holdings").select("*")
-        if fund_code:
-            query = query.eq("fund_code", fund_code.strip().upper())
-        if symbol:
-            query = query.eq("symbol", symbol.strip().upper())
-        query = query.order("report_date", desc=True).order("weight_pct", desc=True)
-        return self._fetch_all_pages(query)
-
     def get_latest_market_regime(self) -> dict[str, Any] | None:
         """Fetch the most recent market_regime_weekly record, or None if empty."""
         rows = self.get_market_regime(limit=1)

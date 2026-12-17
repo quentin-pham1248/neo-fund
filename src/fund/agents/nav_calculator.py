@@ -581,6 +581,7 @@ def check_portfolio_allocation_compliance(
 
     rebalance_needed = (
         abs(core_deviation) >= rebalance_threshold_pct
+        or (regime == "RISK_OFF" and not bank_compliant)
         or abs(bank_deviation) >= rebalance_threshold_pct
         or not single_satellite_compliant
         or not margin_compliant
@@ -962,6 +963,18 @@ class NavCalculator:
             if prior_before and prior_before[-1].get("vnindex_close") is not None
             else None
         )
+        total_prior_daily_interest = sum(
+            float(row.get("daily_margin_interest") or 0.0) for row in prior_before
+        )
+        paid_margin_interest = sum(
+            float(tx.get("amount") or 0.0)
+            for tx in cash_txs
+            if str(tx.get("tx_type", "")).upper() == "MARGIN_INTEREST"
+            and _parse_date(tx["tx_date"]) <= target_date
+        )
+        prev_accrued_margin_interest = max(
+            0.0, total_prior_daily_interest - paid_margin_interest
+        )
 
         snapshot = compute_portfolio_state(
             as_of_date=target_date,
@@ -974,6 +987,7 @@ class NavCalculator:
             fee_rate=self.settings.default_fee_rate,
             sell_tax_rate=self.settings.sell_tax_rate,
             margin_annual_rate=self.margin_annual_rate,
+            prev_accrued_margin_interest=prev_accrued_margin_interest,
             prev_vnindex_close=prev_vnindex_close,
             corporate_events=corporate_events,
         )
