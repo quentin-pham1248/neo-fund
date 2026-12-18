@@ -343,6 +343,35 @@ class MockMarketDataProvider(MarketDataProvider):
                 )
         return records
 
+    def get_fund_holdings_history(
+        self,
+        fund_code: str | None = None,
+        organ_code: str | None = None,
+        from_month: str = "2021-01",
+        to_month: str | None = None,
+    ) -> list[FundHoldingRecord]:
+        """Return deterministic multi-month top-10 mock holdings for equity funds."""
+        sample_dates = [date(2026, 10, 31), date(2026, 11, 30)]
+        records: list[FundHoldingRecord] = []
+        for idx, rep_date in enumerate(sample_dates):
+            month_key = rep_date.strftime("%Y-%m")
+            if month_key < from_month or (to_month and month_key > to_month):
+                continue
+            for item in self.get_fund_holdings(
+                fund_code=fund_code,
+                organ_code=organ_code,
+                as_of_date=rep_date,
+            ):
+                records.append(
+                    item.model_copy(
+                        update={
+                            "report_date": rep_date,
+                            "weight_pct": round((item.weight_pct or 0.0) + idx * 0.2, 4),
+                        }
+                    )
+                )
+        return records
+
     def get_corporate_events(
         self,
         symbol: str,

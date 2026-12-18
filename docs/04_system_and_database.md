@@ -56,7 +56,7 @@ flowchart LR
 | Tên đối tượng | Schema | Vai trò trong hệ thống |
 | :--- | :--- | :--- |
 | `institutional_funds` | `public` | Danh sách các quỹ đầu tư cổ phiếu & ETF trên Vietcap IQ (đã lọc bỏ quỹ trái phiếu), kèm NAV/đơn vị và ngày cập nhật. |
-| `fund_holdings` | `public` | Chi tiết cổ phiếu nắm giữ theo từng quỹ và kỳ báo cáo (`fund_code`, `symbol`, `report_date`, `weight_pct`, `shares_held`, `market_value`). |
+| `fund_holdings` | `public` | Lịch sử top 10 cổ phiếu nắm giữ lớn nhất theo từng quỹ và từng tháng từ Vietcap IQ `holding/history` (`fund_code`, `symbol`, `report_date`, `weight_pct`, `shares_held`, `market_value`; dữ liệu Vietcap IQ có từ `2024-09` trở đi tùy quỹ). |
 | `v_fund_holding_details` | `analytics` | Danh mục nắm giữ kỳ mới nhất theo từng quỹ, đối chiếu trạng thái `in_watchlist` với `public.watchlist`. |
 | `v_fund_consensus_holdings` | `analytics` | Tổng hợp số lượng quỹ nắm giữ, tổng giá trị và tỷ trọng bình quân theo từng mã cổ phiếu để hỗ trợ sàng lọc `Watchlist`. |
 

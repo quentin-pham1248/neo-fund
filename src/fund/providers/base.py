@@ -191,6 +191,16 @@ class MarketDataProvider(ABC):
         """Return stock holdings for an institutional fund (or all funds if supported)."""
         raise NotImplementedError
 
+    def get_fund_holdings_history(
+        self,
+        fund_code: str | None = None,
+        organ_code: str | None = None,
+        from_month: str = "2021-01",
+        to_month: str | None = None,
+    ) -> list[FundHoldingRecord]:
+        """Return historical monthly top-10 stock holdings for an institutional fund."""
+        raise NotImplementedError
+
     def get_corporate_events(
         self,
         symbol: str,

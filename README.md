@@ -97,9 +97,12 @@ Các lệnh vận hành chính:
    ```bash
    fund check-compliance
    ```
-6. **Đồng bộ & tra cứu danh mục cổ phiếu nắm giữ của các quỹ đầu tư (`sync-funds`, `fund-holdings`):**
+6. **Đồng bộ & tra cứu danh mục top 10 cổ phiếu nắm giữ theo từng tháng của các quỹ đầu tư (`sync-funds`, `fund-holdings`):**
    ```bash
-   fund sync-funds
+   # Đồng bộ lịch sử top 10 cổ phiếu lớn nhất mỗi quỹ từ Vietcap IQ (yêu cầu VIETCAP_ACCESS_TOKEN hợp lệ)
+   fund sync-funds --from-month 2021-01
+   # Hoặc chỉ lấy kỳ mới nhất (API cũ):
+   fund sync-funds --current-only
    fund fund-holdings --symbol FPT
    ```
 7. **Đồng bộ sự kiện doanh nghiệp (`sync-events`):**

@@ -42,8 +42,11 @@ class InstitutionalFundCollector:
         fund_codes: Iterable[str] | None = None,
         as_of_date: date | None = None,
         include_nav: bool = True,
+        history: bool = True,
+        from_month: str = "2021-01",
+        to_month: str | None = None,
     ) -> FundCollectionResult:
-        """Fetch all equity funds (excluding bond funds) and their stock holdings."""
+        """Fetch equity funds and their monthly top-10 stock holdings history (or latest snapshot)."""
         result = FundCollectionResult()
         target_date = as_of_date or date.today()
 
@@ -92,11 +95,20 @@ class InstitutionalFundCollector:
         all_holdings: list[FundHoldingRecord] = []
         for fund in enriched_funds:
             try:
-                holdings = self.provider.get_fund_holdings(
-                    fund_code=fund.fund_code,
-                    organ_code=fund.organ_code,
-                    as_of_date=fund.as_of_date or target_date,
-                )
+                holdings: list[FundHoldingRecord] = []
+                if history and hasattr(self.provider, "get_fund_holdings_history"):
+                    holdings = self.provider.get_fund_holdings_history(
+                        fund_code=fund.fund_code,
+                        organ_code=fund.organ_code,
+                        from_month=from_month,
+                        to_month=to_month,
+                    )
+                if not holdings:
+                    holdings = self.provider.get_fund_holdings(
+                        fund_code=fund.fund_code,
+                        organ_code=fund.organ_code,
+                        as_of_date=fund.as_of_date or target_date,
+                    )
                 all_holdings.extend(holdings)
             except Exception as exc:
                 msg = f"Failed to fetch holdings for {fund.fund_code}: {exc}"

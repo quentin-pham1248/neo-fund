@@ -56,4 +56,4 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
   1. Tầng 1 đo tỷ trọng thực tế so với cấu trúc chuẩn (`40% Core FUEVFVND`, `20%–30% Ngân hàng` theo mức Margin hoặc `0%` nếu Risk-Off, trần `10%`/mã Satellite, tỷ lệ Margin).
   2. Nếu hợp phần lệch ngưỡng (ví dụ `±5%`) hoặc mã Satellite tăng vượt trần `10%` vốn tự có: chốt bớt phần vượt trần hoặc điều chuyển vốn về tỷ trọng mục tiêu.
   3. Rà soát và loại bỏ các mã Satellite yếu hơn `VNINDEX` (laggard pruning).
-  4. Tự động chạy `funds_sync.yml` (`fund sync-funds`) theo chu kỳ mỗi 4 tuần để cập nhật danh mục nắm giữ mới nhất của các quỹ cổ phiếu làm cơ sở tham khảo.
+  4. Tự động chạy `funds_sync.yml` (`fund sync-funds`) theo chu kỳ mỗi 4 tuần để cập nhật lịch sử top 10 cổ phiếu nắm giữ lớn nhất theo từng tháng của các quỹ cổ phiếu làm cơ sở tham khảo (yêu cầu `VIETCAP_ACCESS_TOKEN` còn hạn).

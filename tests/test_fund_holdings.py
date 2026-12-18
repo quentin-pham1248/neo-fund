@@ -96,7 +96,7 @@ def test_mock_provider_and_collector_sync_equity_funds_only() -> None:
     repo = _InMemoryRepository()
     collector = InstitutionalFundCollector(provider=provider, repository=repo)
 
-    result = collector.sync_funds(as_of_date=date(2026, 12, 15))
+    result = collector.sync_funds(as_of_date=date(2026, 12, 15), history=False)
     assert result.errors == []
     assert result.funds_synced == 3
     assert result.holdings_synced == 9
@@ -106,8 +106,80 @@ def test_mock_provider_and_collector_sync_equity_funds_only() -> None:
     fpt_holdings = repo.get_fund_holdings(symbol="FPT")
     assert len(fpt_holdings) == 3
 
+    hist_repo = _InMemoryRepository()
+    hist_collector = InstitutionalFundCollector(provider=provider, repository=hist_repo)
+    hist_result = hist_collector.sync_funds(as_of_date=date(2026, 12, 15), history=True)
+    assert hist_result.errors == []
+    assert hist_result.funds_synced == 3
+    assert hist_result.holdings_synced == 18
+
     filtered_repo = _InMemoryRepository()
     filtered_collector = InstitutionalFundCollector(provider=provider, repository=filtered_repo)
-    filtered_result = filtered_collector.sync_funds(fund_codes=["VESAF"])
+    filtered_result = filtered_collector.sync_funds(fund_codes=["VESAF"], history=False)
     assert filtered_result.funds_synced == 1
     assert filtered_result.holdings_synced == 3
+
+
+def test_vietcap_provider_parses_holdings_history_and_skips_other() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "/v1/funds/2806672/holding/history" in str(request.url):
+            assert request.url.params.get("fromMonth") == "2024-09"
+            assert request.url.params.get("toMonth") == "2026-12"
+            assert request.url.params.get("type") == "1"
+            return httpx.Response(
+                200,
+                json={
+                    "successful": True,
+                    "data": {
+                        "assetTickers": ["ABB", "TCB"],
+                        "data": [
+                            {
+                                "date": "2026-11-30",
+                                "holdings": {
+                                    "ABB": {
+                                        "quantity": 145215,
+                                        "portfolioWeight": 0.0689,
+                                        "marketValue": 2613870000.0,
+                                    },
+                                    "Khác": {
+                                        "quantity": 754900,
+                                        "portfolioWeight": 0.25,
+                                        "marketValue": 1000000000.0,
+                                    },
+                                },
+                            },
+                            {
+                                "date": "2026-10-31",
+                                "holdings": {
+                                    "TCB": {
+                                        "quantity": 104250,
+                                        "portfolioWeight": 0.0559,
+                                        "marketValue": 2121487500.0,
+                                    }
+                                },
+                            },
+                        ],
+                    },
+                },
+            )
+        return httpx.Response(404, json={"successful": False})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    provider = VietcapProvider(
+        rate_limit_sec=0.0,
+        client=client,
+        access_token="Bearer test-jwt-token",
+    )
+    records = provider.get_fund_holdings_history(
+        fund_code="ABEF",
+        organ_code="2806672",
+        from_month="2024-09",
+        to_month="2026-12",
+    )
+    assert len(records) == 2
+    assert {r.symbol for r in records} == {"ABB", "TCB"}
+    abb = next(r for r in records if r.symbol == "ABB")
+    assert abb.report_date == date(2026, 11, 30)
+    assert abb.weight_pct == 6.89
+    assert abb.shares_held == 145215.0
+    assert abb.market_value == 2613870000.0

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from datetime import date, datetime, time as dt_time, timezone
 from typing import Any
@@ -92,14 +93,15 @@ class VietcapProvider(MarketDataProvider):
         self.backoff_base = max(0.0, backoff_base)
         self._owns_client = client is None
         headers = dict(DEFAULT_HEADERS)
-        if access_token:
-            headers["Authorization"] = f"Bearer {access_token.strip()}"
+        cleaned_token = self._clean_bearer_token(access_token)
+        if cleaned_token:
+            headers["Authorization"] = f"Bearer {cleaned_token}"
         self._client = client or httpx.Client(
             headers=headers,
             timeout=timeout_sec,
             follow_redirects=True,
         )
-        self._access_token = access_token or ""
+        self._access_token = cleaned_token
         self._refresh_token = refresh_token or ""
         self._username = username or ""
         self._password = password or ""
@@ -646,9 +648,20 @@ class VietcapProvider(MarketDataProvider):
         )
         return any(kw in combined for kw in bond_keywords)
 
+    @staticmethod
+    def _clean_bearer_token(token: str | None) -> str:
+        cleaned = (token or "").strip()
+        if cleaned.lower().startswith("bearer "):
+            cleaned = cleaned[7:].strip()
+        return cleaned
+
+    @staticmethod
+    def _is_valid_stock_symbol(symbol: str) -> bool:
+        return bool(re.fullmatch(r"[A-Z0-9]{1,10}", symbol)) and symbol not in {"OTHER", "OTHERS"}
+
     def set_access_token(self, token: str) -> None:
         """Update Bearer token on the underlying HTTP client."""
-        cleaned = token.strip()
+        cleaned = self._clean_bearer_token(token)
         self._access_token = cleaned
         if cleaned:
             self._client.headers["Authorization"] = f"Bearer {cleaned}"
@@ -726,13 +739,12 @@ class VietcapProvider(MarketDataProvider):
         rows = payload.get("data") if isinstance(payload, dict) else None
         return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
-    def get_fund_holdings(
+    def _resolve_fund_codes(
         self,
-        fund_code: str | None = None,
-        organ_code: str | None = None,
-        as_of_date: date | None = None,
-    ) -> list[FundHoldingRecord]:
-        """Fetch stock holdings for a specific institutional fund."""
+        fund_code: str | None,
+        organ_code: str | None,
+    ) -> tuple[str, str] | None:
+        """Resolve (organ_code, fund_code) pair for Vietcap fund endpoints."""
         target_organ = (organ_code or "").strip()
         target_code = (fund_code or "").strip().upper()
         if not target_organ:
@@ -741,10 +753,23 @@ class VietcapProvider(MarketDataProvider):
             funds = self.get_institutional_funds(equity_only=False)
             match = next((f for f in funds if f.fund_code == target_code), None)
             if match is None or not match.organ_code:
-                return []
+                return None
             target_organ = match.organ_code
         if not target_code:
             target_code = target_organ
+        return target_organ, target_code
+
+    def get_fund_holdings(
+        self,
+        fund_code: str | None = None,
+        organ_code: str | None = None,
+        as_of_date: date | None = None,
+    ) -> list[FundHoldingRecord]:
+        """Fetch latest stock holdings snapshot for a specific institutional fund."""
+        resolved = self._resolve_fund_codes(fund_code, organ_code)
+        if resolved is None:
+            return []
+        target_organ, target_code = resolved
 
         url = f"{IQ_BASE_URL}/funds/{target_organ}/holding"
         payload = self._request_json("POST", url, json_body={})
@@ -806,6 +831,83 @@ class VietcapProvider(MarketDataProvider):
                     raw_json=item,
                 )
             )
+        return records
+
+    def get_fund_holdings_history(
+        self,
+        fund_code: str | None = None,
+        organ_code: str | None = None,
+        from_month: str = "2021-01",
+        to_month: str | None = None,
+    ) -> list[FundHoldingRecord]:
+        """Fetch historical monthly top-10 stock holdings for a specific institutional fund."""
+        resolved = self._resolve_fund_codes(fund_code, organ_code)
+        if resolved is None:
+            return []
+        target_organ, target_code = resolved
+
+        target_to_month = (to_month or date.today().strftime("%Y-%m")).strip()
+        url = f"{IQ_BASE_URL}/funds/{target_organ}/holding/history"
+        payload = self._request_json(
+            "GET",
+            url,
+            params={
+                "language": 1,
+                "fromMonth": from_month.strip(),
+                "toMonth": target_to_month,
+                "type": 1,
+            },
+        )
+        if isinstance(payload, dict) and payload.get("successful") is False:
+            logger.warning(
+                "Vietcap holding/history failed for %s (%s): status=%s msg=%s",
+                target_code,
+                target_organ,
+                payload.get("status"),
+                payload.get("exception") or payload.get("msg"),
+            )
+            return []
+
+        data_block = payload.get("data") if isinstance(payload, dict) else None
+        rows = data_block.get("data") if isinstance(data_block, dict) else None
+        if not isinstance(rows, list):
+            return []
+
+        records: list[FundHoldingRecord] = []
+        for entry in rows:
+            if not isinstance(entry, dict):
+                continue
+            rep_date = self._parse_iso_date(entry.get("date"))
+            holdings_map = entry.get("holdings")
+            if rep_date is None or not isinstance(holdings_map, dict):
+                continue
+            for raw_sym, item in holdings_map.items():
+                if not isinstance(item, dict):
+                    continue
+                sym = str(raw_sym).strip().upper()
+                if not self._is_valid_stock_symbol(sym):
+                    continue
+                portfolio_weight = _to_float(item.get("portfolioWeight"))
+                weight_pct = (
+                    round(portfolio_weight * 100.0, 4)
+                    if portfolio_weight is not None
+                    else None
+                )
+                records.append(
+                    FundHoldingRecord(
+                        fund_code=target_code,
+                        symbol=sym,
+                        report_date=rep_date,
+                        weight_pct=weight_pct,
+                        shares_held=_to_float(item.get("quantity")),
+                        market_value=_to_float(item.get("marketValue")),
+                        raw_json={
+                            "date": entry.get("date"),
+                            "assetTicker": sym,
+                            **item,
+                        },
+                    )
+                )
         return records
 
     @staticmethod

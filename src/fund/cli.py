@@ -945,16 +945,25 @@ def corporate_action(
 def sync_funds(
     fund_code: str | None = typer.Option(None, "--fund-code", help="Comma-separated equity fund codes to sync."),
     as_of_date: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
+    from_month: str = typer.Option("2021-01", "--from-month", help="Start month (YYYY-MM) for historical top-10 holdings."),
+    to_month: str | None = typer.Option(None, "--to-month", help="End month (YYYY-MM), defaults to current month."),
+    current_only: bool = typer.Option(False, "--current-only", help="Only sync latest snapshot via legacy holding endpoint."),
     mock: bool = typer.Option(False, "--mock", help="Use offline mock provider."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
 ) -> None:
-    """Sync institutional equity funds and their stock holdings (excludes bond funds)."""
+    """Sync institutional equity funds and their monthly top-10 stock holdings history."""
     target_date = _parse_cli_date(as_of_date) or date.today()
     provider = _build_provider(mock=mock)
     repo = _build_repo(dry_run=dry_run)
     collector = InstitutionalFundCollector(provider=provider, repository=repo)
     codes = _parse_csv(fund_code) or None
-    result = collector.sync_funds(fund_codes=codes, as_of_date=target_date)
+    result = collector.sync_funds(
+        fund_codes=codes,
+        as_of_date=target_date,
+        history=not current_only,
+        from_month=from_month,
+        to_month=to_month,
+    )
 
     table = Table(title=f"Institutional Equity Funds Sync ({target_date.isoformat()})")
     table.add_column("Metric")
