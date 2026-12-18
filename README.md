@@ -29,6 +29,7 @@ TẦNG 2 (4 AI Agents — Chạy theo yêu cầu)
 - `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `009_sync_compliance_view.sql`).
 - `powerbi/` — Hướng dẫn kết nối và thiết kế Dashboard 4 trang trên Power BI Desktop.
 - `reports/` — Báo cáo ngày (`daily/`), báo cáo tuần (`weekly/`) và báo cáo doanh nghiệp (`theses/`).
+- `research/` — Phân hệ Nghiên cứu Định lượng Độc lập `neo-fund-research` (truy vấn read-only từ Supabase, kiểm định giả thuyết & nghiên cứu chuyên sâu; xem [research/README.md](research/README.md)).
 - `.github/workflows/` — Pipeline tự động chạy hàng ngày (`daily_pipeline.yml`), hàng tuần (`weekly_report.yml`), đồng bộ danh mục các quỹ cổ phiếu mỗi 4 tuần (`funds_sync.yml`), và kiểm thử tự động (`ci.yml`).
 
 ---
