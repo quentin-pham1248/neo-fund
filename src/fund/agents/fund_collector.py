@@ -10,6 +10,7 @@ from typing import Iterable
 from fund.config import Settings, get_settings
 from fund.db.repository import FundRepository
 from fund.providers.base import FundHoldingRecord, InstitutionalFund, MarketDataProvider
+from fund.providers.vietcap_provider import VietcapAuthError
 
 logger = logging.getLogger(__name__)
 
@@ -20,6 +21,7 @@ class FundCollectionResult:
 
     funds_synced: int = 0
     holdings_synced: int = 0
+    auth_error: str | None = None
     errors: list[str] = field(default_factory=list)
 
 
@@ -110,6 +112,12 @@ class InstitutionalFundCollector:
                         as_of_date=fund.as_of_date or target_date,
                     )
                 all_holdings.extend(holdings)
+            except VietcapAuthError as exc:
+                msg = str(exc)
+                logger.error("Aborting fund holdings sync due to auth error: %s", msg)
+                result.auth_error = msg
+                result.errors.append(msg)
+                break
             except Exception as exc:
                 msg = f"Failed to fetch holdings for {fund.fund_code}: {exc}"
                 logger.warning(msg)

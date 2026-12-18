@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import logging
 import re
 import time
@@ -22,6 +24,10 @@ from fund.providers.base import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class VietcapAuthError(RuntimeError):
+    """Raised when Vietcap IQ rejects or lacks a valid access token."""
 
 TRADING_BASE_URL = "https://trading.vietcap.com.vn/api"
 IQ_BASE_URL = "https://iq.vietcap.com.vn/api/iq-insight-service/v1"
@@ -659,6 +665,21 @@ class VietcapProvider(MarketDataProvider):
     def _is_valid_stock_symbol(symbol: str) -> bool:
         return bool(re.fullmatch(r"[A-Z0-9]{1,10}", symbol)) and symbol not in {"OTHER", "OTHERS"}
 
+    @staticmethod
+    def _is_jwt_expired(token: str) -> bool:
+        parts = token.split(".")
+        if len(parts) != 3:
+            return False
+        try:
+            padded = parts[1] + "=" * (-len(parts[1]) % 4)
+            claims = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        except Exception:
+            return False
+        exp = claims.get("exp")
+        if isinstance(exp, (int, float)):
+            return float(exp) <= time.time()
+        return False
+
     def set_access_token(self, token: str) -> None:
         """Update Bearer token on the underlying HTTP client."""
         cleaned = self._clean_bearer_token(token)
@@ -841,6 +862,11 @@ class VietcapProvider(MarketDataProvider):
         to_month: str | None = None,
     ) -> list[FundHoldingRecord]:
         """Fetch historical monthly top-10 stock holdings for a specific institutional fund."""
+        if not self._access_token:
+            raise VietcapAuthError("VIETCAP_ACCESS_TOKEN is missing; cannot fetch holding/history details.")
+        if self._is_jwt_expired(self._access_token):
+            raise VietcapAuthError("VIETCAP_ACCESS_TOKEN has expired; please refresh the token.")
+
         resolved = self._resolve_fund_codes(fund_code, organ_code)
         if resolved is None:
             return []
@@ -859,12 +885,19 @@ class VietcapProvider(MarketDataProvider):
             },
         )
         if isinstance(payload, dict) and payload.get("successful") is False:
+            status = payload.get("status")
+            err_msg = str(payload.get("exception") or payload.get("msg") or "Unknown error")
+            if status == 401 or payload.get("code") == 100 or "token" in err_msg.lower():
+                raise VietcapAuthError(
+                    f"Vietcap IQ authentication failed for {target_code} ({target_organ}): "
+                    f"status={status} msg={err_msg}"
+                )
             logger.warning(
                 "Vietcap holding/history failed for %s (%s): status=%s msg=%s",
                 target_code,
                 target_organ,
-                payload.get("status"),
-                payload.get("exception") or payload.get("msg"),
+                status,
+                err_msg,
             )
             return []
 

@@ -6,6 +6,10 @@ on:
     - cron: "0 2 * * 0"
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   sync-funds:
     runs-on: ubuntu-latest
@@ -56,3 +60,22 @@ jobs:
           VIETCAP_REFRESH_TOKEN: ${{ secrets.VIETCAP_REFRESH_TOKEN }}
         run: |
           fund sync-funds
+
+      - name: Alert via GitHub Issue on sync failure
+        if: failure() && steps.schedule_check.outputs.should_run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create "auth-expired" --color "d93f0b" --description "Vietcap API token expired or missing" --force || true
+          run_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          secrets_url="${{ github.server_url }}/${{ github.repository }}/settings/secrets/actions"
+          existing=$(gh issue list --state open --label "auth-expired" --json number --jq '.[0].number // empty')
+          body="Workflow **Institutional Equity Funds Sync** đã thất bại (thường do \`VIETCAP_ACCESS_TOKEN\` hết hạn hoặc thiếu).\n\n- **Run logs:** ${run_url}\n- **Cập nhật Secret:** ${secrets_url}\n\nSau khi cập nhật \`VIETCAP_ACCESS_TOKEN\` mới, bạn có thể chạy lại thủ công bằng **Run workflow**."
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$(printf '%b' "$body")"
+          else
+            gh issue create \
+              --title "[Alert] VIETCAP_ACCESS_TOKEN hết hạn — Cần cập nhật Secret" \
+              --label "auth-expired" \
+              --body "$(printf '%b' "$body")"
+          fi

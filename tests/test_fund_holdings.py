@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import base64
+import json
 from datetime import date
 
 import httpx
+import pytest
+from typer.testing import CliRunner
 
 from fund.agents.fund_collector import InstitutionalFundCollector
-from fund.cli import _InMemoryRepository
+from fund.cli import _InMemoryRepository, app
 from fund.providers.mock_provider import MockMarketDataProvider
-from fund.providers.vietcap_provider import VietcapProvider
+from fund.providers.vietcap_provider import VietcapAuthError, VietcapProvider
 
 
 def test_vietcap_provider_filters_bond_funds_and_parses_holdings() -> None:
@@ -183,3 +187,83 @@ def test_vietcap_provider_parses_holdings_history_and_skips_other() -> None:
     assert abb.weight_pct == 6.89
     assert abb.shares_held == 145215.0
     assert abb.market_value == 2613870000.0
+
+
+def _make_jwt(exp: int) -> str:
+    header = base64.urlsafe_b64encode(b'{"alg":"RS256"}').decode("ascii").rstrip("=")
+    payload = base64.urlsafe_b64encode(json.dumps({"exp": exp}).encode("utf-8")).decode("ascii").rstrip("=")
+    return f"{header}.{payload}.sig"
+
+
+def test_vietcap_provider_raises_auth_error_on_missing_expired_or_401() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "/v1/funds/2806672/holding/history" in str(request.url):
+            return httpx.Response(
+                200,
+                json={
+                    "status": 401,
+                    "code": 100,
+                    "msg": "Error",
+                    "exception": "Access token expired or missed",
+                    "successful": False,
+                    "data": None,
+                },
+            )
+        return httpx.Response(404)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+
+    # 1. Missing token
+    no_token_provider = VietcapProvider(rate_limit_sec=0.0, client=client)
+    with pytest.raises(VietcapAuthError):
+        no_token_provider.get_fund_holdings_history(fund_code="ABEF", organ_code="2806672")
+
+    # 2. Expired JWT
+    expired_provider = VietcapProvider(
+        rate_limit_sec=0.0,
+        client=client,
+        access_token=_make_jwt(exp=1000000000),
+    )
+    with pytest.raises(VietcapAuthError):
+        expired_provider.get_fund_holdings_history(fund_code="ABEF", organ_code="2806672")
+
+    # 3. 401 payload returned by API
+    server_reject_provider = VietcapProvider(
+        rate_limit_sec=0.0,
+        client=client,
+        access_token="opaque-non-jwt-token",
+    )
+    with pytest.raises(VietcapAuthError):
+        server_reject_provider.get_fund_holdings_history(fund_code="ABEF", organ_code="2806672")
+
+
+def test_collector_and_cli_fail_fast_on_vietcap_auth_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    class _AuthFailProvider(MockMarketDataProvider):
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def get_fund_holdings_history(
+            self,
+            fund_code: str | None = None,
+            organ_code: str | None = None,
+            from_month: str = "2021-01",
+            to_month: str | None = None,
+        ):
+            self.calls += 1
+            raise VietcapAuthError("VIETCAP_ACCESS_TOKEN has expired")
+
+    provider = _AuthFailProvider()
+    repo = _InMemoryRepository()
+    collector = InstitutionalFundCollector(provider=provider, repository=repo)
+    result = collector.sync_funds()
+
+    assert provider.calls == 1  # Fail-fast on first fund
+    assert result.auth_error is not None
+    assert len(result.errors) == 1
+
+    monkeypatch.setattr("fund.cli._build_provider", lambda mock=False: _AuthFailProvider())
+    monkeypatch.setattr("fund.cli._build_repo", lambda dry_run=False: _InMemoryRepository())
+    runner = CliRunner()
+    cli_res = runner.invoke(app, ["sync-funds"])
+    assert cli_res.exit_code == 1
+    assert "Authentication Error" in cli_res.output

@@ -975,6 +975,12 @@ def sync_funds(
     if result.errors:
         for err in result.errors[:10]:
             console.print(f"[yellow]Warning:[/yellow] {err}")
+    if result.auth_error:
+        console.print(
+            f"[red]Authentication Error:[/red] {result.auth_error}\n"
+            "Vui lòng cập nhật VIETCAP_ACCESS_TOKEN mới trong .env hoặc GitHub Secrets."
+        )
+        raise typer.Exit(code=1)
 
 
 @app.command(name="fund-holdings")
