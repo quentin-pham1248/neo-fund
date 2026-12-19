@@ -5,6 +5,7 @@
 - **Nguồn dữ liệu thị trường:** Vietcap IQ / VCI (`VietcapProvider`) và bộ dữ liệu giả lập kiểm thử (`MockMarketDataProvider`).
 - **Cơ sở dữ liệu:** **Supabase PostgreSQL** (truy cập qua `supabase-py`, `psycopg` và MCP `supabase_mcp`).
 - **Tự động hóa & Trực quan hóa:** **GitHub Actions** (`daily_pipeline.yml`, `weekly_report.yml`, `funds_sync.yml` mỗi 4 tuần) và **Power BI Desktop** (kết nối schema `analytics`).
+- **Cấu hình & Lưu trữ:** Thư mục `config/` chứa `core_basket.json` (`CORE_DIAMOND10_HPG_EW`). **Không commit file CSV giao dịch hay hiệu suất lên GitHub** — toàn bộ dữ liệu giao dịch và NAV được lưu trên Supabase.
 
 ---
 
@@ -67,6 +68,20 @@ flowchart LR
 | `corporate_events` | `public` | Lưu sự kiện doanh nghiệp (`DIV`, `ISS`) theo khóa duy nhất `(symbol, event_code, ex_date)`: ngày GDKHQ (`ex_date`), `record_date`, `execution_date`, `cash_dividend_per_share`, `stock_ratio`, `issue_price`, `raw_json`, trạng thái (`PENDING`/`RECEIVABLE`/`APPLIED`/`IGNORED`). |
 | `trade_ledger` (mở rộng) | `public` | Hỗ trợ thêm các loại giao dịch quyền/cổ tức cổ phiếu (`STOCK_DIVIDEND`, `BONUS`, `SPLIT`, `RIGHTS_ISSUE`) và `price >= 0`. |
 | `v_current_holdings` (cập nhật) | `analytics` | Tính gộp cổ phiếu nhận từ sự kiện doanh nghiệp vào `net_quantity` và `avg_cost`. |
+
+### 3.5. Phân tách Dual-Sleeve Core-Satellite (Migration `010_core_satellite_sleeves.sql`)
+
+| Tên đối tượng | Schema | Vai trò & Trường dữ liệu trọng yếu |
+| :--- | :--- | :--- |
+| `core_basket_targets` | `public` | Định nghĩa rổ Core mục tiêu (`basket_id` = `CORE_DIAMOND10_HPG_EW`, `symbol`, `target_weight` = `0.10`, `is_bank`, `effective_from`, `is_active`). Đồng bộ từ `config/core_basket.json` qua `fund sync-core-basket`. |
+| `portfolio_sleeve_daily_nav` | `public` | Lịch sử NAV, tiền mặt, cổ phiếu, dòng tiền ròng, lợi suất ngày, `twr_cumulative`, `weight_in_fund_pct`, `contribution_to_fund_return`, `vnindex_close`, `benchmark_vnindex_return`, `fuevfvnd_close`, `benchmark_fuevfvnd_return` tách riêng theo `sleeve` (`CORE` / `SATELLITE`). |
+| `trade_ledger` (mở rộng) | `public` | Bổ sung cột `sleeve` (`CORE` / `SATELLITE`, mặc định `SATELLITE`) + index theo `(sleeve, trade_date, symbol)`. Cho phép cùng 1 mã tồn tại độc lập ở cả 2 sleeve. |
+| `cash_transactions` (mở rộng) | `public` | Bổ sung cột `sleeve` (`CORE` / `SATELLITE`, mặc định `SATELLITE`) và mở rộng `tx_type` thêm `INTERNAL_TRANSFER_IN` / `INTERNAL_TRANSFER_OUT` (trung lập với TWR toàn quỹ và từng sleeve). |
+| `v_holdings_by_sleeve` | `analytics` | Vị thế cổ phiếu hiện tại tách riêng theo `(sleeve, symbol)` kèm `sleeve_weight_pct` và `fund_weight_pct`. |
+| `v_current_holdings` (cập nhật) | `analytics` | Giữ nguyên các cột cũ, bổ sung `core_quantity`, `sat_quantity`, `is_overlapping` để thấy phơi nhiễm gộp. |
+| `v_sleeve_daily_performance` | `analytics` | Hiệu suất lịch sử hàng ngày từng sleeve (`CORE` / `SATELLITE`) kèm đóng góp lợi suất và so sánh `VNINDEX` / `FUEVFVND`. |
+| `v_layer_attribution` | `analytics` | 1 dòng/ngày tổng hợp phân lớp hiệu quả: `total_twr`, `core_twr`, `sat_twr`, `vnindex_cum`, `fuevfvnd_cum`, `core_vs_vnindex`, `core_vs_fuevfvnd`, `satellite_value_add_twr` (`total_twr - core_twr`). |
+| `v_portfolio_compliance` (cập nhật) | `analytics` | Xác định `CORE` theo `sleeve = 'CORE'` (không hardcode `FUEVFVND`); kiểm soát tỷ lệ `40:60` (cảnh báo khi lệch `>= 5%`); **trần 10%/mã và `RISK_OFF` bank=0% chỉ áp dụng cho `SATELLITE`**; bổ sung `total_bank_pct` để tham khảo. |
 
 ---
 

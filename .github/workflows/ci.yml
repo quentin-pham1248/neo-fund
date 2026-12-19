@@ -31,6 +31,7 @@ jobs:
 
       - name: Verify CLI dry-run smoke checks
         run: |
+          fund sync-core-basket --dry-run
           fund sync-daily --mock --dry-run
           fund run-daily --mock --dry-run
           fund run-weekly --dry-run

@@ -32,11 +32,15 @@ Tài liệu này hướng dẫn chi tiết cách kết nối **Power BI Desktop*
 
 ## 2. Nạp các Analytics Views (`analytics.*`)
 
-Trong cửa sổ **Navigator**, mở rộng mục `analytics` và tích chọn đúng 3 Views sau:
+Trong cửa sổ **Navigator**, mở rộng mục `analytics` và tích chọn các Views sau:
 
-1. `analytics.v_current_holdings` — Danh mục nắm giữ hiện tại (số lượng, giá vốn bình quân, giá thị trường, giá trị thị trường, lãi/lỗ chưa thực hiện, tỷ trọng %).
-2. `analytics.v_nav_performance` — Lịch sử NAV hàng ngày, dòng tiền nạp/rút, Time-Weighted Return (TWR) và so sánh với chỉ số tham chiếu `VNINDEX`.
-3. `analytics.v_agent_signal_board` — Bảng tín hiệu định lượng từ `analyzer` (MA20/50/200, RSI-14, Volume Ratio, 52W High/Low, P/E, P/B, ROE, điểm tổng hợp 0–100, nhãn `BULLISH` / `NEUTRAL` / `BEARISH`).
+1. `analytics.v_current_holdings` — Danh mục nắm giữ gộp toàn quỹ (bổ sung `core_quantity`, `sat_quantity`, `is_overlapping` đánh dấu mã trùng ở cả 2 sleeve).
+2. `analytics.v_holdings_by_sleeve` — Danh mục tách riêng theo từng cặp `(sleeve, symbol)` (`CORE` / `SATELLITE`), kèm `sleeve_weight_pct` và `fund_weight_pct`.
+3. `analytics.v_nav_performance` — Lịch sử NAV hàng ngày toàn quỹ, dòng tiền nạp/rút, TWR và so sánh với `VNINDEX`.
+4. `analytics.v_sleeve_daily_performance` — Hiệu suất lịch sử hàng ngày tách riêng từng sleeve (`CORE` / `SATELLITE`), đóng góp lợi suất, drawdown và so sánh `VNINDEX` / `FUEVFVND`.
+5. `analytics.v_layer_attribution` — Bảng phân lớp 1 dòng/ngày: `total_twr`, `core_twr`, `sat_twr`, `vnindex_cum`, `fuevfvnd_cum`, `core_vs_vnindex`, `core_vs_fuevfvnd`, `satellite_value_add_twr` (`total_twr - core_twr`).
+6. `analytics.v_portfolio_compliance` — Kiểm tra tuân thủ tỷ lệ `40:60` (`core_pct`, `satellite_sleeve_pct`), `bank_pct` / `max_single_satellite_pct` (chỉ áp cho `SATELLITE`), `total_bank_pct` (tham khảo) và cờ `rebalance_needed`.
+7. `analytics.v_agent_signal_board` — Bảng tín hiệu định lượng từ `analyzer` (MA20/50/200, RSI-14, Volume Ratio, 52W High/Low, P/E, P/B, ROE, điểm tổng hợp 0–100, nhãn `BULLISH` / `NEUTRAL` / `BEARISH`).
 
 Nhấn **Load** (hoặc **Transform Data** nếu cần kiểm tra lại kiểu dữ liệu ngày tháng `Date` và số thập phân `Decimal Number` trong Power Query).
 
@@ -118,6 +122,42 @@ Bullish Signals Count =
 CALCULATE(
     COUNTROWS('analytics v_agent_signal_board'),
     'analytics v_agent_signal_board'[signal] = "BULLISH"
+)
+
+// 11. TWR lũy kế riêng cấu phần CORE (%)
+Core TWR % =
+VAR MaxDate = MAX('analytics v_layer_attribution'[nav_date])
+RETURN
+CALCULATE(
+    MAX('analytics v_layer_attribution'[core_twr]),
+    'analytics v_layer_attribution'[nav_date] = MaxDate
+)
+
+// 12. TWR lũy kế riêng cấu phần SATELLITE (%)
+Satellite TWR % =
+VAR MaxDate = MAX('analytics v_layer_attribution'[nav_date])
+RETURN
+CALCULATE(
+    MAX('analytics v_layer_attribution'[sat_twr]),
+    'analytics v_layer_attribution'[nav_date] = MaxDate
+)
+
+// 13. Hiệu quả tăng thêm của SATELLITE (Total TWR - Core TWR)
+Satellite Value-Add % =
+VAR MaxDate = MAX('analytics v_layer_attribution'[nav_date])
+RETURN
+CALCULATE(
+    MAX('analytics v_layer_attribution'[satellite_value_add_twr]),
+    'analytics v_layer_attribution'[nav_date] = MaxDate
+)
+
+// 14. Core vs shadow benchmark FUEVFVND (%)
+Core vs FUEVFVND % =
+VAR MaxDate = MAX('analytics v_layer_attribution'[nav_date])
+RETURN
+CALCULATE(
+    MAX('analytics v_layer_attribution'[core_vs_fuevfvnd]),
+    'analytics v_layer_attribution'[nav_date] = MaxDate
 )
 ```
 

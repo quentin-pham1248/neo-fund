@@ -8,9 +8,9 @@ Tài liệu này quy định danh sách chính thức các báo cáo phục vụ
 
 | Mã báo cáo | Tên báo cáo | Tần suất | Đơn vị soạn thảo | Nguồn dữ liệu chính | Nơi lưu trữ |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **RPT-D01** | **Báo cáo Trạng thái Ngày** | Hàng ngày (17:00 ICT) | Tầng 1 (`reporter.py`) | `portfolio_daily_nav`, `agent_signals`, `v_current_holdings` | `reports/daily/YYYY-MM-DD.md` |
+| **RPT-D01** | **Báo cáo Trạng thái Ngày** | Hàng ngày (17:00 ICT) | Tầng 1 (`reporter.py`) | `portfolio_daily_nav`, `portfolio_sleeve_daily_nav`, `agent_signals`, `v_holdings_by_sleeve`, `v_layer_attribution` | `reports/daily/YYYY-MM-DD.md` |
 | **RPT-W01** | **Báo cáo Market Regime Tuần** | Hàng tuần (Cuối tuần) | Tầng 1 (`reporter.py`) | `market_regime_weekly`, `market_prices_daily` (`VNINDEX`, `VN30`) | `reports/weekly/YYYY-Www.md` |
-| **RPT-W02** | **Báo cáo Tổng hợp Kết quả Đầu tư Tuần** | Hàng tuần (Cuối tuần) | **Agent 3** (Chế độ 1 — Portfolio Manager) | `v_nav_performance`, `v_current_holdings`, `v_portfolio_compliance`, `trade_ledger` | `reports/weekly/` *(hoặc phụ lục tuần)* |
+| **RPT-W02** | **Báo cáo Tổng hợp Kết quả Đầu tư Tuần** | Hàng tuần (Cuối tuần) | **Agent 3** (Chế độ 1 — Portfolio Manager) | `v_nav_performance`, `v_sleeve_daily_performance`, `v_layer_attribution`, `v_holdings_by_sleeve`, `v_portfolio_compliance`, `trade_ledger` | `reports/weekly/` *(hoặc phụ lục tuần)* |
 | **RPT-M01** | **Báo cáo Tái cân bằng Chu kỳ 4 Tuần** | Mỗi 4 tuần | Tầng 1 + **Agent 3** | `v_portfolio_compliance`, `v_current_holdings`, `market_regime_weekly` | `reports/rebalance/` *(quy hoạch)* |
 | **RPT-Q01** | **Báo cáo Phân tích Chi tiết Doanh nghiệp** | Hàng quý (Sau BCTC) | Tầng 1 (số liệu) + **Agent 2** / Chủ đầu tư | `financial_fundamentals`, `financial_metrics`, `stock_volume_profile` | `reports/theses/<SYMBOL>.md` |
 | **RPT-AD01** | **Bản Ghi nhớ Quyết định (Decision Memo)** | Khi có đề xuất giao dịch | **Agent 4** (Tổng hợp từ Agent 1, 2, 3) | Tổng hợp đầu ra Agent 1, 2 và phản biện của Agent 3 (Chế độ 2) | Trình trực tiếp cho Chủ đầu tư |
@@ -26,9 +26,11 @@ Tài liệu này quy định danh sách chính thức các báo cáo phục vụ
 - Kết luận trạng thái tuần mới (`RISK_ON` / `NEUTRAL` / `RISK_OFF`) và trần `Margin` cho phép.
 
 ### 2.2. Báo cáo Tổng hợp Kết quả Đầu tư Tuần (`RPT-W02`)
-- Hiệu suất danh mục (TWR tuần, TWR lũy kế từ đầu năm/từ khi lập quỹ) so sánh trực tiếp với benchmark **`VNINDEX`** (Alpha/Beta, Max Drawdown).
-- Đóng góp lợi nhuận theo từng hợp phần: **Core (`FUEVFVND`)**, **Nhóm Ngân hàng**, **Satellite khác**, và **chi phí/hiệu quả sử dụng Margin**.
-- Trạng thái tuân thủ tỷ trọng và nhắc lịch tái cân bằng nếu đến chu kỳ 4 tuần.
+- Hiệu suất danh mục (**Phân lớp Hiệu quả / Multi-Layer Attribution**): `Total Fund TWR`, `Core TWR`, `Satellite TWR`, `VNINDEX`, `FUEVFVND` (shadow benchmark), `Core vs VNINDEX`, `Core vs FUEVFVND`, và `Satellite Value-Add` (`total_twr - core_twr`).
+- Danh mục tách theo 3 bảng: **(a) CORE** (`CORE_DIAMOND10_HPG_EW`, kèm lệch vs mục tiêu 10%/mã), **(b) SATELLITE** (đánh dấu mã trùng `CORE`), và **(c) Tổng hợp phơi nhiễm gộp theo mã**.
+- Đóng góp lợi nhuận theo từng hợp phần: **Core (`CORE_DIAMOND10_HPG_EW`: 10 mã đều 10%)**, **Nhóm Ngân hàng Satellite**, **Satellite khác**, và **chi phí/hiệu quả sử dụng Margin**.
+- Trạng thái tuân thủ tỷ lệ **40:60** Core-Satellite (trần `10%`/mã và `RISK_OFF` bank=`0%` chỉ áp dụng cho `SATELLITE`, không áp dụng cho `CORE`) và nhắc lịch tái cân bằng nếu lệch ngưỡng hoặc đến chu kỳ 4 tuần.
+- **Lưu trữ dữ liệu:** Không xuất/commit file CSV giao dịch hay hiệu suất lên GitHub — toàn bộ dữ liệu gốc được lưu trên Supabase.
 
 ### 2.3. Báo cáo Phân tích Chi tiết Doanh nghiệp (`RPT-Q01`)
 - **Điều kiện tiên quyết:** Cổ phiếu phải có báo cáo này mới được đưa vào `Watchlist`; mọi giao dịch đều phải tham chiếu bản cập nhật quý mới nhất.

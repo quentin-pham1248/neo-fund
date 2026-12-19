@@ -9,8 +9,8 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
 - **Các bước thực hiện:**
   1. Đồng bộ giá đóng cửa OHLCV mới nhất, BCTC cập nhật và sự kiện doanh nghiệp vào Supabase.
   2. Chạy `MarketAnalyzer` cập nhật chỉ báo kỹ thuật (`MA`, `RSI(14)`) và tín hiệu VSA ngày.
-  3. Chạy `NavCalculator` hạch toán sự kiện quyền đến hạn, tính NAV cuối ngày (đã khấu trừ **lãi vay Margin tích lũy qua các ngày**), TWR lũy kế, kiểm tra tuân thủ danh mục (`check_allocation_compliance`) và kiểm tra ngưỡng cắt lỗ cứng (`-7%` đến `-8%`).
-  4. Xuất báo cáo trạng thái ngày vào `reports/daily/YYYY-MM-DD.md`.
+  3. Chạy `NavCalculator` hạch toán sự kiện quyền đến hạn theo từng sleeve (`CORE` / `SATELLITE`), tính NAV toàn quỹ và NAV hai sleeve (đã khấu trừ **lãi vay Margin tích lũy qua các ngày**), TWR lũy kế, kiểm tra tuân thủ danh mục (`check_allocation_compliance`) và kiểm tra ngưỡng cắt lỗ cứng (`-7%` đến `-8%`) ở `SATELLITE`.
+  4. Xuất báo cáo trạng thái ngày vào `reports/daily/YYYY-MM-DD.md` (không commit file CSV giao dịch/hiệu suất lên GitHub — toàn bộ dữ liệu nằm trên Supabase).
 
 ---
 
@@ -23,8 +23,8 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
      - Chốt trạng thái **Market Regime** cho tuần giao dịch tiếp theo:
        - `Risk-On`: Giải ngân Satellite (tối đa `60%` vốn tự có); cho phép Margin `20%–40%` nếu có lãi đệm; Ngân hàng `25%–30%`.
        - `Neutral`: Thăm dò Satellite (`20%–40%` vốn tự có); **Margin `0%`**; Ngân hàng `20%`.
-       - `Risk-Off`: Cấm mở vị thế mới; **Margin `0%`**; cho phép hạ toàn bộ Satellite (kể cả **Ngân hàng về `0%`**). Trường hợp rủi ro nhất chỉ giữ duy nhất **`40%` NAV tại Core `FUEVFVND`** và **`60%` tiền mặt**.
-  2. **Đánh giá Danh mục & Soạn Báo cáo Tuần:** Agent 3 (Chế độ 1) phân tích hiệu suất TWR ròng so với `VNINDEX`, đóng góp từng hợp phần và soạn Báo cáo Tổng hợp Kết quả Đầu tư Tuần trình Chủ đầu tư.
+       - `Risk-Off`: Cấm mở vị thế mới ở Satellite; **Margin `0%`**; cho phép hạ toàn bộ Satellite (kể cả **Ngân hàng Satellite về `0%`** — **không áp dụng cho các mã ngân hàng trong `CORE`**). Trường hợp rủi ro nhất giữ **`40%` NAV tại rổ Core `CORE_DIAMOND10_HPG_EW`** và **`60%` tiền mặt** ở Satellite.
+  2. **Đánh giá Danh mục & Soạn Báo cáo Tuần:** Chạy `fund attribution` để đối chiếu phân lớp hiệu quả (Total TWR, Core TWR, Satellite TWR, `VNINDEX`, shadow benchmark `FUEVFVND`, Satellite Value-Add = `total_twr - core_twr`); Agent 3 (Chế độ 1) soạn Báo cáo Tổng hợp Kết quả Đầu tư Tuần trình Chủ đầu tư.
 
 ---
 
@@ -42,18 +42,18 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
 ## 4. SOP-04: Quy trình Đặt lệnh & Thực thi Giao dịch (On-Demand)
 1. **Sàng lọc Setup (Agent 2):** Chỉ xét các mã trong `Watchlist` có báo cáo quý mới nhất; tìm điểm mua theo nền giá, `Volume Profile` và tín hiệu `VSA/Wyckoff` (`Spring`, `No Supply`, `SOS`, `LPS`).
 2. **Phản biện & Kiểm tra Pre-Trade Gate (Agent 3 — Chế độ 2):**
-   - [ ] Giao dịch chỉ dùng vốn **Satellite** hoặc **Margin** hợp lệ (không xâm phạm **`40%` Core `FUEVFVND`**)?
-   - [ ] Đảm bảo tỷ trọng nhóm **Ngân hàng** (`20%–30%` khi Risk-On/Neutral; `0%` khi Risk-Off)?
-   - [ ] Quy mô lệnh ứng với **`3% – 5%` Vốn tự có** và tổng vị thế mã sau khớp lệnh **`<= 10%` Vốn tự có**?
+   - [ ] Giao dịch được gắn đúng `--sleeve` (`core` cho rổ `CORE_DIAMOND10_HPG_EW`, `satellite` cho giao dịch chủ động) và không xâm phạm **`40%` Core**?
+   - [ ] Đảm bảo tỷ trọng nhóm **Ngân hàng `SATELLITE`** (`20%–30%` khi Risk-On/Neutral; `0%` khi Risk-Off — **không áp dụng cho `CORE`**)?
+   - [ ] Quy mô lệnh ứng với **`3% – 5%` Vốn tự có** và tổng vị thế mã `SATELLITE` sau khớp lệnh **`<= 10%` Vốn tự có** (**chỉ áp dụng cho `SATELLITE`**)?
    - [ ] Trạng thái `Market Regime` cho phép mua mới và tỷ lệ `Margin` trong giới hạn (`0%` nếu không phải Risk-On; tối đa `20%–40%` nếu Risk-On)?
    - [ ] Đã tham chiếu **Báo cáo Doanh nghiệp cập nhật mới nhất** (`reports/theses/<SYMBOL>.md`), phù hợp bản đồ `Volume Profile` (không mua đuổi `> 5%`), có Stop-loss, Target và `Reward / Risk >= 2:1`?
-3. **Trình & Phê duyệt:** Agent 4 xuất **Decision Memo** → Chủ đầu tư ra quyết định cuối cùng và ghi nhận giao dịch qua `fund trade`.
+3. **Trình & Phê duyệt:** Agent 4 xuất **Decision Memo** → Chủ đầu tư ra quyết định cuối cùng và ghi nhận giao dịch qua `fund trade --sleeve core|satellite` (nạp tiền tự động chia 40/60 bằng `fund cash-in`, điều chuyển nội bộ giữa 2 sleeve bằng `fund transfer-cash`).
 
 ---
 
 ## 5. SOP-05: Tái cân bằng Danh mục (Định kỳ mỗi 4 tuần)
 - **Thực hiện vào cuối tuần thứ 4 của mỗi chu kỳ:**
-  1. Tầng 1 đo tỷ trọng thực tế so với cấu trúc chuẩn (`40% Core FUEVFVND`, `20%–30% Ngân hàng` theo mức Margin hoặc `0%` nếu Risk-Off, trần `10%`/mã Satellite, tỷ lệ Margin).
-  2. Nếu hợp phần lệch ngưỡng (ví dụ `±5%`) hoặc mã Satellite tăng vượt trần `10%` vốn tự có: chốt bớt phần vượt trần hoặc điều chuyển vốn về tỷ trọng mục tiêu.
+  1. Tầng 1 đo tỷ trọng thực tế so với cấu trúc chuẩn (`40% Core CORE_DIAMOND10_HPG_EW` gồm 10 mã đều 10%/mã: `MWG, GMD, FPT, TCB, MBB, VPB, HDB, REE, ACB, HPG`; `60% Satellite` gồm `20%–30% Ngân hàng` hoặc `0%` nếu Risk-Off, trần `10%`/mã chỉ áp dụng cho `SATELLITE`, tỷ lệ Margin).
+  2. Nếu tỷ lệ `40:60` lệch ngưỡng `±5%` hoặc mã `SATELLITE` tăng vượt trần `10%` vốn tự có: dùng `fund transfer-cash --from ... --to ... --amount ...` để điều chuyển vốn nội bộ (trung lập với TWR) và tái cân bằng rổ Core qua `fund sync-core-basket`.
   3. Rà soát và loại bỏ các mã Satellite yếu hơn `VNINDEX` (laggard pruning).
   4. Tự động chạy `funds_sync.yml` (`fund sync-funds`) theo chu kỳ mỗi 4 tuần để cập nhật lịch sử top 10 cổ phiếu nắm giữ lớn nhất theo từng tháng của các quỹ cổ phiếu làm cơ sở tham khảo (yêu cầu `VIETCAP_ACCESS_TOKEN` còn hạn).

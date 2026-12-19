@@ -21,14 +21,15 @@ TẦNG 2 (4 AI Agents — Chạy theo yêu cầu)
 ```
 
 ### Cấu trúc thư mục chính
+- `config/` — Cấu hình rổ Core `core_basket.json` (`CORE_DIAMOND10_HPG_EW`: 10 mã equal-weight 10%).
 - `docs/` — Bộ Văn bản Hành chính & Quy chế Vận hành Quỹ `neo-fund` ([docs/README.md](docs/README.md)).
 - `src/fund/providers/` — Kết nối dữ liệu Vietcap (`VietcapProvider`) và dữ liệu giả lập (`MockMarketDataProvider`).
 - `src/fund/db/` — Cấu hình, kết nối Supabase và `FundRepository` thao tác dữ liệu.
-- `src/fund/agents/` — Các engine Tầng 1: `collector`, `fund_collector` (thu thập danh mục cổ phiếu của các quỹ đầu tư), `analyzer` (MA/RSI, `MarketRegimeCalculator`, `VolumeProfileCalculator`), `nav_calculator` (NAV, TWR, Margin, Compliance), `reporter`.
+- `src/fund/agents/` — Các engine Tầng 1: `collector`, `fund_collector` (thu thập danh mục cổ phiếu của các quỹ đầu tư), `analyzer` (MA/RSI, `MarketRegimeCalculator`, `VolumeProfileCalculator`), `nav_calculator` (NAV hai sleeve CORE/SATELLITE, TWR, Attribution, Margin, Compliance), `reporter`.
 - `src/fund/cli.py` — Giao diện dòng lệnh `fund` (Typer CLI).
-- `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `009_sync_compliance_view.sql`).
+- `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `010_core_satellite_sleeves.sql`).
 - `powerbi/` — Hướng dẫn kết nối và thiết kế Dashboard 4 trang trên Power BI Desktop.
-- `reports/` — Báo cáo ngày (`daily/`), báo cáo tuần (`weekly/`) và báo cáo doanh nghiệp (`theses/`).
+- `reports/` — Báo cáo ngày (`daily/`), báo cáo tuần (`weekly/`) và báo cáo doanh nghiệp (`theses/`). Không commit file CSV giao dịch/hiệu suất lên GitHub — toàn bộ dữ liệu giao dịch và NAV được lưu trên Supabase.
 - `research/` — Phân hệ Nghiên cứu Định lượng Độc lập `neo-fund-research` (truy vấn read-only từ Supabase, kiểm định giả thuyết & nghiên cứu chuyên sâu; xem [research/README.md](research/README.md)).
 - `.github/workflows/` — Pipeline tự động chạy hàng ngày (`daily_pipeline.yml`), hàng tuần (`weekly_report.yml`), đồng bộ danh mục các quỹ cổ phiếu mỗi 4 tuần (`funds_sync.yml`), và kiểm thử tự động (`ci.yml`).
 
@@ -57,7 +58,7 @@ pip install -e .
 ### Bước 2: Khởi tạo Database trên Supabase
 1. Mở **Supabase Dashboard** → **SQL Editor** (hoặc dùng `supabase_mcp`).
 2. Chạy lần lượt các file migration trong `supabase/migrations/`:
-   - `001_initial_schema.sql` → `009_sync_compliance_view.sql`
+   - `001_initial_schema.sql` → `010_core_satellite_sleeves.sql`
 
 ### Bước 3: Cấu hình biến môi trường (`.env`)
 Sao chép `.env.example` thành `.env` và điền thông tin Supabase:
@@ -78,26 +79,36 @@ fund backfill --start-date 2021-01-01
 
 Các lệnh vận hành chính:
 1. **Nạp / rút tiền mặt (`cash-in`):**
+   Mặc định khi không truyền `--sleeve`, `cash-in` tự động chia **40% CORE / 60% SATELLITE** (tạo 2 dòng `DEPOSIT`). Truyền `--sleeve core|satellite` để nạp 100% vào một sleeve cụ thể.
    ```bash
    fund cash-in --amount 100000000 --date 2026-12-15 --note "Nạp vốn ban đầu"
+   fund cash-in --amount 50000000 --sleeve satellite --date 2026-12-15
    ```
-2. **Ghi nhận giao dịch mua / bán (`trade`):**
+2. **Ghi nhận giao dịch mua / bán (`trade`) & điều chuyển tiền nội bộ (`transfer-cash`):**
+   Core dùng rổ `CORE_DIAMOND10_HPG_EW` (10 mã equal-weight 10%: `MWG, GMD, FPT, TCB, MBB, VPB, HDB, REE, ACB, HPG`); `FUEVFVND` được giữ làm **shadow benchmark**. Thêm `--sleeve core|satellite` (mặc định `satellite`) cho `trade`, `dividend`, `corporate-action`.
    ```bash
-   fund trade --symbol FUEVFVND --side BUY --quantity 1000 --price 32000 --date 2026-12-15
+   fund trade --symbol FPT --side BUY --quantity 1000 --price 120000 --sleeve core --date 2026-12-21
+   fund transfer-cash --from core --to satellite --amount 10000000 --note "Tái cân bằng 40:60"
    ```
-3. **Chạy pipeline hàng ngày (`run-daily`):**
+3. **Đồng bộ rổ Core (`sync-core-basket`) & phân lớp hiệu quả (`attribution`):**
+   ```bash
+   fund sync-core-basket --config config/core_basket.json
+   fund attribution --from 2026-12-21 --to 2026-12-31
+   ```
+4. **Chạy pipeline hàng ngày (`run-daily`):**
    ```bash
    fund run-daily
    ```
-4. **Chạy đánh giá Market Regime & Báo cáo tuần (`run-weekly`):**
+5. **Chạy đánh giá Market Regime & Báo cáo tuần (`run-weekly`):**
    ```bash
    fund run-weekly
    ```
-5. **Kiểm tra tuân thủ phân bổ vốn Core-Satellite & Margin (`check-compliance`):**
+6. **Kiểm tra tuân thủ phân bổ vốn Core-Satellite (40:60) & Margin (`check-compliance`):**
+   *Lưu ý: Trần 10%/mã và quy tắc `RISK_OFF` bank=0% CHỈ áp dụng cho **SATELLITE** (không áp dụng cho **CORE**).*
    ```bash
    fund check-compliance
    ```
-6. **Đồng bộ & tra cứu danh mục top 10 cổ phiếu nắm giữ theo từng tháng của các quỹ đầu tư (`sync-funds`, `fund-holdings`):**
+7. **Đồng bộ & tra cứu danh mục top 10 cổ phiếu nắm giữ theo từng tháng của các quỹ đầu tư (`sync-funds`, `fund-holdings`):**
    ```bash
    # Đồng bộ lịch sử top 10 cổ phiếu lớn nhất mỗi quỹ từ Vietcap IQ (yêu cầu VIETCAP_ACCESS_TOKEN hợp lệ)
    fund sync-funds --from-month 2021-01
@@ -105,10 +116,12 @@ Các lệnh vận hành chính:
    fund sync-funds --current-only
    fund fund-holdings --symbol FPT
    ```
-7. **Đồng bộ sự kiện doanh nghiệp (`sync-events`):**
+8. **Đồng bộ sự kiện doanh nghiệp (`sync-events`):**
    ```bash
    fund sync-events --from-date 2021-01-01 --to-date 2027-12-31
    ```
+
+> **Chính sách dữ liệu:** Không commit file CSV giao dịch hay hiệu suất lên GitHub. Toàn bộ dữ liệu sổ cái, NAV ngày và phân lớp hiệu quả được lưu trực tiếp trên **Supabase**.
 
 ---
 

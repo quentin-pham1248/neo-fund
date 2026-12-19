@@ -36,18 +36,238 @@ def _fmt_num(value: float | None, digits: int = 2) -> str:
     return f"{value:.{digits}f}"
 
 
-def _render_holdings_table(holdings: Sequence[HoldingPosition]) -> list[str]:
+def _get_field(obj: Any, *names: str, default: Any = None) -> Any:
+    if obj is None:
+        return default
+    for name in names:
+        if isinstance(obj, dict):
+            if name in obj and obj[name] is not None:
+                return obj[name]
+        else:
+            val = getattr(obj, name, None)
+            if val is not None:
+                return val
+    return default
+
+
+def _build_core_target_map(core_targets: Sequence[dict[str, Any]] | None) -> dict[str, float]:
+    target_map: dict[str, float] = {}
+    if not core_targets:
+        return target_map
+    for row in core_targets:
+        sym = str(_get_field(row, "symbol", default="")).strip().upper()
+        if not sym:
+            continue
+        raw_w = _get_field(row, "target_weight", "weight_pct", "weight", default=None)
+        if raw_w is None:
+            continue
+        w = float(raw_w)
+        # Convert fraction (e.g. 0.10) to percentage (10.0)
+        target_map[sym] = w * 100.0 if w <= 1.0 else w
+    return target_map
+
+
+def _render_attribution_section(
+    attribution: Any | None,
+    sleeve_snapshots: dict[str, Any] | None,
+    nav_snapshot: DailyNavSnapshot | None = None,
+) -> list[str]:
+    if attribution is None and not sleeve_snapshots:
+        return []
+
+    core_snap = (sleeve_snapshots or {}).get("CORE") if sleeve_snapshots else None
+    sat_snap = (sleeve_snapshots or {}).get("SATELLITE") if sleeve_snapshots else None
+
+    total_twr = _get_field(attribution, "total_twr", "fund_twr")
+    if total_twr is None and nav_snapshot is not None:
+        total_twr = nav_snapshot.twr_cumulative
+
+    core_twr = _get_field(attribution, "core_twr")
+    if core_twr is None and core_snap is not None:
+        core_twr = _get_field(core_snap, "twr_cumulative")
+
+    sat_twr = _get_field(attribution, "sat_twr", "satellite_twr")
+    if sat_twr is None and sat_snap is not None:
+        sat_twr = _get_field(sat_snap, "twr_cumulative")
+
+    vnindex_ret = _get_field(
+        attribution, "vnindex_return", "vnindex_cum", "benchmark_vnindex_return"
+    )
+    fuevfvnd_ret = _get_field(
+        attribution, "fuevfvnd_return", "fuevfvnd_cum", "benchmark_fuevfvnd_return"
+    )
+
+    core_vs_vnindex = _get_field(attribution, "core_vs_vnindex")
+    if core_vs_vnindex is None and core_twr is not None and vnindex_ret is not None:
+        core_vs_vnindex = float(core_twr) - float(vnindex_ret)
+
+    core_vs_fuevfvnd = _get_field(attribution, "core_vs_fuevfvnd")
+    if core_vs_fuevfvnd is None and core_twr is not None and fuevfvnd_ret is not None:
+        core_vs_fuevfvnd = float(core_twr) - float(fuevfvnd_ret)
+
+    sat_value_add = _get_field(attribution, "satellite_value_add_twr", "satellite_value_add")
+    if sat_value_add is None and total_twr is not None and core_twr is not None:
+        sat_value_add = float(total_twr) - float(core_twr)
+
+    lines = [
+        "| Chỉ tiêu phân lớp | Giá trị |",
+        "|---|---:|",
+        f"| Total Fund TWR | {_fmt_pct(total_twr)} |",
+        f"| Core TWR | {_fmt_pct(core_twr)} |",
+        f"| Satellite TWR | {_fmt_pct(sat_twr)} |",
+        f"| VNINDEX | {_fmt_pct(vnindex_ret)} |",
+        f"| FUEVFVND (shadow benchmark) | {_fmt_pct(fuevfvnd_ret)} |",
+        f"| Core vs VNINDEX | {_fmt_pct(core_vs_vnindex)} |",
+        f"| Core vs FUEVFVND | {_fmt_pct(core_vs_fuevfvnd)} |",
+        f"| Satellite Value-Add (`total_twr - core_twr`) | {_fmt_pct(sat_value_add)} |",
+        "",
+    ]
+
+    if sleeve_snapshots:
+        lines.extend(
+            [
+                "| Sleeve | NAV (VND) | Tỷ trọng quỹ | Lợi suất ngày | TWR tích lũy |",
+                "|---|---:|---:|---:|---:|",
+            ]
+        )
+        for sleeve_name in ("CORE", "SATELLITE"):
+            snap = sleeve_snapshots.get(sleeve_name)
+            if snap is None:
+                continue
+            s_nav = _get_field(snap, "total_nav")
+            s_weight = _get_field(snap, "weight_in_fund_pct")
+            s_daily = _get_field(snap, "daily_return")
+            s_twr = _get_field(snap, "twr_cumulative")
+            weight_str = f"{float(s_weight):.2f}%" if s_weight is not None else "-"
+            lines.append(
+                f"| {sleeve_name} | {_fmt_vnd(s_nav)} | {weight_str} | "
+                f"{_fmt_pct(s_daily)} | {_fmt_pct(s_twr)} |"
+            )
+        lines.append("")
+
+    return lines
+
+
+def _render_holdings_table(
+    holdings: Sequence[HoldingPosition],
+    core_targets: Sequence[dict[str, Any]] | None = None,
+) -> list[str]:
     if not holdings:
         return ["_Không có vị thế cổ phiếu đang nắm giữ._", ""]
-    lines = [
-        "| Mã | SL | Giá vốn TB | Giá hiện tại | Giá trị TT (VND) | Lãi/Lỗ chưa thực hiện | Tỷ trọng |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+
+    has_sleeve = any(
+        str(getattr(h, "sleeve", "") or "").strip().upper() in {"CORE", "SATELLITE"}
+        for h in holdings
+    )
+    if not has_sleeve:
+        lines = [
+            "| Mã | SL | Giá vốn TB | Giá hiện tại | Giá trị TT (VND) | Lãi/Lỗ chưa thực hiện | Tỷ trọng |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for h in holdings:
+            lines.append(
+                f"| {h.symbol} | {h.quantity:,.0f} | {_fmt_vnd(h.avg_cost)} | "
+                f"{_fmt_vnd(h.last_close)} | {_fmt_vnd(h.market_value)} | "
+                f"{_fmt_vnd(h.unrealized_pnl)} ({h.unrealized_pnl_pct:+.2f}%) | {h.weight_pct:.2f}% |"
+            )
+        lines.append("")
+        return lines
+
+    core_holdings = [
+        h for h in holdings if str(getattr(h, "sleeve", "") or "").strip().upper() == "CORE"
     ]
+    sat_holdings = [
+        h for h in holdings if str(getattr(h, "sleeve", "") or "").strip().upper() != "CORE"
+    ]
+    core_symbols = {h.symbol.strip().upper() for h in core_holdings if h.symbol}
+    target_map = _build_core_target_map(core_targets)
+
+    lines: list[str] = ["### (a) Danh mục CORE (so sánh lệch vs mục tiêu 10%/mã)", ""]
+    if not core_holdings:
+        lines.extend(["_Không có vị thế CORE đang nắm giữ._", ""])
+    else:
+        core_equity_total = sum(h.market_value for h in core_holdings)
+        lines.extend(
+            [
+                "| Mã | SL | Giá vốn TB | Giá hiện tại | Giá trị TT (VND) | Lãi/Lỗ chưa thực hiện | % CORE | Mục tiêu | Lệch | % Quỹ |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ]
+        )
+        for h in core_holdings:
+            sym = h.symbol.strip().upper()
+            core_w = (h.market_value / core_equity_total * 100.0) if core_equity_total > 0 else 0.0
+            target_w = target_map.get(sym, 10.0)
+            drift_w = core_w - target_w
+            lines.append(
+                f"| {h.symbol} | {h.quantity:,.0f} | {_fmt_vnd(h.avg_cost)} | "
+                f"{_fmt_vnd(h.last_close)} | {_fmt_vnd(h.market_value)} | "
+                f"{_fmt_vnd(h.unrealized_pnl)} ({h.unrealized_pnl_pct:+.2f}%) | "
+                f"{core_w:.2f}% | {target_w:.2f}% | {drift_w:+.2f}% | {h.weight_pct:.2f}% |"
+            )
+        lines.append("")
+
+    lines.extend(["### (b) Danh mục SATELLITE", ""])
+    if not sat_holdings:
+        lines.extend(["_Không có vị thế SATELLITE đang nắm giữ._", ""])
+    else:
+        lines.extend(
+            [
+                "| Mã | SL | Giá vốn TB | Giá hiện tại | Giá trị TT (VND) | Lãi/Lỗ chưa thực hiện | Tỷ trọng quỹ | Trùng CORE |",
+                "|---|---:|---:|---:|---:|---:|---:|---|",
+            ]
+        )
+        for h in sat_holdings:
+            sym = h.symbol.strip().upper()
+            overlap_str = "Trùng CORE" if sym in core_symbols else "-"
+            lines.append(
+                f"| {h.symbol} | {h.quantity:,.0f} | {_fmt_vnd(h.avg_cost)} | "
+                f"{_fmt_vnd(h.last_close)} | {_fmt_vnd(h.market_value)} | "
+                f"{_fmt_vnd(h.unrealized_pnl)} ({h.unrealized_pnl_pct:+.2f}%) | "
+                f"{h.weight_pct:.2f}% | {overlap_str} |"
+            )
+        lines.append("")
+
+    # (c) Combined exposure per symbol
+    combined: dict[str, dict[str, Any]] = {}
     for h in holdings:
+        sym = h.symbol.strip().upper()
+        sleeve = str(getattr(h, "sleeve", "") or "").strip().upper()
+        entry = combined.setdefault(
+            sym,
+            {
+                "symbol": h.symbol,
+                "core_qty": 0.0,
+                "sat_qty": 0.0,
+                "total_qty": 0.0,
+                "total_mv": 0.0,
+                "total_pnl": 0.0,
+                "total_weight_pct": 0.0,
+                "sleeves": set(),
+            },
+        )
+        if sleeve == "CORE":
+            entry["core_qty"] += h.quantity
+        else:
+            entry["sat_qty"] += h.quantity
+        entry["total_qty"] += h.quantity
+        entry["total_mv"] += h.market_value
+        entry["total_pnl"] += h.unrealized_pnl
+        entry["total_weight_pct"] += h.weight_pct
+        entry["sleeves"].add(sleeve or "SATELLITE")
+
+    lines.extend(["### (c) Tổng hợp phơi nhiễm gộp theo mã", ""])
+    lines.extend(
+        [
+            "| Mã | SL CORE | SL SAT | Tổng SL | Tổng GT TT (VND) | Tổng Lãi/Lỗ chưa TH | Tổng % Quỹ | Trùng 2 sleeve |",
+            "|---|---:|---:|---:|---:|---:|---:|---|",
+        ]
+    )
+    for entry in sorted(combined.values(), key=lambda x: x["total_weight_pct"], reverse=True):
+        is_overlap = "Có" if len(entry["sleeves"]) > 1 else "-"
         lines.append(
-            f"| {h.symbol} | {h.quantity:,.0f} | {_fmt_vnd(h.avg_cost)} | "
-            f"{_fmt_vnd(h.last_close)} | {_fmt_vnd(h.market_value)} | "
-            f"{_fmt_vnd(h.unrealized_pnl)} ({h.unrealized_pnl_pct:+.2f}%) | {h.weight_pct:.2f}% |"
+            f"| {entry['symbol']} | {entry['core_qty']:,.0f} | {entry['sat_qty']:,.0f} | "
+            f"{entry['total_qty']:,.0f} | {_fmt_vnd(entry['total_mv'])} | "
+            f"{_fmt_vnd(entry['total_pnl'])} | {entry['total_weight_pct']:.2f}% | {is_overlap} |"
         )
     lines.append("")
     return lines
@@ -192,8 +412,20 @@ def _render_compliance_section(
             f"{'Đạt' if compliance.margin_compliant else 'Vượt trần'} |"
         ),
         f"| Tiền mặt / Satellite khác | {compliance.cash_pct:.2f}% / {compliance.other_satellite_pct:.2f}% | - | - | - |",
-        "",
     ]
+    sat_sleeve_pct = _get_field(compliance, "sat_sleeve_pct", "satellite_sleeve_pct")
+    if sat_sleeve_pct is not None:
+        sat_target = _get_field(compliance, "sat_target_pct", "satellite_target_pct", default=60.0)
+        sat_dev = float(sat_sleeve_pct) - float(sat_target)
+        lines.append(
+            f"| Satellite sleeve (40:60) | {float(sat_sleeve_pct):.2f}% | {float(sat_target):.0f}% | {sat_dev:+.2f}% | - |"
+        )
+    total_bank_pct = _get_field(compliance, "total_bank_pct")
+    if total_bank_pct is not None:
+        lines.append(
+            f"| Tổng Bank (CORE + SAT, tham khảo) | {float(total_bank_pct):.2f}% | - | - | Tham khảo |"
+        )
+    lines.append("")
     if compliance.violations:
         lines.append("**Cảnh báo vi phạm:**")
         for v in compliance.violations:
@@ -341,6 +573,9 @@ class ReportGenerator:
         market_regime: MarketRegimeResult | dict[str, Any] | None = None,
         compliance: PortfolioAllocationCompliance | None = None,
         corporate_events: Sequence[dict[str, Any]] = (),
+        sleeve_snapshots: dict[str, Any] | None = None,
+        attribution: Any | None = None,
+        core_targets: Sequence[dict[str, Any]] | None = None,
     ) -> Path:
         """Write daily Markdown report to reports/daily/YYYY-MM-DD.md."""
         base_dir = output_dir or (self.settings.reports_dir / "daily")
@@ -383,13 +618,32 @@ class ReportGenerator:
             f"| VN-Index | {_fmt_num(nav_snapshot.vnindex_close, 2)} |",
             f"| Lợi suất VN-Index ngày | {_fmt_pct(nav_snapshot.benchmark_vnindex_return)} |",
             "",
-            "## 2. Danh mục đang nắm giữ",
-            "",
-            *_render_holdings_table(nav_snapshot.holdings),
-            "## 3. Tín hiệu nổi bật (Top BULLISH)",
-            "",
-            *_render_signals_table(bullish or sorted_signals, limit=15),
         ]
+
+        attr_lines = _render_attribution_section(
+            attribution=attribution,
+            sleeve_snapshots=sleeve_snapshots,
+            nav_snapshot=nav_snapshot,
+        )
+        if attr_lines:
+            lines.extend(
+                [
+                    "### Phân lớp Hiệu quả (Multi-Layer Attribution)",
+                    "",
+                    *attr_lines,
+                ]
+            )
+
+        lines.extend(
+            [
+                "## 2. Danh mục đang nắm giữ",
+                "",
+                *_render_holdings_table(nav_snapshot.holdings, core_targets=core_targets),
+                "## 3. Tín hiệu nổi bật (Top BULLISH)",
+                "",
+                *_render_signals_table(bullish or sorted_signals, limit=15),
+            ]
+        )
 
         if bearish:
             lines.extend(
@@ -459,6 +713,9 @@ class ReportGenerator:
         compliance: PortfolioAllocationCompliance | None = None,
         benchmark: BenchmarkComparison | None = None,
         volume_profiles: Sequence[VolumeProfileResult | dict[str, Any]] = (),
+        sleeve_snapshots: dict[str, Any] | None = None,
+        attribution: Any | None = None,
+        core_targets: Sequence[dict[str, Any]] | None = None,
     ) -> Path:
         """Write weekly Markdown report to reports/weekly/YYYY-Www.md."""
         base_dir = output_dir or (self.settings.reports_dir / "weekly")
@@ -489,6 +746,37 @@ class ReportGenerator:
             if (1.0 + start_twr) != 0:
                 weekly_return = (1.0 + end_twr) / (1.0 + start_twr) - 1.0
 
+        def _compute_sleeve_weekly_return(sleeve_name: str) -> float | None:
+            if self.repository is None:
+                return None
+            get_sleeve_nav = getattr(self.repository, "get_sleeve_daily_nav", None)
+            if not callable(get_sleeve_nav):
+                return None
+            try:
+                rows = get_sleeve_nav(
+                    sleeve=sleeve_name,
+                    start_date=week_start,
+                    end_date=report_date,
+                )
+            except Exception:
+                return None
+            if len(rows) < 2:
+                return None
+            rows_sorted = sorted(rows, key=lambda r: str(r.get("nav_date", "")))
+            s_twr = float(rows_sorted[0].get("twr_cumulative") or 0.0)
+            e_twr = float(rows_sorted[-1].get("twr_cumulative") or 0.0)
+            if (1.0 + s_twr) == 0:
+                return None
+            return (1.0 + e_twr) / (1.0 + s_twr) - 1.0
+
+        core_weekly_return = _compute_sleeve_weekly_return("CORE")
+        sat_weekly_return = _compute_sleeve_weekly_return("SATELLITE")
+        weekly_value_add = (
+            weekly_return - core_weekly_return
+            if weekly_return is not None and core_weekly_return is not None
+            else None
+        )
+
         sorted_signals = sorted(
             signals,
             key=lambda s: s.score if isinstance(s, SignalResult) else float(s.get("score", 0.0)),
@@ -505,12 +793,22 @@ class ReportGenerator:
             f"| Tổng NAV cuối tuần | {_fmt_vnd(nav_snapshot.total_nav)} VND |",
             f"| Dư nợ Margin | {_fmt_vnd(nav_snapshot.margin_debt)} VND |",
             f"| Tỷ lệ vốn chủ sở hữu | {nav_snapshot.equity_ratio * 100:.2f}% |",
-            f"| TWR tuần | {_fmt_pct(weekly_return)} |",
-            f"| TWR tích lũy | {_fmt_pct(nav_snapshot.twr_cumulative)} |",
-            f"| Lãi/Lỗ đã thực hiện | {_fmt_vnd(nav_snapshot.realized_pnl)} VND |",
-            f"| Lãi/Lỗ chưa thực hiện | {_fmt_vnd(nav_snapshot.unrealized_pnl)} VND |",
-            f"| VN-Index | {_fmt_num(nav_snapshot.vnindex_close, 2)} |",
+            f"| TWR tuần (Toàn quỹ) | {_fmt_pct(weekly_return)} |",
         ]
+        if core_weekly_return is not None:
+            lines.append(f"| TWR tuần (CORE) | {_fmt_pct(core_weekly_return)} |")
+        if sat_weekly_return is not None:
+            lines.append(f"| TWR tuần (SATELLITE) | {_fmt_pct(sat_weekly_return)} |")
+        if weekly_value_add is not None:
+            lines.append(f"| Giá trị tăng thêm tuần (Total - CORE) | {_fmt_pct(weekly_value_add)} |")
+        lines.extend(
+            [
+                f"| TWR tích lũy | {_fmt_pct(nav_snapshot.twr_cumulative)} |",
+                f"| Lãi/Lỗ đã thực hiện | {_fmt_vnd(nav_snapshot.realized_pnl)} VND |",
+                f"| Lãi/Lỗ chưa thực hiện | {_fmt_vnd(nav_snapshot.unrealized_pnl)} VND |",
+                f"| VN-Index | {_fmt_num(nav_snapshot.vnindex_close, 2)} |",
+            ]
+        )
         if benchmark is not None and benchmark.observations > 0:
             lines.extend(
                 [
@@ -524,9 +822,22 @@ class ReportGenerator:
                     ),
                 ]
             )
+        lines.extend([""])
+        attr_lines = _render_attribution_section(
+            attribution=attribution,
+            sleeve_snapshots=sleeve_snapshots,
+            nav_snapshot=nav_snapshot,
+        )
+        if attr_lines:
+            lines.extend(
+                [
+                    "### Phân lớp Hiệu quả (Multi-Layer Attribution)",
+                    "",
+                    *attr_lines,
+                ]
+            )
         lines.extend(
             [
-                "",
                 "## 2. Market Regime (VSA/Wyckoff)",
                 "",
                 *_render_market_regime_section(market_regime),
@@ -535,7 +846,7 @@ class ReportGenerator:
                 *_render_compliance_section(compliance),
                 "## 4. Danh mục cuối tuần",
                 "",
-                *_render_holdings_table(nav_snapshot.holdings),
+                *_render_holdings_table(nav_snapshot.holdings, core_targets=core_targets),
                 "## 5. Bảng xếp hạng Tín hiệu (Top 20)",
                 "",
                 *_render_signals_table(sorted_signals, limit=20),

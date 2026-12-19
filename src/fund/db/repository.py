@@ -177,11 +177,14 @@ class FundRepository:
         symbol: str | None = None,
         start_date: date | str | None = None,
         end_date: date | str | None = None,
+        sleeve: str | None = None,
     ) -> list[dict[str, Any]]:
         """Fetch trade_ledger entries ordered by trade_date and id ascending."""
         query = self.client.table("trade_ledger").select("*")
         if symbol is not None:
             query = query.eq("symbol", symbol)
+        if sleeve is not None:
+            query = query.eq("sleeve", sleeve.strip().upper())
         start_iso = _to_iso_date(start_date)
         end_iso = _to_iso_date(end_date)
         if start_iso is not None:
@@ -201,9 +204,12 @@ class FundRepository:
         self,
         start_date: date | str | None = None,
         end_date: date | str | None = None,
+        sleeve: str | None = None,
     ) -> list[dict[str, Any]]:
         """Fetch cash_transactions ordered by tx_date and id ascending."""
         query = self.client.table("cash_transactions").select("*")
+        if sleeve is not None:
+            query = query.eq("sleeve", sleeve.strip().upper())
         start_iso = _to_iso_date(start_date)
         end_iso = _to_iso_date(end_date)
         if start_iso is not None:
@@ -243,6 +249,58 @@ class FundRepository:
         if end_iso is not None:
             query = query.lte("nav_date", end_iso)
         resp = query.order("nav_date").execute()
+        return list(resp.data or [])
+
+    def upsert_core_basket_targets(self, targets: list[dict[str, Any]]) -> int:
+        """Upsert core_basket_targets records keyed by (basket_id, symbol, effective_from)."""
+        return self._upsert_batches(
+            "core_basket_targets",
+            targets,
+            on_conflict="basket_id,symbol,effective_from",
+            date_keys=("effective_from",),
+        )
+
+    def get_core_basket_targets(
+        self,
+        basket_id: str | None = None,
+        only_active: bool = True,
+    ) -> list[dict[str, Any]]:
+        """Fetch core_basket_targets ordered by basket_id and symbol."""
+        query = self.client.table("core_basket_targets").select("*")
+        if basket_id is not None:
+            query = query.eq("basket_id", basket_id.strip())
+        if only_active:
+            query = query.eq("is_active", True)
+        resp = query.order("basket_id").order("symbol").execute()
+        return list(resp.data or [])
+
+    def upsert_sleeve_daily_nav(self, nav: dict[str, Any]) -> dict[str, Any]:
+        """Upsert a portfolio_sleeve_daily_nav record keyed by (nav_date, sleeve)."""
+        payload = _normalize_row_dates(nav, ("nav_date",))
+        resp = (
+            self.client.table("portfolio_sleeve_daily_nav")
+            .upsert(payload, on_conflict="nav_date,sleeve")
+            .execute()
+        )
+        return resp.data[0] if resp.data else payload
+
+    def get_sleeve_daily_nav(
+        self,
+        sleeve: str | None = None,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch portfolio_sleeve_daily_nav rows ordered by nav_date and sleeve ascending."""
+        query = self.client.table("portfolio_sleeve_daily_nav").select("*")
+        if sleeve is not None:
+            query = query.eq("sleeve", sleeve.strip().upper())
+        start_iso = _to_iso_date(start_date)
+        end_iso = _to_iso_date(end_date)
+        if start_iso is not None:
+            query = query.gte("nav_date", start_iso)
+        if end_iso is not None:
+            query = query.lte("nav_date", end_iso)
+        resp = query.order("nav_date").order("sleeve").execute()
         return list(resp.data or [])
 
     def get_latest_signals(

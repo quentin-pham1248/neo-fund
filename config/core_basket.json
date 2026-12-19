@@ -1,0 +1,22 @@
+{
+  "basket_id": "CORE_DIAMOND10_HPG_EW",
+  "effective_from": "2026-12-21",
+  "rebalance_frequency": "QUARTERLY",
+  "drift_band_pct": 2.5,
+  "shadow_benchmark_symbol": "FUEVFVND",
+  "market_benchmark_symbol": "VNINDEX",
+  "target_fund_weight_pct": 40.0,
+  "target_satellite_weight_pct": 60.0,
+  "holdings": [
+    { "symbol": "MWG", "target_weight": 0.10, "is_bank": false },
+    { "symbol": "GMD", "target_weight": 0.10, "is_bank": false },
+    { "symbol": "FPT", "target_weight": 0.10, "is_bank": false },
+    { "symbol": "TCB", "target_weight": 0.10, "is_bank": true },
+    { "symbol": "MBB", "target_weight": 0.10, "is_bank": true },
+    { "symbol": "VPB", "target_weight": 0.10, "is_bank": true },
+    { "symbol": "HDB", "target_weight": 0.10, "is_bank": true },
+    { "symbol": "REE", "target_weight": 0.10, "is_bank": false },
+    { "symbol": "ACB", "target_weight": 0.10, "is_bank": true },
+    { "symbol": "HPG", "target_weight": 0.10, "is_bank": false }
+  ]
+}

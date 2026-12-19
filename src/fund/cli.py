@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import typer
@@ -22,6 +24,8 @@ from fund.agents.nav_calculator import (
     DailyNavSnapshot,
     NavCalculator,
     PortfolioAllocationCompliance,
+    SleeveType,
+    _normalize_sleeve,
 )
 from fund.agents.reporter import ReportGenerator
 from fund.config import get_settings
@@ -48,6 +52,8 @@ class _InMemoryRepository(FundRepository):
         self.trades: list[dict[str, Any]] = []
         self.cash_txs: list[dict[str, Any]] = []
         self.navs: dict[str, dict[str, Any]] = {}
+        self.core_basket_targets: dict[tuple[str, str, str], dict[str, Any]] = {}
+        self.sleeve_navs: dict[tuple[str, str], dict[str, Any]] = {}
         self.watchlist: dict[str, dict[str, Any]] = {}
         self.market_regimes: dict[str, dict[str, Any]] = {}
         self.volume_profiles: dict[tuple[str, str, int], dict[str, Any]] = {}
@@ -141,10 +147,20 @@ class _InMemoryRepository(FundRepository):
         symbol: str | None = None,
         start_date: date | str | None = None,
         end_date: date | str | None = None,
+        sleeve: str | None = None,
     ) -> list[dict[str, Any]]:
+        s_iso = start_date.isoformat() if isinstance(start_date, date) else start_date
+        e_iso = end_date.isoformat() if isinstance(end_date, date) else end_date
         rows = list(self.trades)
         if symbol:
             rows = [r for r in rows if str(r["symbol"]).upper() == symbol.upper()]
+        if sleeve:
+            slv = sleeve.strip().upper()
+            rows = [r for r in rows if str(r.get("sleeve", "SATELLITE")).upper() == slv]
+        if s_iso:
+            rows = [r for r in rows if str(r["trade_date"])[:10] >= s_iso]
+        if e_iso:
+            rows = [r for r in rows if str(r["trade_date"])[:10] <= e_iso]
         return rows
 
     def insert_trade(self, trade: dict[str, Any]) -> dict[str, Any]:
@@ -156,8 +172,19 @@ class _InMemoryRepository(FundRepository):
         self,
         start_date: date | str | None = None,
         end_date: date | str | None = None,
+        sleeve: str | None = None,
     ) -> list[dict[str, Any]]:
-        return list(self.cash_txs)
+        s_iso = start_date.isoformat() if isinstance(start_date, date) else start_date
+        e_iso = end_date.isoformat() if isinstance(end_date, date) else end_date
+        rows = list(self.cash_txs)
+        if sleeve:
+            slv = sleeve.strip().upper()
+            rows = [r for r in rows if str(r.get("sleeve", "SATELLITE")).upper() == slv]
+        if s_iso:
+            rows = [r for r in rows if str(r["tx_date"])[:10] >= s_iso]
+        if e_iso:
+            rows = [r for r in rows if str(r["tx_date"])[:10] <= e_iso]
+        return rows
 
     def insert_cash_transaction(self, tx: dict[str, Any]) -> dict[str, Any]:
         row = {**tx, "id": len(self.cash_txs) + 1}
@@ -182,6 +209,56 @@ class _InMemoryRepository(FundRepository):
         if e_iso:
             rows = [r for r in rows if str(r["nav_date"]) <= e_iso]
         return sorted(rows, key=lambda r: str(r["nav_date"]))
+
+    def upsert_core_basket_targets(self, targets: list[dict[str, Any]]) -> int:
+        for row in targets:
+            bid = str(row["basket_id"]).strip()
+            sym = str(row["symbol"]).strip().upper()
+            eff = str(row["effective_from"])[:10]
+            self.core_basket_targets[(bid, sym, eff)] = {
+                **row,
+                "basket_id": bid,
+                "symbol": sym,
+                "effective_from": eff,
+            }
+        return len(targets)
+
+    def get_core_basket_targets(
+        self,
+        basket_id: str | None = None,
+        only_active: bool = True,
+    ) -> list[dict[str, Any]]:
+        rows = list(self.core_basket_targets.values())
+        if basket_id is not None:
+            rows = [r for r in rows if str(r["basket_id"]) == basket_id.strip()]
+        if only_active:
+            rows = [r for r in rows if r.get("is_active", True)]
+        return sorted(rows, key=lambda r: (str(r["basket_id"]), str(r["symbol"])))
+
+    def upsert_sleeve_daily_nav(self, nav: dict[str, Any]) -> dict[str, Any]:
+        dt = str(nav["nav_date"])[:10]
+        slv = str(nav["sleeve"]).strip().upper()
+        row = {**nav, "nav_date": dt, "sleeve": slv}
+        self.sleeve_navs[(dt, slv)] = row
+        return row
+
+    def get_sleeve_daily_nav(
+        self,
+        sleeve: str | None = None,
+        start_date: date | str | None = None,
+        end_date: date | str | None = None,
+    ) -> list[dict[str, Any]]:
+        s_iso = start_date.isoformat() if isinstance(start_date, date) else start_date
+        e_iso = end_date.isoformat() if isinstance(end_date, date) else end_date
+        rows = list(self.sleeve_navs.values())
+        if sleeve is not None:
+            slv = sleeve.strip().upper()
+            rows = [r for r in rows if str(r.get("sleeve", "")).upper() == slv]
+        if s_iso:
+            rows = [r for r in rows if str(r["nav_date"]) >= s_iso]
+        if e_iso:
+            rows = [r for r in rows if str(r["nav_date"]) <= e_iso]
+        return sorted(rows, key=lambda r: (str(r["nav_date"]), str(r.get("sleeve", ""))))
 
     def upsert_watchlist(self, items: list[dict[str, Any]]) -> int:
         for row in items:
@@ -460,6 +537,25 @@ def _resolve_banking_symbols(repo: FundRepository) -> list[str]:
         return []
 
 
+def _resolve_core_targets(repo: FundRepository) -> list[dict[str, Any]]:
+    """Fetch active core_basket_targets rows from repository (returns [] if unavailable)."""
+    try:
+        get_targets = getattr(repo, "get_core_basket_targets", None)
+        if callable(get_targets):
+            return list(get_targets(only_active=True))
+    except Exception:
+        pass
+    return []
+
+
+def _normalize_cli_sleeve(sleeve: str) -> SleeveType:
+    """Validate and normalize a CLI --sleeve option value."""
+    try:
+        return _normalize_sleeve(sleeve)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
 def _compute_market_regime(
     repo: FundRepository,
     target_date: date,
@@ -543,12 +639,26 @@ def _print_compliance_table(compliance: PortfolioAllocationCompliance) -> None:
         f"{compliance.core_target_pct:.0f}%",
         "[green]OK[/green]" if compliance.core_compliant else "[yellow]DRIFT[/yellow]",
     )
+    if compliance.core_mode == "BASKET":
+        table.add_row(
+            "Satellite Sleeve",
+            f"{compliance.sat_sleeve_pct:.2f}%",
+            f"{compliance.sat_target_pct:.0f}%",
+            "[green]OK[/green]" if abs(compliance.sat_sleeve_pct - compliance.sat_target_pct) < 5.0 else "[yellow]DRIFT[/yellow]",
+        )
     table.add_row(
-        "Banking Watchlist",
+        "Banking Watchlist (SAT)",
         f"{compliance.bank_pct:.2f}%",
         bank_target,
         "[green]OK[/green]" if compliance.bank_compliant else "[red]VIOLATION[/red]",
     )
+    if compliance.core_mode == "BASKET":
+        table.add_row(
+            "Total Bank (CORE+SAT, info)",
+            f"{compliance.total_bank_pct:.2f}%",
+            "-",
+            "[cyan]INFO[/cyan]",
+        )
     sat_name = compliance.max_single_satellite_symbol or "-"
     table.add_row(
         f"Max Satellite ({sat_name})",
@@ -625,16 +735,23 @@ def run_daily(
             f"[yellow]Warning:[/yellow] Failed to apply due corporate events: {exc}"
         )
 
-    snapshot = nav_calc.calculate_and_save_daily_nav(nav_date=target_date, persist=True)
+    snapshot, sleeve_snapshots = nav_calc.compute_and_save_dual_sleeve_nav(
+        nav_date=target_date,
+        persist=True,
+    )
 
     latest_regime = repo.get_latest_market_regime()
     regime_label = str((latest_regime or {}).get("regime") or "NEUTRAL")
     banking_symbols = _resolve_banking_symbols(repo)
+    core_targets = _resolve_core_targets(repo)
     compliance = nav_calc.check_allocation_compliance(
         snapshot=snapshot,
         banking_symbols=banking_symbols,
         market_regime=regime_label,
+        core_targets=core_targets or None,
+        sleeve_snapshots=sleeve_snapshots,
     )
+    attribution = nav_calc.get_layer_attribution(end_date=target_date)
 
     corporate_events: list[dict[str, Any]] = []
     try:
@@ -652,6 +769,9 @@ def run_daily(
         market_regime=latest_regime,
         compliance=compliance,
         corporate_events=corporate_events,
+        sleeve_snapshots=sleeve_snapshots,
+        attribution=attribution,
+        core_targets=core_targets or None,
     )
     console.print(
         f"[green]Daily pipeline complete[/green]: "
@@ -734,24 +854,65 @@ def run_weekly(
         persist=True,
     )
 
-    nav_rows = repo.get_daily_nav(end_date=target_date)
-    snapshot = _snapshot_from_nav_row(nav_rows[-1] if nav_rows else None, fallback_date=target_date)
+    nav_calc = NavCalculator(repo)
+    core_targets = _resolve_core_targets(repo)
+    banking_symbols = _resolve_banking_symbols(repo)
+    regime_label = (
+        regime_result.regime
+        if regime_result is not None
+        else str((repo.get_latest_market_regime() or {}).get("regime") or "NEUTRAL")
+    )
+
+    try:
+        snapshot, live_sleeve_snaps = nav_calc.compute_and_save_dual_sleeve_nav(
+            nav_date=target_date,
+            persist=False,
+        )
+        sleeve_snapshots: dict[str, Any] = dict(live_sleeve_snaps)
+    except Exception:
+        nav_rows = repo.get_daily_nav(end_date=target_date)
+        snapshot = _snapshot_from_nav_row(nav_rows[-1] if nav_rows else None, fallback_date=target_date)
+        sleeve_snapshots = {}
+
+    if not sleeve_snapshots:
+        try:
+            get_sleeve_nav = getattr(repo, "get_sleeve_daily_nav", None)
+            if callable(get_sleeve_nav):
+                slv_rows = get_sleeve_nav(end_date=target_date)
+                for row in slv_rows:
+                    slv_name = str(row.get("sleeve", "")).upper()
+                    if slv_name in ("CORE", "SATELLITE"):
+                        sleeve_snapshots[slv_name] = row
+        except Exception:
+            sleeve_snapshots = {}
+
+    compliance = nav_calc.check_allocation_compliance(
+        snapshot=snapshot,
+        banking_symbols=banking_symbols,
+        market_regime=regime_label,
+        core_targets=core_targets or None,
+        sleeve_snapshots=sleeve_snapshots or None,
+    )
 
     signals = repo.get_latest_signals()
     if sym_filter:
         allowed = {s.upper() for s in sym_filter}
         signals = [s for s in signals if str(s.get("symbol", "")).upper() in allowed]
 
-    benchmark = NavCalculator(repo).compare_with_vnindex(end_date=target_date)
+    benchmark = nav_calc.compare_with_vnindex(end_date=target_date)
+    attribution = nav_calc.get_layer_attribution(end_date=target_date)
 
     report_path = ReportGenerator(repo).generate_weekly_report(
         report_date=target_date,
         nav_snapshot=snapshot,
         signals=signals,
         market_regime=regime_result,
-        compliance=None,
+        compliance=compliance,
         benchmark=benchmark,
         volume_profiles=volume_profiles,
+        sleeve_snapshots=sleeve_snapshots or None,
+        attribution=attribution,
+        core_targets=core_targets or None,
     )
 
     if regime_result is not None:
@@ -781,7 +942,10 @@ def check_compliance(
     target_date = _parse_cli_date(as_of) or date.today()
     repo = _build_repo(dry_run=dry_run)
     nav_calc = NavCalculator(repo)
-    snapshot = nav_calc.calculate_and_save_daily_nav(nav_date=target_date, persist=False)
+    snapshot, sleeve_snapshots = nav_calc.compute_and_save_dual_sleeve_nav(
+        nav_date=target_date,
+        persist=False,
+    )
 
     if regime:
         regime_label = regime.strip().upper()
@@ -790,10 +954,13 @@ def check_compliance(
         regime_label = str((latest or {}).get("regime") or "NEUTRAL")
 
     banking_symbols = _resolve_banking_symbols(repo)
+    core_targets = _resolve_core_targets(repo)
     compliance = nav_calc.check_allocation_compliance(
         snapshot=snapshot,
         banking_symbols=banking_symbols,
         market_regime=regime_label,
+        core_targets=core_targets or None,
+        sleeve_snapshots=sleeve_snapshots,
     )
     _print_compliance_table(compliance)
 
@@ -803,20 +970,81 @@ def cash_in(
     amount: float = typer.Argument(..., help="Cash amount in VND."),
     tx_date: str | None = typer.Option(None, "--date", help="Transaction date (YYYY-MM-DD)."),
     tx_type: str = typer.Option("DEPOSIT", "--type", help="DEPOSIT, WITHDRAW, DIVIDEND, or FEE."),
+    sleeve: str | None = typer.Option(
+        None,
+        "--sleeve",
+        help="Optional sleeve (core|satellite). If omitted on DEPOSIT, auto-splits 40% CORE / 60% SATELLITE.",
+    ),
     note: str | None = typer.Option(None, "--note", help="Optional note."),
 ) -> None:
     """Record a cash deposit, withdrawal, dividend, or fee transaction."""
     target_date = _parse_cli_date(tx_date) or date.today()
+    tx_type_upper = tx_type.strip().upper()
     nav_calc = NavCalculator(repository=FundRepository())
+
+    if sleeve is None and tx_type_upper == "DEPOSIT":
+        core_amount = round(amount * 0.40, 2)
+        sat_amount = round(amount - core_amount, 2)
+        base_note = note or "Auto 40/60 deposit split"
+        core_rec = nav_calc.record_cash_transaction(
+            tx_date=target_date,
+            tx_type="DEPOSIT",
+            amount=core_amount,
+            note=f"{base_note} [CORE 40%]",
+            sleeve="CORE",
+        )
+        sat_rec = nav_calc.record_cash_transaction(
+            tx_date=target_date,
+            tx_type="DEPOSIT",
+            amount=sat_amount,
+            note=f"{base_note} [SATELLITE 60%]",
+            sleeve="SATELLITE",
+        )
+        console.print(
+            f"[green]Recorded DEPOSIT (40/60 split)[/green]: "
+            f"CORE={float(core_rec['amount']):,.0f} VND, "
+            f"SATELLITE={float(sat_rec['amount']):,.0f} VND "
+            f"(total={amount:,.0f} VND) on {target_date.isoformat()}"
+        )
+        return
+
+    norm_sleeve = _normalize_cli_sleeve(sleeve) if sleeve is not None else "SATELLITE"
     record = nav_calc.record_cash_transaction(
         tx_date=target_date,
-        tx_type=tx_type.upper(),  # type: ignore[arg-type]
+        tx_type=tx_type_upper,  # type: ignore[arg-type]
+        amount=amount,
+        note=note,
+        sleeve=norm_sleeve,
+    )
+    console.print(
+        f"[green]Recorded {record['tx_type']} [{norm_sleeve}][/green]: "
+        f"{float(record['amount']):,.0f} VND on {record['tx_date']}"
+    )
+
+
+@app.command("transfer-cash")
+def transfer_cash(
+    from_sleeve: str = typer.Option(..., "--from", help="Source sleeve (core|satellite)."),
+    to_sleeve: str = typer.Option(..., "--to", help="Destination sleeve (core|satellite)."),
+    amount: float = typer.Option(..., "--amount", help="Transfer amount in VND."),
+    tx_date: str | None = typer.Option(None, "--date", help="Transfer date (YYYY-MM-DD)."),
+    note: str | None = typer.Option(None, "--note", help="Optional note."),
+) -> None:
+    """Record a TWR-neutral internal cash transfer between CORE and SATELLITE."""
+    src = _normalize_cli_sleeve(from_sleeve)
+    dst = _normalize_cli_sleeve(to_sleeve)
+    target_date = _parse_cli_date(tx_date) or date.today()
+    nav_calc = NavCalculator(repository=FundRepository())
+    out_rec, in_rec = nav_calc.transfer_cash(
+        tx_date=target_date,
+        from_sleeve=src,
+        to_sleeve=dst,
         amount=amount,
         note=note,
     )
     console.print(
-        f"[green]Recorded {record['tx_type']}[/green]: "
-        f"{float(record['amount']):,.0f} VND on {record['tx_date']}"
+        f"[green]Transferred cash {src} -> {dst}[/green]: "
+        f"{float(out_rec['amount']):,.0f} VND on {in_rec['tx_date']} (TWR-neutral)"
     )
 
 
@@ -827,12 +1055,14 @@ def trade(
     quantity: float = typer.Argument(..., help="Number of shares."),
     price: float = typer.Argument(..., help="Execution price in VND."),
     trade_date: str | None = typer.Option(None, "--date", help="Trade date (YYYY-MM-DD)."),
+    sleeve: str = typer.Option("satellite", "--sleeve", help="Target sleeve (core|satellite)."),
     fee: float | None = typer.Option(None, "--fee", help="Override brokerage fee (VND)."),
     tax: float | None = typer.Option(None, "--tax", help="Override sell tax (VND)."),
     note: str | None = typer.Option(None, "--note", help="Optional note."),
 ) -> None:
     """Record a BUY or SELL trade in trade_ledger with Vietnam fee and 0.1% sell tax."""
     target_date = _parse_cli_date(trade_date) or date.today()
+    norm_sleeve = _normalize_cli_sleeve(sleeve)
     nav_calc = NavCalculator(repository=FundRepository())
     record = nav_calc.record_trade(
         trade_date=target_date,
@@ -843,9 +1073,10 @@ def trade(
         fee=fee,
         tax=tax,
         note=note,
+        sleeve=norm_sleeve,
     )
     console.print(
-        f"[green]Recorded {record['side']} {record['symbol']}[/green]: "
+        f"[green]Recorded {record['side']} {record['symbol']} [{norm_sleeve}][/green]: "
         f"{float(record['quantity']):,.0f} @ {float(record['price']):,.0f} VND "
         f"(fee={float(record['fee']):,.0f}, tax={float(record['tax']):,.0f}, "
         f"total={float(record['total_amount']):,.0f})"
@@ -877,11 +1108,13 @@ def dividend(
     symbol: str = typer.Argument(..., help="Ticker symbol (e.g. FPT, ACB)."),
     amount: float = typer.Argument(..., help="Total cash dividend amount in VND."),
     tx_date: str | None = typer.Option(None, "--date", help="Payment/transaction date (YYYY-MM-DD)."),
+    sleeve: str = typer.Option("satellite", "--sleeve", help="Target sleeve (core|satellite)."),
     currency: str = typer.Option("VND", "--currency", help="Currency code."),
     note: str | None = typer.Option(None, "--note", help="Optional note."),
 ) -> None:
     """Record a cash dividend transaction for a portfolio holding."""
     target_date = _parse_cli_date(tx_date) or date.today()
+    norm_sleeve = _normalize_cli_sleeve(sleeve)
     nav_calc = NavCalculator(repository=FundRepository())
     record = nav_calc.record_dividend(
         tx_date=target_date,
@@ -889,9 +1122,10 @@ def dividend(
         amount=amount,
         currency=currency,
         note=note,
+        sleeve=norm_sleeve,
     )
     console.print(
-        f"[green]Recorded DIVIDEND ({symbol.strip().upper()})[/green]: "
+        f"[green]Recorded DIVIDEND ({symbol.strip().upper()}) [{norm_sleeve}][/green]: "
         f"{float(record['amount']):,.0f} {record.get('currency', currency.upper())} "
         f"on {record['tx_date']}"
     )
@@ -911,6 +1145,7 @@ def corporate_action(
         help="Issue price per share in VND (for RIGHTS_ISSUE; 0 for bonus/split).",
     ),
     trade_date: str | None = typer.Option(None, "--date", help="Execution date (YYYY-MM-DD)."),
+    sleeve: str = typer.Option("satellite", "--sleeve", help="Target sleeve (core|satellite)."),
     fee: float | None = typer.Option(None, "--fee", help="Override fee (VND)."),
     tax: float | None = typer.Option(None, "--tax", help="Override tax (VND)."),
     note: str | None = typer.Option(None, "--note", help="Optional note."),
@@ -923,6 +1158,7 @@ def corporate_action(
             f"Invalid side '{side}'. Must be one of: {', '.join(allowed_sides)}."
         )
     target_date = _parse_cli_date(trade_date) or date.today()
+    norm_sleeve = _normalize_cli_sleeve(sleeve)
     nav_calc = NavCalculator(repository=FundRepository())
     record = nav_calc.record_corporate_action(
         trade_date=target_date,
@@ -933,12 +1169,101 @@ def corporate_action(
         fee=fee,
         tax=tax,
         note=note,
+        sleeve=norm_sleeve,
     )
     console.print(
-        f"[green]Recorded {record['side']} {record['symbol']}[/green]: "
+        f"[green]Recorded {record['side']} {record['symbol']} [{norm_sleeve}][/green]: "
         f"{float(record['quantity']):,.0f} @ {float(record['price']):,.0f} VND "
         f"(fee={float(record['fee']):,.0f}, total={float(record['total_amount']):,.0f})"
     )
+
+
+@app.command(name="sync-core-basket")
+def sync_core_basket(
+    config: str = typer.Option(
+        "config/core_basket.json",
+        "--config",
+        help="Path to core basket JSON configuration.",
+    ),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Validate and preview without writing to Supabase."),
+) -> None:
+    """Sync core basket target weights from JSON config into public.core_basket_targets."""
+    cfg_path = Path(config)
+    if not cfg_path.exists():
+        console.print(f"[red]Config file not found:[/red] {cfg_path}")
+        raise typer.Exit(code=1)
+
+    data = json.loads(cfg_path.read_text(encoding="utf-8"))
+    basket_id = str(data["basket_id"]).strip()
+    effective_from = str(data["effective_from"])[:10]
+    holdings = list(data.get("holdings") or [])
+    if not holdings:
+        console.print("[red]Config contains no holdings.[/red]")
+        raise typer.Exit(code=1)
+
+    rows = [
+        {
+            "basket_id": basket_id,
+            "symbol": str(h["symbol"]).strip().upper(),
+            "target_weight": float(h["target_weight"]),
+            "is_bank": bool(h.get("is_bank", False)),
+            "effective_from": effective_from,
+            "is_active": True,
+        }
+        for h in holdings
+    ]
+    total_w = sum(r["target_weight"] for r in rows)
+    if abs(total_w - 1.0) > 1e-4:
+        console.print(
+            f"[red]Invalid core basket weights:[/red] sum={total_w:.6f} (expected 1.0)"
+        )
+        raise typer.Exit(code=1)
+
+    repo = _build_repo(dry_run=dry_run)
+    synced = repo.upsert_core_basket_targets(rows)
+
+    table = Table(title=f"Core Basket Targets: {basket_id} (effective {effective_from})")
+    table.add_column("Symbol")
+    table.add_column("Target Weight", justify="right")
+    table.add_column("Is Bank")
+    for r in rows:
+        table.add_row(
+            r["symbol"],
+            f"{r['target_weight'] * 100:.2f}%",
+            "Yes" if r["is_bank"] else "No",
+        )
+    console.print(table)
+    mode = "DRY-RUN" if dry_run else "SYNCED"
+    console.print(f"[green]Core basket {mode}[/green]: {synced} rows (sum={total_w * 100:.2f}%)")
+
+
+@app.command(name="attribution")
+def attribution(
+    from_date: str | None = typer.Option(None, "--from", help="Start date (YYYY-MM-DD)."),
+    to_date: str | None = typer.Option(None, "--to", help="End date (YYYY-MM-DD)."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Run without Supabase."),
+) -> None:
+    """Display multi-layer attribution across Total, CORE, SATELLITE, VNINDEX, and FUEVFVND."""
+    s_date = _parse_cli_date(from_date)
+    e_date = _parse_cli_date(to_date)
+    repo = _build_repo(dry_run=dry_run)
+    summary = NavCalculator(repo).get_layer_attribution(start_date=s_date, end_date=e_date)
+
+    table = Table(title="Multi-Layer Performance Attribution")
+    table.add_column("Metric")
+    table.add_column("Value", justify="right")
+    table.add_row("Observations", str(summary.observations))
+    table.add_row("Total Fund TWR", f"{summary.total_twr * 100:+.2f}%")
+    table.add_row("CORE TWR", f"{summary.core_twr * 100:+.2f}%")
+    table.add_row("SATELLITE TWR", f"{summary.sat_twr * 100:+.2f}%")
+    table.add_row("VNINDEX Return", f"{summary.vnindex_return * 100:+.2f}%")
+    table.add_row("FUEVFVND (Shadow) Return", f"{summary.fuevfvnd_return * 100:+.2f}%")
+    table.add_row("CORE vs VNINDEX", f"{summary.core_vs_vnindex * 100:+.2f}%")
+    table.add_row("CORE vs FUEVFVND", f"{summary.core_vs_fuevfvnd * 100:+.2f}%")
+    table.add_row("Satellite Value-Add (Total - CORE)", f"{summary.satellite_value_add_twr * 100:+.2f}%")
+    table.add_row("CORE Contribution Sum", f"{summary.core_contribution_sum * 100:+.2f}%")
+    table.add_row("SATELLITE Contribution Sum", f"{summary.sat_contribution_sum * 100:+.2f}%")
+    console.print(table)
 
 
 @app.command(name="sync-funds")
