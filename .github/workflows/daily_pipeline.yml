@@ -6,6 +6,9 @@ on:
     - cron: "0 10 * * 1-5"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   daily-pipeline:
     runs-on: ubuntu-latest
@@ -15,10 +18,11 @@ jobs:
         id: schedule_check
         shell: bash
         run: |
+          ict_date=$(TZ="Asia/Ho_Chi_Minh" date +%Y-%m-%d)
+          echo "ict_date=${ict_date}" >> "$GITHUB_OUTPUT"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
           else
-            ict_date=$(TZ="Asia/Ho_Chi_Minh" date +%Y-%m-%d)
             if [[ "$ict_date" > "2026-12-21" || "$ict_date" == "2026-12-21" ]]; then
               echo "should_run=true" >> "$GITHUB_OUTPUT"
             else
@@ -43,7 +47,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
 
-      - name: Run daily sync and daily pipeline
+      - name: Run daily pipeline
         if: steps.schedule_check.outputs.should_run == 'true'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -51,5 +55,17 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           VIETCAP_RATE_LIMIT_SEC: ${{ vars.VIETCAP_RATE_LIMIT_SEC || '0.4' }}
         run: |
-          fund sync-daily
-          fund run-daily
+          fund run-daily --date "${{ steps.schedule_check.outputs.ict_date }}"
+
+      - name: Commit and push daily Markdown report
+        if: steps.schedule_check.outputs.should_run == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reports/daily/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(reports): daily report ${{ steps.schedule_check.outputs.ict_date }}"
+            git push
+          else
+            echo "No daily report changes to commit."
+          fi

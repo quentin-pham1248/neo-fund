@@ -525,6 +525,11 @@ def _run_raw_sync(
     if collection.errors:
         for err in collection.errors[:10]:
             console.print(f"[yellow]Warning:[/yellow] {err}")
+    if not mock and collection.prices_synced == 0 and collection.errors:
+        console.print(
+            "[red]Error:[/red] Raw data sync fetched 0 prices with errors; aborting to avoid stale signals/NAV."
+        )
+        raise typer.Exit(code=1)
     return repo, target_date
 
 

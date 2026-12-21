@@ -160,6 +160,21 @@ class VietcapProvider(MarketDataProvider):
                 last_exc = exc
                 status = getattr(getattr(exc, "response", None), "status_code", None)
                 if status is not None and status < 500 and status != 429:
+                    resp = getattr(exc, "response", None)
+                    body_preview = ""
+                    if resp is not None:
+                        try:
+                            body_preview = resp.text[:300].replace("\n", " ")
+                        except Exception:
+                            body_preview = ""
+                    if body_preview:
+                        logger.warning(
+                            "Vietcap %d response (%s %s): %s",
+                            status,
+                            method,
+                            url,
+                            body_preview,
+                        )
                     raise
                 if attempt + 1 < self.max_retries:
                     delay = self.backoff_base * (2**attempt)
