@@ -79,7 +79,9 @@ ACB vẫn là ngân hàng bán lẻ có **chất lượng tài sản hàng đầ
 | Chỉ tiêu | FY2021 | FY2022 | FY2023 | FY2024 | FY2025 | Q1/2026 | Q2/2026 | Q3/2026 |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Tổng tài sản | 527,769.9 | 607,875.2 | 718,794.6 | 864,005.7 | 1,025,850.1 | 1,030,900.7 | 1,067,845.1 | **1,104,379.5** |
-| Vốn chủ sở hữu | 44,900.9 | 58,438.7 | 70,956.0 | 83,461.7 | 94,519.7 | 98,751.1 | 99,314.5 | **104,013.1** |
+| VCSH hợp nhất (`bsa78`) | 44,900.9 | 58,438.7 | 70,956.0 | 83,461.7 | 94,519.7 | 98,751.1 | 99,314.5 | **104,013.1** |
+| Lợi ích CĐ thiểu số (`bsa210`) | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | **0.0** |
+| **VCSH CĐ mẹ (`bsa78 - bsa210`)** | 44,900.9 | 58,438.7 | 70,956.0 | 83,461.7 | 94,519.7 | 98,751.1 | 99,314.5 | **104,013.1** |
 | Dư nợ cho vay KH (`bsb104`) | 361,912.5 | 413,706.2 | 487,601.9 | 580,686.2 | 686,777.4 | 709,026.1 | 745,759.3 | **765,614.4** |
 | Tiền gửi KH (`bsb113`) | 379,920.7 | 413,952.8 | 482,702.7 | 537,304.6 | 585,180.2 | 569,109.6 | 576,603.6 | **596,302.3** |
 | Tăng trưởng tín dụng (kỳ) | +16.19% | +14.31% | +17.86% | +19.09% | +18.27% | +3.24% | +5.18% | +2.66% |
@@ -105,11 +107,27 @@ ACB vẫn là ngân hàng bán lẻ có **chất lượng tài sản hàng đầ
   - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares` → `P/E (ex-MI) = Giá / EPS_TTM (ex-MI)`.
   - `BVPS (ex-MI) = (bsa78 - bsa210) / shares` → `P/B (ex-MI) = Giá / BVPS (ex-MI)`.
   - Kiểm chứng Supabase cho `ACB` (Q3/2026 & FY2025): **`bsa210 = 0.00` và `isa21 = 0.00`** (không có lợi ích CĐ không kiểm soát), nên `P/B (ex-MI) = 1.10x` và `P/E (ex-MI) = 7.10x` không đổi so với số hợp nhất.
-- **Định giá lịch sử (Vietcap `statistics`):**
-  - `P/B`: FY2021–2025 dao động `1.08x – 1.41x` (trung bình ~`1.30x`). Tại giá `19,700` (`2026-12-16`), `P/B` ước tính ~**1.10x** (tiệm cận vùng đáy định giá cuối 2025).
-  - `P/E`: FY2021–2025 dao động `5.96x – 6.58x`. Tại `19,700`, `P/E` TTM ước tính ~**7.10x**.
+- **Định giá lịch sử 5 năm (Vietcap `statistics`, FY2021–FY2025):**
+
+| Chỉ số | FY2021 | FY2022 | FY2023 | FY2024 | FY2025 | TB 5 năm | Hiện tại (Q3/2026 Vietcap) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `P/B` | 1.32x | 1.38x | 1.41x | 1.28x | 1.08x | 1.29x | **1.11x** |
+| `P/E` | 6.26x | 5.96x | 6.41x | 6.42x | 6.58x | 6.33x | **7.18x** |
+
+  - Tại giá `19,700` (`2026-12-16`): `P/B (ex-MI)` ước tính ~**1.10x** (thấp hơn ~15% TB 5 năm `1.29x`, tiệm cận đáy cuối 2025); `P/E (ex-MI)` TTM ước tính ~**7.10x**.
   - **Nhận định `P/B` vs `ROE`:** Với `ROE` bền vững ~`16.2%` và chi phí vốn cổ phần giả định ~`12%–13%`, mức `P/B ~ 1.10x` đang ở vùng **chiết khấu hợp lý cho tích lũy dài hạn** (dù biên an toàn không rẻ đột biến nếu `ROE` tiếp tục trượt về <15%).
-- **Chính sách cổ tức đều đặn (`corporate_events`):** Duy trì kết hợp tiền mặt + cổ phiếu đều đặn 4 năm liên tiếp: năm 2026 chia **700 VND tiền mặt + 13% cổ phiếu** (ngày GDKHQ `2026-06-15`), giai đoạn 2023–2025 là **1.000 VND tiền mặt + 15% cổ phiếu/năm**.
+- **Chính sách cổ tức & sự kiện doanh nghiệp (`corporate_events`, từ 2021):**
+
+| Ngày GDKHQ | Loại | Nội dung |
+| :--- | :--- | :--- |
+| `2026-06-15` | Cổ tức CP + tiền mặt | **13.0%** cổ phiếu + **700 VND/CP** (năm 2025) |
+| `2025-05-23` | Cổ tức CP + tiền mặt | **15.0%** cổ phiếu + **1,000 VND/CP** (năm 2024) |
+| `2024-05-31` | Cổ tức CP + tiền mặt | **15.0%** cổ phiếu + **1,000 VND/CP** (năm 2023) |
+| `2023-06-01` | Cổ tức CP + tiền mặt | **15.0%** cổ phiếu + **1,000 VND/CP** (năm 2022) |
+| `2022-06-02` | Cổ tức cổ phiếu | **25.0%** |
+| `2021-06-10` | Cổ tức cổ phiếu | **25.0%** |
+
+  *Lưu ý kỹ thuật:* GDKHQ `2026-06-15` (13% CP + 700 VND) tạo hiệu ứng chênh lệch giữa `VP 250D` trước chia (`22.5–24.0k`) và vùng giá hiện tại (`19.35–20.6k`).
 - **Đồng thuận Quỹ (`analytics.v_fund_consensus_holdings`, kỳ `2026-11-30`):**
   - **32 quỹ** cổ phiếu/ETF nắm giữ tổng cộng **193.29 triệu CP** (~**3,853.8 tỷ VND**), tỷ trọng TB **5.46%** (cao nhất **11.91%**).
   - Danh sách tiêu biểu: `VEIL`, `FUEVFVND`, `VINACAPITAL-VOF`, `VINACAPITAL-VMEEF`, `VCBF-BCF`, `VCBF-MGF`, `TCFIN`, `K-VIETNAM`, `BVFED`, `VLGF`.
@@ -142,6 +160,19 @@ ACB vẫn là ngân hàng bán lẻ có **chất lượng tài sản hàng đầ
 | **250 phiên (1Y)** | **22,450 – 22,838** (13.69%) | 23,613–24,000 (10.42%); 22,838–23,225 (10.38%); 23,225–23,613 (9.21%) | Toàn bộ vùng trên `22,400` là kháng cự trung hạn lớn |
 
 ### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-16`)
+
+| Ngày | Mở | Cao | Thấp | Đóng | KL (triệu CP) | GT khớp (tỷ) | Ngoại ròng (tỷ) |
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `2026-12-03` | 20,200 | 20,300 | 19,850 | 19,850 | 4.30 | 81.54 | -18.19 |
+| `2026-12-04` | 19,850 | 20,100 | 19,750 | 20,100 | 5.36 | 78.93 | +22.76 |
+| `2026-12-07` | 20,050 | 20,200 | 19,950 | 20,100 | 5.97 | 111.99 | -39.38 |
+| `2026-12-08` | 20,000 | 20,250 | 19,950 | 20,000 | 6.32 | 116.93 | +19.31 |
+| `2026-12-09` | 20,000 | 20,050 | 19,700 | 20,000 | 7.11 | 126.66 | +21.55 |
+| `2026-12-10` | 19,950 | 20,050 | 19,850 | 19,900 | 3.80 | 57.34 | -1.31 |
+| `2026-12-11` | 19,800 | 19,950 | 19,700 | 19,900 | 3.28 | 65.03 | +12.51 |
+| `2026-12-14` | 19,850 | 20,100 | 19,800 | 19,800 | 5.80 | 112.40 | +18.34 |
+| `2026-12-15` | 19,800 | 20,000 | 19,700 | 19,900 | 5.21 | 82.04 | +10.74 |
+| `2026-12-16` | 19,750 | 19,950 | 19,700 | 19,700 | 5.53 | *N/A* | *N/A* |
 
 - Giá dao động nén cực chặt trong biên độ hẹp **`19,700 – 20,300`** suốt 10 phiên, liên tục kiểm định đáy **`19,700`** (ngày `12-09`, `12-11`, `12-15`, `12-16`).
 - Điểm tích cực về dòng tiền: **Khối ngoại đã quay lại mua ròng 6/7 phiên gần nhất** (từ `12-08` đến `12-15`, tổng `+81.1 tỷ VND`), giảm mạnh áp lực xả so với giai đoạn trước đó (-2.488 tỷ / 60D).
