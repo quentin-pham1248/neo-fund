@@ -36,6 +36,9 @@ Tài liệu này quy định danh sách chính thức các báo cáo phục vụ
 - **Điều kiện tiên quyết:** Cổ phiếu phải có báo cáo này mới được đưa vào `Watchlist`; mọi giao dịch đều phải tham chiếu bản cập nhật quý mới nhất.
 - **Cấu trúc bắt buộc:**
   1. *Phân tích Cơ bản:* Tăng trưởng, hiệu quả sinh lời (`ROE`/`ROA`/`ROIC`), sức khỏe tài chính (`D/E`, `CFO`), định giá, Moat/Catalyst và rủi ro.
+     - **Quy chuẩn tính `P/E` và `P/B` (bắt buộc loại trừ lợi ích cổ đông thiểu số — `ex-MI`):**
+       - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / Số CP lưu hành` (`isa22`: LNST cổ đông công ty mẹ, đã loại trừ `isa21`) → `P/E = Thị giá / EPS_TTM (ex-MI)`.
+       - `BVPS (ex-MI) = (bsa78 - bsa210) / Số CP lưu hành` (`bsa78`: Tổng VCSH; `bsa210`: Lợi ích cổ đông không kiểm soát) → `P/B = Thị giá / BVPS (ex-MI)`.
   2. *Phân tích Kỹ thuật (Tập trung Volume Profile):* Bản đồ cung–cầu theo giá (`POC`, `VAH/VAL`, `HVN`, `LVN`) và các vùng giá chiến lược (vùng gom, vùng breakout, vùng chốt lời).
 
 ### 2.4. Bản Ghi nhớ Quyết định Giao dịch (`RPT-AD01`)
