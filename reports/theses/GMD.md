@@ -66,9 +66,9 @@ GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (*
 | `DSO` (ngày thu tiền) | 44.3 | 45.8 | 53.5 | 44.7 | 39.0 | 40.8 | 41.9 | **40.2** |
 | `DIO` (ngày tồn kho) | 12.9 | 12.7 | 13.3 | 10.3 | 10.0 | 10.3 | 11.6 | **11.4** |
 | `DPO` (ngày trả tiền) | 65.3 | 102.0 | 119.7 | 68.0 | 66.5 | 73.5 | 77.0 | **69.1** |
-| Chu kỳ tiền mặt (`cashCycle`) | 168.3 | 194.7 | 230.8 | 170.0 | 157.2 | 162.7 | 166.2 | **162.2** |
+| Chu kỳ tiền mặt (`CCC = DSO + DIO - DPO`) | -8.1 | -43.6 | -53.0 | -13.0 | -17.6 | -22.4 | -23.6 | **-17.6** |
 
-*Các chỉ số quý (Q1–Q3/2026) của Vietcap là số TTM. `cashCycle` theo định nghĩa Vietcap không bằng `DSO + DIO − DPO` (ghi nhận nguyên số liệu nguồn).*
+*Các chỉ số quý (Q1–Q3/2026) của Vietcap là số TTM. Chu kỳ tiền mặt được tính chuẩn lại theo công thức **`CCC = DSO + DIO − DPO`** (thay cho trường `statistics.cashCycle` của Vietcap vốn ghi nhận cao bất thường, ví dụ Q3/2026 là `162.2` ngày). `CCC` **âm** cho thấy GMD được nhà cung cấp tài trợ vốn lưu động.*
 
 **Nhận xét:**
 - **Biên gộp TTM 43.31% — rất cao so với doanh nghiệp logistics/cảng thông thường** nhưng đã giảm 2.68 điểm % so với FY2025 (45.99%). Biên gộp riêng quý (`isa5 / isa3`): Q4/2025 **48.59%**, Q1/2026 43.82%, Q2/2026 **52.47%**, Q3/2026 **31.77%** → dao động rất rộng, khẳng định cơ cấu doanh thu/khoản mục bất thường thay đổi theo quý; biên EBIT TTM giảm từ 27.65% → **24.14%**.

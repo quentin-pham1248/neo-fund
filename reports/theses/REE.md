@@ -66,7 +66,9 @@ REE là cổ phiếu phòng thủ–tăng trưởng có bảng cân đối rất
 | `DSO` (ngày thu tiền) | 106.3 | 91.5 | 128.8 | 130.5 | 103.7 | 98.7 | 97.7 | **90.5** |
 | `DIO` (ngày tồn kho) | 84.5 | 80.9 | 106.6 | 96.7 | 86.7 | 80.3 | 88.5 | **91.1** |
 | `DPO` (ngày trả tiền) | 67.4 | 47.4 | 47.7 | 46.6 | 58.0 | 51.7 | 57.2 | **68.0** |
-| Chu kỳ tiền mặt (`cashCycle`) | 341.9 | 263.6 | 317.4 | 288.3 | 272.5 | 268.3 | 290.1 | **297.5** |
+| Chu kỳ tiền mặt (`CCC = DSO + DIO - DPO`)* | 123.3 | 125.0 | 187.7 | 180.6 | 132.4 | 127.2 | 128.9 | **113.6** |
+
+*\*Ghi chú kiểm chứng: Tính chuẩn theo `CCC = DSO + DIO - DPO` từ số `daySaleOutstanding`, `daysInventoryOutstanding`, `daysPayableOutstanding` trên Supabase (không dùng trường `statistics.cashCycle` của Vietcap vì giá trị nguồn đang bị cộng thêm ngày, ví dụ Q3/2026 là `297.5` ngày).*
 
 **Nhận xét:**
 - Biên lợi nhuận gộp ổn định ở vùng **37%–38%** (thấp hơn đỉnh thủy điện thuận lợi FY2022 là 46.2%, nhưng cao hơn nhiều mặt bằng doanh nghiệp xây lắp/công nghiệp thông thường nhờ tỷ trọng mảng năng lượng & cho thuê văn phòng).

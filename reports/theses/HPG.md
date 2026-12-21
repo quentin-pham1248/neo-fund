@@ -65,12 +65,14 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
 | `DSO` (ngày thu tiền) | 10.9 | 10.2 | 13.7 | 13.6 | 17.9 | 20.3 | 20.5 | **19.8** |
 | `DIO` (ngày tồn kho) | 115.6 | 114.4 | 121.1 | 122.6 | 137.4 | 121.1 | 113.3 | **101.4** |
 | `DPO` (ngày trả tiền) | 62.7 | 51.0 | 48.5 | 53.1 | 63.4 | 52.4 | 53.5 | **50.4** |
-| Chu kỳ tiền mặt (`cashCycle`) | 190.1 | 185.9 | 190.8 | 186.4 | 212.5 | 191.0 | 185.7 | **171.0** |
+| Chu kỳ tiền mặt (`CCC = DSO + DIO - DPO`)* | 63.8 | 73.6 | 86.4 | 83.0 | 91.9 | 89.0 | 80.3 | **70.8** |
+
+*\*Ghi chú kiểm chứng: Tính chuẩn theo `CCC = DSO + DIO - DPO` từ số `daySaleOutstanding`, `daysInventoryOutstanding`, `daysPayableOutstanding` trên Supabase (thay cho `statistics.cashCycle` của Vietcap, ví dụ Q3/2026 là `171.0` ngày).*
 
 **Nhận xét:**
 - **Biên gộp đang đi lên 5 kỳ liên tiếp** từ đáy 10.88% (FY2023) lên **17.17%** (TTM Q3/2026); tính riêng quý, biên gộp Q3/2026 là **19.16%** (11,922.5 / 62,214.2) so với 13.85% ở Q4/2025 — dấu hiệu lợi thế chi phí của Dung Quất 2 và giá bán cải thiện (spread thép – nguyên liệu).
 - `ROE` 19.69% (TTM) đã vượt xa mức FY2025 (12.69%) và FY2022–2024 (6.9–11.1%); chỉ thấp hơn mức bất thường FY2021 (45.97%, đỉnh giá thép).
-- **Vòng quay vốn lưu động cải thiện mạnh:** `DIO` giảm từ đỉnh 137.4 ngày (FY2025) về **101.4 ngày**, `cashCycle` từ 212.5 → **171.0 ngày** (thấp nhất 5 năm khung dữ liệu). `DSO` tăng nhẹ (10–20 ngày) nhưng vẫn rất thấp — đặc thù bán hàng thu tiền nhanh.
+- **Vòng quay vốn lưu động cải thiện mạnh:** `DIO` giảm từ đỉnh 137.4 ngày (FY2025) về **101.4 ngày**, **`CCC` (`DSO + DIO − DPO`)** thu hẹp từ 91.9 → **70.8 ngày** (giảm 21 ngày so với cuối 2025). `DSO` tăng nhẹ (10–20 ngày) nhưng vẫn rất thấp — đặc thù bán hàng thu tiền nhanh.
 
 ### 2.3. Sức khỏe Tài chính, Dòng tiền & Chu kỳ Capex
 

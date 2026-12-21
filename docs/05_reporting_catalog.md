@@ -39,6 +39,8 @@ Tài liệu này quy định danh sách chính thức các báo cáo phục vụ
      - **Quy chuẩn tính `P/E` và `P/B` (bắt buộc loại trừ lợi ích cổ đông thiểu số — `ex-MI`):**
        - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / Số CP lưu hành` (`isa22`: LNST cổ đông công ty mẹ, đã loại trừ `isa21`) → `P/E = Thị giá / EPS_TTM (ex-MI)`.
        - `BVPS (ex-MI) = (bsa78 - bsa210) / Số CP lưu hành` (`bsa78`: Tổng VCSH; `bsa210`: Lợi ích cổ đông không kiểm soát) → `P/B = Thị giá / BVPS (ex-MI)`.
+     - **Quy chuẩn tính Chu kỳ tiền mặt (`CCC`, doanh nghiệp phi tài chính):**
+       - `CCC = DSO + DIO - DPO` (tính trực tiếp từ `daySaleOutstanding`, `daysInventoryOutstanding`, `daysPayableOutstanding`; **không** dùng trực tiếp `statistics.cashCycle` của Vietcap do sai lệch công thức nguồn).
   2. *Phân tích Kỹ thuật (Tập trung Volume Profile):* Bản đồ cung–cầu theo giá (`POC`, `VAH/VAL`, `HVN`, `LVN`) và các vùng giá chiến lược (vùng gom, vùng breakout, vùng chốt lời).
 
 ### 2.4. Bản Ghi nhớ Quyết định Giao dịch (`RPT-AD01`)

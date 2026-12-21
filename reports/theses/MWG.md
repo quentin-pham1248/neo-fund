@@ -65,12 +65,14 @@ MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023
 | `DSO` (ngày thu tiền) | 0.9 | 0.8 | 0.8 | 0.8 | 0.6 | 0.6 | 0.6 | **0.6** |
 | `DIO` (ngày tồn kho) | 95.3 | 99.5 | 91.6 | 76.4 | 73.8 | 72.2 | 73.0 | **75.5** |
 | `DPO` (ngày trả tiền) | 40.0 | 37.2 | 31.8 | 29.2 | 32.6 | 33.6 | 33.6 | **33.7** |
-| Chu kỳ tiền mặt (`cashCycle`) | 140.1 | 143.3 | 134.9 | 123.5 | 127.2 | 123.4 | 118.3 | **116.4** |
+| Chu kỳ tiền mặt (`CCC = DSO + DIO - DPO`)* | 56.1 | 63.0 | 60.6 | 47.9 | 41.8 | 39.2 | 40.0 | **42.4** |
+
+*\*Ghi chú kiểm chứng: Tính chuẩn theo `CCC = DSO + DIO - DPO` từ số `daySaleOutstanding`, `daysInventoryOutstanding`, `daysPayableOutstanding` trên Supabase (thay cho `statistics.cashCycle` của Vietcap, ví dụ Q3/2026 là `116.4` ngày).*
 
 **Nhận xét:**
 - **Biên EBIT mở rộng 5 kỳ liên tiếp** từ đáy 0.37% (FY2023) lên **6.31%** (TTM), cao hơn đỉnh trước đó (4.98% FY2022); biên gộp phục hồi 19.04% → **21.40%**. Biên gộp riêng quý: Q4/2025 20.69%, Q1 20.90%, Q2 22.17%, Q3 **21.71%** (11,421.3 / 52,613.6).
 - **`ROE` 29.65%** (TTM; FY2021 27.32%; FY2025 23.31%) đạt đỉnh dữ liệu dù VCSH Q3/2026 vừa tăng mạnh (+44% QoQ) — chất lượng sinh lời rất cao; `ROIC` 14.96% giảm nhẹ so với Q2 (15.65%) do mẫu số vốn đầu tư tăng.
-- `cashCycle` rút ngắn đều từ 143.3 → **116.4 ngày** (thấp nhất 5 năm), nhờ `DIO` giảm từ 99.5 về ~75 ngày; `DSO` ≈ 0.6 ngày (bán lẻ thu tiền ngay). Lưu ý `DIO` đã nhích lên 75.5 ngày (từ 72.2 ở Q1) — dấu hiệu tồn kho tăng trước mùa cao điểm, liên quan đến `CFO` âm nhẹ ở Q3.
+- **`CCC` (`DSO + DIO − DPO`)** rút ngắn mạnh từ đỉnh 63.0 (FY2022) về **41.8 ngày** (FY2025) và **42.4 ngày** (Q3/2026), nhờ `DIO` giảm từ 99.5 về ~75 ngày; `DSO` ≈ 0.6 ngày (bán lẻ thu tiền ngay). Lưu ý `DIO` đã nhích lên 75.5 ngày (từ 72.2 ở Q1) kéo `CCC` tăng nhẹ +3.2 ngày so với Q1 — dấu hiệu tồn kho tăng trước mùa cao điểm, liên quan đến `CFO` âm nhẹ ở Q3.
 
 ### 2.3. Sức khỏe Tài chính, Dòng tiền & Chu kỳ Capex
 

@@ -65,9 +65,9 @@ FPT vẫn là doanh nghiệp phi tài chính có chất lượng sinh lời cao 
 | `DSO` (ngày thu tiền) | 60.3 | 58.9 | 59.1 | 56.9 | 60.6 | 62.5 | 64.8 | **67.6** |
 | `DIO` (ngày tồn kho) | 25.1 | 25.5 | 21.7 | 17.3 | 17.6 | 16.5 | 15.1 | **15.4** |
 | `DPO` (ngày trả tiền) | 47.1 | 41.3 | 32.8 | 32.8 | 34.1 | 25.1 | 23.8 | **22.0** |
-| Chu kỳ tiền mặt (`cashCycle`) | 137.6 | 128.7 | 116.0 | 110.0 | 117.9 | 112.7 | 114.4 | **117.2** |
+| Chu kỳ tiền mặt (`CCC = DSO + DIO - DPO`) | 38.2 | 43.0 | 48.0 | 41.5 | 44.1 | 53.9 | 56.1 | **60.9** |
 
-*Các chỉ số quý (Q1–Q3/2026) của Vietcap là số TTM. Chu kỳ tiền mặt theo định nghĩa Vietcap không bằng `DSO + DIO − DPO` (ghi nhận nguyên số liệu nguồn).*
+*Các chỉ số quý (Q1–Q3/2026) của Vietcap là số TTM. Chu kỳ tiền mặt được tính chuẩn lại theo công thức **`CCC = DSO + DIO − DPO`** (thay cho trường `statistics.cashCycle` của Vietcap vốn ghi nhận cao bất thường, ví dụ Q3/2026 là `117.2` ngày).*
 
 **Nhận xét:**
 - **Biên gộp suy giảm có hệ thống:** 39.01% (FY2022) → 36.92% (FY2025) → **32.92% (TTM Q3/2026)**. Biên gộp riêng quý: Q4/2025 **34.84%**, Q1/2026 34.01%, Q2/2026 31.04%, Q3/2026 **31.00%** (tính `isa5 / isa3` từng quý) — đây là điểm yếu lớn nhất của luận điểm, cần xác nhận là do cơ cấu doanh thu (tỷ trọng dịch vụ/viễn thông–giáo dục sau tái cấu trúc) hay áp lực giá vốn.
