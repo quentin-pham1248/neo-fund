@@ -138,7 +138,7 @@ Các lệnh vận hành chính:
 
 ## 4. Tự động hóa với GitHub Actions & CI
 
-- `daily_pipeline.yml`: Tự động chạy lúc **16:15 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường (bắt đầu từ **21/12/2026**), thực thi `fund run-daily --no-fundamentals`, `scripts/export_audit_data.py` và `scripts/verify_audit.py`, rồi commit báo cáo ngày & `web/public/data/*.json`.
+- `daily_pipeline.yml`: Tự động chạy lúc **09:00 ICT (Thứ 3 – Thứ 7)** để lấy dữ liệu phiên giao dịch hôm trước do API chưa cập nhật trong ngày (bắt đầu từ **21/12/2026**), thực thi `fund run-daily --no-fundamentals`, `scripts/export_audit_data.py` và `scripts/verify_audit.py`, rồi commit báo cáo ngày & `web/public/data/*.json`.
 - `fundamentals_sync.yml`: Tự động chạy mỗi **12 tuần** (84 ngày, Chủ Nhật 09:00 ICT, bắt đầu lần đầu vào **07/02/2027**), thực thi `fund sync-fundamentals` để đồng bộ dữ liệu BCTC/fundamentals từ Vietcap lên Supabase.
 - `pages.yml`: Tự động build `web/` (`npm ci && npm run build`) và deploy `web/dist` lên **GitHub Pages** mỗi khi push vào `web/**` trên `main` hoặc chạy thủ công (`workflow_dispatch`).
 - `weekly_report.yml`: Tự động chạy lúc **09:00 ICT (Chủ nhật hàng tuần)** (bắt đầu từ **27/12/2026**), thực thi `fund run-weekly` (tính Market Regime, Volume Profile, Benchmark, đẩy dữ liệu lên Supabase) và tự động commit/push báo cáo `reports/weekly/*.md` lên repo.

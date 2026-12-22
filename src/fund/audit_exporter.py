@@ -150,6 +150,30 @@ def export_from_supabase(
         slv = str(row.get("sleeve") or "").upper()
         sleeve_twr[(d_str, slv)] = float(row.get("twr_cumulative") or 0.0) * 100.0
 
+    # Fallback benchmark closes from daily_prices when missing in portfolio_daily_nav
+    start_dt = _parse_iso_date(daily_nav_rows[0]["nav_date"])
+    end_dt = _parse_iso_date(daily_nav_rows[-1]["nav_date"])
+    vni_price_map: dict[str, float] = {}
+    etf_price_map: dict[str, float] = {}
+    try:
+        for pr in repository.get_prices("VNINDEX", start_date=start_dt - timedelta(days=10), end_date=end_dt):
+            if pr.get("close") is not None:
+                vni_price_map[str(pr["trade_date"])[:10]] = float(pr["close"])
+    except Exception:
+        pass
+    try:
+        for pr in repository.get_prices("FUEVFVND", start_date=start_dt - timedelta(days=10), end_date=end_dt):
+            if pr.get("close") is not None:
+                etf_price_map[str(pr["trade_date"])[:10]] = float(pr["close"])
+    except Exception:
+        pass
+
+    def _lookup_close(price_map: dict[str, float], target_date: str) -> float | None:
+        if target_date in price_map:
+            return price_map[target_date]
+        prior = [d for d in price_map if d <= target_date]
+        return price_map[max(prior)] if prior else None
+
     # Build cumulative benchmark returns from daily_nav_rows
     vni_levels: list[float] = []
     etf_levels: list[float] = []
@@ -167,12 +191,20 @@ def export_from_supabase(
         core_twr_pct = round(sleeve_twr.get((d_str, "CORE"), twr_pct), 2)
         sat_twr_pct = round(sleeve_twr.get((d_str, "SATELLITE"), twr_pct), 2)
 
-        vni_close = float(row["vnindex_close"]) if row.get("vnindex_close") is not None else None
+        vni_close = (
+            float(row["vnindex_close"])
+            if row.get("vnindex_close") is not None
+            else _lookup_close(vni_price_map, d_str)
+        )
         if vni_close is not None and vni_base is None and vni_close > 0:
             vni_base = vni_close
         vni_pct = round(((vni_close / vni_base) - 1.0) * 100.0, 2) if (vni_close and vni_base) else 0.0
 
-        etf_close = float(row["fuevfvnd_close"]) if row.get("fuevfvnd_close") is not None else None
+        etf_close = (
+            float(row["fuevfvnd_close"])
+            if row.get("fuevfvnd_close") is not None
+            else _lookup_close(etf_price_map, d_str)
+        )
         if etf_close is not None and etf_base is None and etf_close > 0:
             etf_base = etf_close
         etf_pct = round(((etf_close / etf_base) - 1.0) * 100.0, 2) if (etf_close and etf_base) else 0.0

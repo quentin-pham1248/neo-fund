@@ -4,7 +4,7 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
 
 ---
 
-## 1. SOP-01: Vận hành Hàng ngày (16:15 ICT, Thứ 2 – Thứ 6)
+## 1. SOP-01: Vận hành Hàng ngày (09:00 ICT, Thứ 3 – Thứ 7)
 - **Đơn vị thực hiện:** Tầng 1 Tự động (GitHub Actions `daily_pipeline.yml` chạy `fund run-daily --no-fundamentals`, bắt đầu từ `2026-12-21`).
 - **Các bước thực hiện:**
   1. Đồng bộ giá đóng cửa OHLCV mới nhất và sự kiện doanh nghiệp vào Supabase *(dữ liệu BCTC/fundamentals được tách sang workflow `fundamentals_sync.yml` chạy mỗi 12 tuần, bắt đầu Chủ Nhật `2027-02-07`)*.
