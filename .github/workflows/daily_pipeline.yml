@@ -57,15 +57,28 @@ jobs:
         run: |
           fund run-daily --date "${{ steps.schedule_check.outputs.ict_date }}"
 
-      - name: Commit and push daily Markdown report
+      - name: Export and verify audit data
+        if: steps.schedule_check.outputs.should_run == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          python scripts/export_audit_data.py
+          python scripts/verify_audit.py
+
+      - name: Commit and push daily report and audit data
         if: steps.schedule_check.outputs.should_run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add reports/daily/
+          if [ -d web/public/data ]; then
+            git add web/public/data/*.json
+          fi
           if ! git diff --cached --quiet; then
-            git commit -m "chore(reports): daily report ${{ steps.schedule_check.outputs.ict_date }}"
+            git commit -m "chore(reports): daily report & audit data ${{ steps.schedule_check.outputs.ict_date }}"
             git push
           else
-            echo "No daily report changes to commit."
+            echo "No daily report or audit data changes to commit."
           fi

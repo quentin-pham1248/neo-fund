@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-22T06:45:45.866220+00:00",
+    "base_nav": 10000.0,
+    "verified_days": 1,
+    "latest_hash": "76d9c9968db059aead7fd88c13aa1eb4a0d8a8298e5093f78c0120d8330d9365",
+    "source": "supabase"
+  },
+  "series": [
+    {
+      "date": "2026-12-21",
+      "nav_per_unit": 10000.0,
+      "twr_pct": 0.0,
+      "core_twr_pct": 0.0,
+      "satellite_twr_pct": 0.0,
+      "vnindex_pct": 0.0,
+      "fuevfvnd_pct": 0.0,
+      "drawdown_pct": 0.0,
+      "vnindex_drawdown_pct": 0.0,
+      "fuevfvnd_drawdown_pct": 0.0,
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "76d9c9968db059aead7fd88c13aa1eb4a0d8a8298e5093f78c0120d8330d9365"
+    }
+  ]
+}
