@@ -316,6 +316,39 @@ class DataCollector:
 
         return result
 
+    def sync_fundamentals(
+        self,
+        start_year: int | None = None,
+        indices: Iterable[str] = DEFAULT_INDICES,
+        watchlist_symbols: Iterable[str] = (),
+        symbols: Iterable[str] | None = None,
+    ) -> CollectionResult:
+        """Sync quarterly/annual fundamentals data for non-benchmark tickers."""
+        effective_year = start_year if start_year is not None else max(2021, date.today().year - 1)
+        tickers = self.sync_universe(indices=indices, watchlist_symbols=watchlist_symbols)
+        targets = self._resolve_symbols(tickers, symbols)
+
+        result = CollectionResult(tickers_synced=len(tickers))
+
+        for ticker in targets:
+            if ticker.is_benchmark:
+                continue
+            try:
+                fundamentals = self.provider.get_fundamentals(
+                    ticker.symbol,
+                    start_year=effective_year,
+                )
+                if fundamentals:
+                    result.fundamentals_synced += self.repository.upsert_fundamentals(
+                        [f.model_dump() for f in fundamentals]
+                    )
+            except Exception as exc:
+                msg = f"fundamentals({ticker.symbol}): {exc}"
+                logger.warning("Fundamentals sync failed for %s", msg)
+                result.errors.append(msg)
+
+        return result
+
     def sync_corporate_events(
         self,
         symbols: Iterable[str] | None = None,

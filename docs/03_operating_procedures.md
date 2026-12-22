@@ -4,10 +4,10 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
 
 ---
 
-## 1. SOP-01: Vận hành Hàng ngày (17:00 ICT, Thứ 2 – Thứ 6)
-- **Đơn vị thực hiện:** Tầng 1 Tự động (GitHub Actions `daily_pipeline.yml` chạy `fund sync-daily` và `fund run-daily`, bắt đầu từ `2026-12-21`).
+## 1. SOP-01: Vận hành Hàng ngày (16:15 ICT, Thứ 2 – Thứ 6)
+- **Đơn vị thực hiện:** Tầng 1 Tự động (GitHub Actions `daily_pipeline.yml` chạy `fund run-daily --no-fundamentals`, bắt đầu từ `2026-12-21`).
 - **Các bước thực hiện:**
-  1. Đồng bộ giá đóng cửa OHLCV mới nhất, BCTC cập nhật và sự kiện doanh nghiệp vào Supabase.
+  1. Đồng bộ giá đóng cửa OHLCV mới nhất và sự kiện doanh nghiệp vào Supabase *(dữ liệu BCTC/fundamentals được tách sang workflow `fundamentals_sync.yml` chạy mỗi 12 tuần, bắt đầu Chủ Nhật `2027-02-07`)*.
   2. Chạy `MarketAnalyzer` cập nhật chỉ báo kỹ thuật (`MA`, `RSI(14)`) và tín hiệu VSA ngày.
   3. Chạy `NavCalculator` hạch toán sự kiện quyền đến hạn theo từng sleeve (`CORE` / `SATELLITE`), tính NAV toàn quỹ và NAV hai sleeve (đã khấu trừ **lãi vay Margin tích lũy qua các ngày**), TWR lũy kế, kiểm tra tuân thủ danh mục (`check_allocation_compliance`) và kiểm tra ngưỡng cắt lỗ cứng (`-7%` đến `-8%`) ở `SATELLITE`.
   4. Xuất báo cáo trạng thái ngày vào `reports/daily/YYYY-MM-DD.md` (không commit file CSV giao dịch/hiệu suất lên GitHub — toàn bộ dữ liệu nằm trên Supabase).

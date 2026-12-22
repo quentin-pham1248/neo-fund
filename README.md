@@ -34,7 +34,7 @@ TẦNG 2 (4 AI Agents — Chạy theo yêu cầu)
 - `powerbi/` — Hướng dẫn kết nối và thiết kế Dashboard 4 trang trên Power BI Desktop.
 - `reports/` — Báo cáo ngày (`daily/`), báo cáo tuần (`weekly/`) và báo cáo doanh nghiệp (`theses/`). Không commit file CSV giao dịch/hiệu suất lên GitHub — toàn bộ dữ liệu giao dịch và NAV được lưu trên Supabase.
 - `research/` — Phân hệ Nghiên cứu Định lượng Độc lập `neo-fund-research` (truy vấn read-only từ Supabase, kiểm định giả thuyết & nghiên cứu chuyên sâu; xem [research/README.md](research/README.md)).
-- `.github/workflows/` — Pipeline tự động chạy hàng ngày (`daily_pipeline.yml`), hàng tuần (`weekly_report.yml`), đồng bộ danh mục các quỹ cổ phiếu mỗi 4 tuần (`funds_sync.yml`), và kiểm thử tự động (`ci.yml`).
+- `.github/workflows/` — Pipeline tự động chạy hàng ngày (`daily_pipeline.yml`), hàng tuần (`weekly_report.yml`), đồng bộ danh mục các quỹ cổ phiếu mỗi 4 tuần (`funds_sync.yml`), đồng bộ dữ liệu fundamentals mỗi 12 tuần (`fundamentals_sync.yml`), và kiểm thử tự động (`ci.yml`).
 
 ---
 
@@ -101,8 +101,16 @@ Các lệnh vận hành chính:
 4. **Chạy pipeline hàng ngày (`run-daily`):**
    ```bash
    fund run-daily
+   # Bỏ qua đồng bộ fundamentals (dùng trong daily_pipeline.yml):
+   fund run-daily --no-fundamentals
    ```
-5. **Chạy đánh giá Market Regime & Báo cáo tuần (`run-weekly`):**
+5. **Đồng bộ riêng dữ liệu fundamentals (`sync-fundamentals`):**
+   ```bash
+   fund sync-fundamentals
+   # Hoặc chỉ định năm bắt đầu:
+   fund sync-fundamentals --start-year 2024
+   ```
+6. **Chạy đánh giá Market Regime & Báo cáo tuần (`run-weekly`):**
    ```bash
    fund run-weekly
    ```
@@ -130,7 +138,8 @@ Các lệnh vận hành chính:
 
 ## 4. Tự động hóa với GitHub Actions & CI
 
-- `daily_pipeline.yml`: Tự động chạy lúc **17:00 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường (bắt đầu từ **21/12/2026**), thực thi tuần tự `fund sync-daily`, `fund run-daily`, `scripts/export_audit_data.py` và `scripts/verify_audit.py`, rồi commit báo cáo ngày & `web/public/data/*.json`.
+- `daily_pipeline.yml`: Tự động chạy lúc **16:15 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường (bắt đầu từ **21/12/2026**), thực thi `fund run-daily --no-fundamentals`, `scripts/export_audit_data.py` và `scripts/verify_audit.py`, rồi commit báo cáo ngày & `web/public/data/*.json`.
+- `fundamentals_sync.yml`: Tự động chạy mỗi **12 tuần** (84 ngày, Chủ Nhật 09:00 ICT, bắt đầu lần đầu vào **07/02/2027**), thực thi `fund sync-fundamentals` để đồng bộ dữ liệu BCTC/fundamentals từ Vietcap lên Supabase.
 - `pages.yml`: Tự động build `web/` (`npm ci && npm run build`) và deploy `web/dist` lên **GitHub Pages** mỗi khi push vào `web/**` trên `main` hoặc chạy thủ công (`workflow_dispatch`).
 - `weekly_report.yml`: Tự động chạy lúc **09:00 ICT (Chủ nhật hàng tuần)** (bắt đầu từ **27/12/2026**), thực thi `fund run-weekly` (tính Market Regime, Volume Profile, Benchmark, đẩy dữ liệu lên Supabase) và tự động commit/push báo cáo `reports/weekly/*.md` lên repo.
 - `funds_sync.yml`: Tự động chạy mỗi **4 tuần** (Chủ nhật 09:00 ICT) để đồng bộ danh sách các quỹ cổ phiếu (loại trừ quỹ trái phiếu) và danh mục nắm giữ từ Vietcap IQ lên Supabase.

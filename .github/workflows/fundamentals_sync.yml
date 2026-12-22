@@ -1,0 +1,61 @@
+name: Fundamentals Sync (Every 12 Weeks)
+
+on:
+  schedule:
+    # Check every Sunday at 09:00 ICT (02:00 UTC); only execute every 12 weeks (84 days),
+    # starting Sunday 2027-02-07.
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync-fundamentals:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check 12-week schedule window (starts 2027-02-07 ICT)
+        id: schedule_check
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            ict_date=$(TZ="Asia/Ho_Chi_Minh" date +%Y-%m-%d)
+            ict_epoch=$(date -u -d "$ict_date" +%s)
+            anchor_epoch=$(date -u -d "2027-02-07" +%s)
+            days_since=$(( (ict_epoch - anchor_epoch) / 86400 ))
+            if [ "$days_since" -ge 0 ] && [ $(( days_since % 84 )) -eq 0 ]; then
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Checkout repository
+        if: steps.schedule_check.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        if: steps.schedule_check.outputs.should_run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        if: steps.schedule_check.outputs.should_run == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Sync fundamentals from Vietcap to Supabase
+        if: steps.schedule_check.outputs.should_run == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          VIETCAP_RATE_LIMIT_SEC: ${{ vars.VIETCAP_RATE_LIMIT_SEC || '0.4' }}
+        run: |
+          fund sync-fundamentals

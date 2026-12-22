@@ -491,8 +491,9 @@ def _run_raw_sync(
     symbols: str | None,
     mock: bool,
     dry_run: bool,
+    include_fundamentals: bool = True,
 ) -> tuple[FundRepository, date]:
-    """Sync raw Vietcap market data (tickers, prices, fundamentals) to Supabase."""
+    """Sync raw Vietcap market data (tickers, prices, optionally fundamentals) to Supabase."""
     target_date = _parse_cli_date(as_of) or date.today()
     provider = _build_provider(mock=mock)
     repo = _build_repo(dry_run=dry_run)
@@ -505,13 +506,14 @@ def _run_raw_sync(
             end_date=target_date,
             watchlist_symbols=_parse_csv(watchlist),
             symbols=sym_filter,
-            include_fundamentals=True,
+            include_fundamentals=include_fundamentals,
         )
     else:
         collection = collector.sync_daily(
             as_of_date=target_date,
             watchlist_symbols=_parse_csv(watchlist),
             symbols=sym_filter,
+            include_fundamentals=include_fundamentals,
         )
 
     table = Table(title=f"Daily Raw Data Sync ({target_date.isoformat()})")
@@ -689,11 +691,52 @@ def sync_daily(
     as_of: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
     watchlist: str = typer.Option("IDC", help="Comma-separated extra watchlist tickers."),
     symbols: str | None = typer.Option(None, help="Optional comma-separated symbol subset."),
+    no_fundamentals: bool = typer.Option(False, "--no-fundamentals", help="Skip fundamentals sync."),
     mock: bool = typer.Option(False, "--mock", help="Use MockMarketDataProvider."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
 ) -> None:
     """Sync daily raw Vietcap data to Supabase (no extra calculations or MD reports)."""
-    _run_raw_sync(as_of=as_of, watchlist=watchlist, symbols=symbols, mock=mock, dry_run=dry_run)
+    _run_raw_sync(
+        as_of=as_of,
+        watchlist=watchlist,
+        symbols=symbols,
+        mock=mock,
+        dry_run=dry_run,
+        include_fundamentals=not no_fundamentals,
+    )
+
+
+@app.command("sync-fundamentals")
+def sync_fundamentals(
+    start_year: int | None = typer.Option(
+        None,
+        "--start-year",
+        help="Start year for fundamentals sync (defaults to current year - 1).",
+    ),
+    watchlist: str = typer.Option("IDC", help="Comma-separated extra watchlist tickers."),
+    symbols: str | None = typer.Option(None, help="Optional comma-separated symbol subset."),
+    mock: bool = typer.Option(False, "--mock", help="Use MockMarketDataProvider."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
+) -> None:
+    """Sync quarterly/annual fundamentals data to Supabase."""
+    provider = _build_provider(mock=mock)
+    repo = _build_repo(dry_run=dry_run)
+    collector = DataCollector(provider=provider, repository=repo)
+    result = collector.sync_fundamentals(
+        start_year=start_year,
+        watchlist_symbols=_parse_csv(watchlist),
+        symbols=_parse_csv(symbols) or None,
+    )
+    table = Table(title="Fundamentals Sync")
+    table.add_column("Metric")
+    table.add_column("Value", justify="right")
+    table.add_row("Tickers synced", str(result.tickers_synced))
+    table.add_row("Fundamentals synced", str(result.fundamentals_synced))
+    table.add_row("Errors", str(len(result.errors)))
+    console.print(table)
+    if result.errors:
+        for err in result.errors[:10]:
+            console.print(f"[yellow]Warning:[/yellow] {err}")
 
 
 @app.command("run-daily")
@@ -701,6 +744,7 @@ def run_daily(
     as_of: str | None = typer.Option(None, "--date", help="Target date (YYYY-MM-DD)."),
     watchlist: str = typer.Option("IDC", help="Comma-separated extra watchlist tickers."),
     symbols: str | None = typer.Option(None, help="Optional comma-separated symbol subset."),
+    no_fundamentals: bool = typer.Option(False, "--no-fundamentals", help="Skip fundamentals sync."),
     mock: bool = typer.Option(False, "--mock", help="Use MockMarketDataProvider."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Run without writing to Supabase."),
 ) -> None:
@@ -711,6 +755,7 @@ def run_daily(
         symbols=symbols,
         mock=mock,
         dry_run=dry_run,
+        include_fundamentals=not no_fundamentals,
     )
     sym_filter = _parse_csv(symbols) or None
     try:

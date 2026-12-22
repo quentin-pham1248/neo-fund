@@ -55,7 +55,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           VIETCAP_RATE_LIMIT_SEC: ${{ vars.VIETCAP_RATE_LIMIT_SEC || '0.4' }}
         run: |
-          fund run-daily --date "${{ steps.schedule_check.outputs.ict_date }}"
+          fund run-daily --date "${{ steps.schedule_check.outputs.ict_date }}" --no-fundamentals
 
       - name: Export and verify audit data
         if: steps.schedule_check.outputs.should_run == 'true'

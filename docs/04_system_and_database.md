@@ -4,7 +4,7 @@
 - **Ngôn ngữ & Runtime:** Python `>= 3.11` (Typer CLI `fund`, Pandas, Pydantic Settings, httpx, Rich).
 - **Nguồn dữ liệu thị trường:** Vietcap IQ / VCI (`VietcapProvider`) và bộ dữ liệu giả lập kiểm thử (`MockMarketDataProvider`).
 - **Cơ sở dữ liệu:** **Supabase PostgreSQL** (truy cập qua `supabase-py`, `psycopg` và MCP `supabase_mcp`).
-- **Tự động hóa & Trực quan hóa:** **GitHub Actions** (`daily_pipeline.yml`, `weekly_report.yml`, `funds_sync.yml` mỗi 4 tuần) và **Power BI Desktop** (kết nối schema `analytics`).
+- **Tự động hóa & Trực quan hóa:** **GitHub Actions** (`daily_pipeline.yml`, `weekly_report.yml`, `funds_sync.yml` mỗi 4 tuần, `fundamentals_sync.yml` mỗi 12 tuần bắt đầu `2027-02-07`) và **Power BI Desktop** (kết nối schema `analytics`).
 - **Cấu hình & Lưu trữ:** Thư mục `config/` chứa `core_basket.json` (`CORE_DIAMOND10_HPG_EW`). **Không commit file CSV giao dịch hay hiệu suất lên GitHub** — toàn bộ dữ liệu giao dịch và NAV được lưu trên Supabase.
 
 ---
