@@ -27,6 +27,9 @@ TẦNG 2 (4 AI Agents — Chạy theo yêu cầu)
 - `src/fund/db/` — Cấu hình, kết nối Supabase và `FundRepository` thao tác dữ liệu.
 - `src/fund/agents/` — Các engine Tầng 1: `collector`, `fund_collector` (thu thập danh mục cổ phiếu của các quỹ đầu tư), `analyzer` (MA/RSI, `MarketRegimeCalculator`, `VolumeProfileCalculator`), `nav_calculator` (NAV hai sleeve CORE/SATELLITE, TWR, Attribution, Margin, Compliance), `reporter`.
 - `src/fund/cli.py` — Giao diện dòng lệnh `fund` (Typer CLI).
+- `src/fund/audit_exporter.py` — Bộ xuất dữ liệu công khai ẩn số vốn (`NAV/unit`, `%` tỷ trọng, chuỗi **SHA-256 hash-chain**).
+- `scripts/` — `export_audit_data.py` (xuất 3 file JSON chuẩn hóa sang `web/public/data/`) và `verify_audit.py` (kiểm chứng độc lập chuỗi hash & ràng buộc ẩn số vốn).
+- `web/` — Giao diện **Public Track Record Dashboard** (`Vite + React + Tailwind CSS + Recharts`, **GitHub Light Theme**), deploy tĩnh lên **GitHub Pages** gồm 4 tab: **Overview**, **Holdings**, **Activity**, **Audit & Verify**.
 - `supabase/migrations/` — Schema cơ sở dữ liệu (`001_initial_schema.sql` đến `010_core_satellite_sleeves.sql`).
 - `powerbi/` — Hướng dẫn kết nối và thiết kế Dashboard 4 trang trên Power BI Desktop.
 - `reports/` — Báo cáo ngày (`daily/`), báo cáo tuần (`weekly/`) và báo cáo doanh nghiệp (`theses/`). Không commit file CSV giao dịch/hiệu suất lên GitHub — toàn bộ dữ liệu giao dịch và NAV được lưu trên Supabase.
@@ -127,7 +130,8 @@ Các lệnh vận hành chính:
 
 ## 4. Tự động hóa với GitHub Actions & CI
 
-- `daily_pipeline.yml`: Tự động chạy lúc **17:00 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường (bắt đầu từ **21/12/2026**), thực thi tuần tự `fund sync-daily` và `fund run-daily` (đồng bộ dữ liệu, tính tín hiệu ngày, NAV/Margin tích lũy, kiểm tra tuân thủ).
+- `daily_pipeline.yml`: Tự động chạy lúc **17:00 ICT (Thứ 2 – Thứ 6)** sau giờ đóng cửa thị trường (bắt đầu từ **21/12/2026**), thực thi tuần tự `fund sync-daily`, `fund run-daily`, `scripts/export_audit_data.py` và `scripts/verify_audit.py`, rồi commit báo cáo ngày & `web/public/data/*.json`.
+- `pages.yml`: Tự động build `web/` (`npm ci && npm run build`) và deploy `web/dist` lên **GitHub Pages** mỗi khi push vào `web/**` trên `main` hoặc chạy thủ công (`workflow_dispatch`).
 - `weekly_report.yml`: Tự động chạy lúc **09:00 ICT (Chủ nhật hàng tuần)** (bắt đầu từ **27/12/2026**), thực thi `fund run-weekly` (tính Market Regime, Volume Profile, Benchmark, đẩy dữ liệu lên Supabase) và tự động commit/push báo cáo `reports/weekly/*.md` lên repo.
 - `funds_sync.yml`: Tự động chạy mỗi **4 tuần** (Chủ nhật 09:00 ICT) để đồng bộ danh sách các quỹ cổ phiếu (loại trừ quỹ trái phiếu) và danh mục nắm giữ từ Vietcap IQ lên Supabase.
 - `ci.yml`: Tự động chạy `pytest tests/ -v` và smoke-test `--dry-run` các lệnh CLI trên mọi `push` và `pull_request` vào nhánh `main` (kết hợp local git hook `.git/hooks/pre-push` kiểm tra test trước khi đẩy code).
@@ -136,7 +140,26 @@ Thêm các **Repository secrets** tại **Settings → Secrets and variables →
 
 ---
 
-## 5. Kiểm thử (Testing)
+## 5. Public Auditable Dashboard (GitHub Pages)
+
+Dashboard công khai cho phép người ngoài đối chiếu hiệu suất `neo-fund` (tổng và tách `CORE`/`SATELLITE`) so với `VNINDEX` và `FUEVFVND`, xem danh mục đang nắm giữ theo `%` mà **không lộ số vốn VND hay số lượng cổ phiếu**:
+
+```bash
+# Xuất dữ liệu từ Supabase (hoặc thêm --mock để tạo dữ liệu mẫu)
+python scripts/export_audit_data.py
+
+# Kiểm chứng độc lập chuỗi SHA-256 hash-chain và tổng tỷ trọng = 100.00%
+python scripts/verify_audit.py
+
+# Chạy giao diện local
+cd web && npm install && npm run dev
+```
+
+Để bật xuất bản: vào **Settings → Pages → Source: `GitHub Actions`**.
+
+---
+
+## 6. Kiểm thử (Testing)
 
 ```bash
 pytest tests/ -v

@@ -4,8 +4,8 @@
 
 @layer base {
   body {
-    background-color: #020617;
-    color: #f1f5f9;
+    background-color: #ffffff;
+    color: #1f2328;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
@@ -14,18 +14,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom subtle scrollbars */
+/* Custom subtle scrollbars (GitHub Light style) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #f6f8fa;
 }
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: #d0d7de;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #afb8c1;
 }

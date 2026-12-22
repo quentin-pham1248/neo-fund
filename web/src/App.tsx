@@ -57,7 +57,7 @@ export default function App() {
     '';
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-white text-[#1f2328]">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -68,19 +68,19 @@ export default function App() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {loading && (
-          <div className="flex flex-col items-center justify-center py-24 text-slate-400">
-            <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
+          <div className="flex flex-col items-center justify-center py-24 text-[#656d76]">
+            <Loader2 className="h-8 w-8 animate-spin text-[#0969da]" />
             <p className="mt-3 text-sm">Loading verified audit data…</p>
           </div>
         )}
 
         {error && !loading && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-6 text-rose-200">
+          <div className="rounded-md border border-[#ff8182]/60 bg-[#ffebe9] p-6 text-[#cf222e]">
             <div className="flex items-center gap-2 font-semibold">
-              <AlertTriangle className="h-5 w-5 text-rose-400" />
+              <AlertTriangle className="h-5 w-5 text-[#cf222e]" />
               Unable to load dashboard data
             </div>
-            <p className="mt-2 text-sm text-rose-300/90">{error}</p>
+            <p className="mt-2 text-sm text-[#cf222e]/90">{error}</p>
           </div>
         )}
 
@@ -94,7 +94,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-slate-900 py-6 text-center text-xs text-slate-500">
+      <footer className="border-t border-[#d8dee4] bg-[#f6f8fa] py-6 text-center text-xs text-[#656d76]">
         neo-fund public track record • Privacy-preserving unitized reporting • Verified via SHA-256 hash-chain
       </footer>
     </div>

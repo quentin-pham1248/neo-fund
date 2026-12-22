@@ -25,31 +25,31 @@ export function ActivityTab({ data }: ActivityTabProps) {
   }, [data.items, symbolQuery, sleeveFilter, actionFilter]);
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+    <div className="rounded-md border border-[#d0d7de] bg-white p-5">
       <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-base font-semibold text-white">Normalized Trade Log</h2>
-          <p className="text-xs text-slate-400">
+          <h2 className="text-base font-semibold text-[#1f2328]">Normalized Trade Log</h2>
+          <p className="text-xs text-[#656d76]">
             Showing {filtered.length} of {data.items.length} executions • Impact reported as % of NAV
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-slate-500" />
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-[#656d76]" />
             <input
               type="text"
               value={symbolQuery}
               onChange={(e) => setSymbolQuery(e.target.value)}
               placeholder="Filter symbol..."
-              className="w-40 rounded-lg border border-slate-800 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-slate-200 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              className="w-40 rounded-md border border-[#d0d7de] bg-[#f6f8fa] py-1.5 pl-8 pr-3 text-xs text-[#1f2328] placeholder-[#656d76] focus:border-[#0969da] focus:bg-white focus:outline-none"
             />
           </div>
 
           <select
             value={sleeveFilter}
             onChange={(e) => setSleeveFilter(e.target.value)}
-            className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+            className="rounded-md border border-[#d0d7de] bg-[#f6f8fa] px-2.5 py-1.5 text-xs text-[#1f2328] focus:border-[#0969da] focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Sleeves</option>
             <option value="CORE">CORE</option>
@@ -59,7 +59,7 @@ export function ActivityTab({ data }: ActivityTabProps) {
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+            className="rounded-md border border-[#d0d7de] bg-[#f6f8fa] px-2.5 py-1.5 text-xs text-[#1f2328] focus:border-[#0969da] focus:bg-white focus:outline-none"
           >
             <option value="ALL">All Actions</option>
             <option value="BUY">BUY</option>
@@ -71,7 +71,7 @@ export function ActivityTab({ data }: ActivityTabProps) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[680px] text-left text-sm">
           <thead>
-            <tr className="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">
+            <tr className="border-b border-[#d0d7de] text-xs uppercase tracking-wider text-[#656d76]">
               <th className="py-3 pr-4">Date</th>
               <th className="px-4 py-3">Symbol</th>
               <th className="px-4 py-3">Action</th>
@@ -81,21 +81,21 @@ export function ActivityTab({ data }: ActivityTabProps) {
               <th className="py-3 pl-4 text-right">Fee / Tax %</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60">
+          <tbody className="divide-y divide-[#d8dee4]">
             {filtered.map((t, idx) => {
               const isBuy = t.action.toUpperCase() === 'BUY';
               return (
-                <tr key={`${t.date}-${t.symbol}-${idx}`} className="transition hover:bg-slate-800/30">
-                  <td className="py-3 pr-4 font-mono text-xs text-slate-300 tabular-nums">
+                <tr key={`${t.date}-${t.symbol}-${idx}`} className="transition hover:bg-[#f6f8fa]">
+                  <td className="py-3 pr-4 font-mono text-xs text-[#656d76] tabular-nums">
                     {t.date}
                   </td>
-                  <td className="px-4 py-3 font-mono font-semibold text-white">{t.symbol}</td>
+                  <td className="px-4 py-3 font-mono font-semibold text-[#0969da]">{t.symbol}</td>
                   <td className="px-4 py-3">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${
                         isBuy
-                          ? 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
-                          : 'bg-rose-500/15 text-rose-400 ring-1 ring-rose-500/30'
+                          ? 'border-[#1a7f37]/30 bg-[#dafbe1] text-[#1a7f37]'
+                          : 'border-[#cf222e]/30 bg-[#ffebe9] text-[#cf222e]'
                       }`}
                     >
                       {t.action.toUpperCase()}
@@ -103,26 +103,26 @@ export function ActivityTab({ data }: ActivityTabProps) {
                   </td>
                   <td className="px-4 py-3">
                     <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${
                         t.sleeve === 'CORE'
-                          ? 'bg-sky-500/15 text-sky-300'
-                          : 'bg-amber-500/15 text-amber-300'
+                          ? 'border-[#0969da]/30 bg-[#ddf4ff] text-[#0969da]'
+                          : 'border-[#9a6700]/30 bg-[#fff8c5] text-[#9a6700]'
                       }`}
                     >
                       {t.sleeve}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-slate-200 tabular-nums">
+                  <td className="px-4 py-3 text-right font-mono text-[#1f2328] tabular-nums">
                     {formatPrice(t.price)}
                   </td>
                   <td
                     className={`px-4 py-3 text-right font-mono tabular-nums ${
-                      t.nav_impact_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                      t.nav_impact_pct >= 0 ? 'text-[#1a7f37]' : 'text-[#cf222e]'
                     }`}
                   >
                     {formatPct(t.nav_impact_pct, 2)}
                   </td>
-                  <td className="py-3 pl-4 text-right font-mono text-slate-400 tabular-nums">
+                  <td className="py-3 pl-4 text-right font-mono text-[#656d76] tabular-nums">
                     {t.fee_tax_pct.toFixed(3)}%
                   </td>
                 </tr>
@@ -130,7 +130,7 @@ export function ActivityTab({ data }: ActivityTabProps) {
             })}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={7} className="py-8 text-center text-sm text-slate-500">
+                <td colSpan={7} className="py-8 text-center text-sm text-[#656d76]">
                   No trades match the current filters.
                 </td>
               </tr>

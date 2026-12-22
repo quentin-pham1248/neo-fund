@@ -26,20 +26,20 @@ export function Header({
   const isVerified = totalDays > 0 && verifiedDays === totalDays;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[#d0d7de] bg-[#f6f8fa]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 ring-1 ring-emerald-500/40">
-                <span className="font-mono text-sm font-bold text-emerald-400">NF</span>
+              <div className="flex h-9 w-9 items-center justify-center rounded-md border border-[#d0d7de] bg-white">
+                <span className="font-mono text-sm font-bold text-[#1f2328]">NF</span>
               </div>
               <div>
-                <h1 className="text-lg font-bold tracking-tight text-white">
+                <h1 className="text-lg font-semibold tracking-tight text-[#1f2328]">
                   neo-fund{' '}
-                  <span className="font-normal text-slate-400">— Public Track Record</span>
+                  <span className="font-normal text-[#656d76]">/ Public Track Record</span>
                 </h1>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-[#656d76]">
                   Unitized Vietnamese Equities Portfolio • 40:60 Core / Satellite
                 </p>
               </div>
@@ -48,10 +48,10 @@ export function Header({
             <button
               onClick={() => onTabChange('audit')}
               title="View SHA-256 hash-chain audit details"
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition ${
                 isVerified
-                  ? 'bg-emerald-500/10 text-emerald-400 ring-emerald-500/30 hover:bg-emerald-500/20'
-                  : 'bg-amber-500/10 text-amber-400 ring-amber-500/30 hover:bg-amber-500/20'
+                  ? 'border-[#1a7f37]/30 bg-[#dafbe1] text-[#1a7f37] hover:bg-[#aceebb]/60'
+                  : 'border-[#9a6700]/30 bg-[#fff8c5] text-[#9a6700] hover:bg-[#fae17d]/60'
               }`}
             >
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -59,18 +59,18 @@ export function Header({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-            <span className="rounded-md border border-slate-800 bg-slate-900/70 px-2.5 py-1 font-mono text-slate-300">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#656d76]">
+            <span className="rounded-md border border-[#d0d7de] bg-white px-2.5 py-1 font-mono text-[#1f2328]">
               As of {asOfDate || '—'}
             </span>
             <a
               href="https://github.com/quentin-pham1248/neo-fund"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-slate-300 transition hover:border-slate-700 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#d0d7de] bg-white px-2.5 py-1 font-medium text-[#1f2328] transition hover:bg-[#f3f4f6]"
             >
               GitHub
-              <ExternalLink className="h-3 w-3" />
+              <ExternalLink className="h-3 w-3 text-[#656d76]" />
             </a>
           </div>
         </div>
@@ -83,13 +83,13 @@ export function Header({
               <button
                 key={tab.id}
                 onClick={() => onTabChange(tab.id)}
-                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
+                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition ${
                   active
-                    ? 'border-emerald-400 text-emerald-400'
-                    : 'border-transparent text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    ? 'border-[#fd8c73] text-[#1f2328]'
+                    : 'border-transparent text-[#656d76] hover:border-[#d0d7de] hover:text-[#1f2328]'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className={`h-4 w-4 ${active ? 'text-[#1f2328]' : 'text-[#656d76]'}`} />
                 {tab.label}
               </button>
             );

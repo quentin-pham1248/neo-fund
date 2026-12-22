@@ -29,14 +29,14 @@ const TIMEFRAMES: Timeframe[] = ['1M', '3M', 'YTD', '1Y', 'ALL'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function cellColor(val: number | undefined): string {
-  if (val === undefined) return 'bg-slate-900/40 text-slate-600';
-  if (val >= 5) return 'bg-emerald-500/35 text-emerald-100';
-  if (val >= 2) return 'bg-emerald-500/20 text-emerald-200';
-  if (val > 0) return 'bg-emerald-500/10 text-emerald-300';
-  if (val === 0) return 'bg-slate-800/60 text-slate-300';
-  if (val > -2) return 'bg-rose-500/10 text-rose-300';
-  if (val > -5) return 'bg-rose-500/20 text-rose-200';
-  return 'bg-rose-500/35 text-rose-100';
+  if (val === undefined) return 'bg-[#f6f8fa] text-[#8c959f]';
+  if (val >= 5) return 'bg-[#1a7f37]/80 text-white';
+  if (val >= 2) return 'bg-[#4ac26b]/60 text-[#116329]';
+  if (val > 0) return 'bg-[#dafbe1] text-[#1a7f37]';
+  if (val === 0) return 'bg-[#eaeef2] text-[#57606a]';
+  if (val > -2) return 'bg-[#ffebe9] text-[#cf222e]';
+  if (val > -5) return 'bg-[#ff8182]/45 text-[#a40e26]';
+  return 'bg-[#cf222e]/85 text-white';
 }
 
 export function OverviewTab({ data }: OverviewTabProps) {
@@ -71,31 +71,31 @@ export function OverviewTab({ data }: OverviewTabProps) {
       label: 'NAV / Unit',
       value: latest ? formatNav(latest.nav_per_unit) : '—',
       sub: `Base ${formatNav(data.metadata.base_nav)}`,
-      tone: 'text-white',
+      tone: 'text-[#1f2328]',
     },
     {
       label: 'TWR (Total)',
       value: latest ? formatPct(latest.twr_pct) : '—',
       sub: `CORE ${latest ? formatPct(latest.core_twr_pct) : '—'} • SAT ${latest ? formatPct(latest.satellite_twr_pct) : '—'}`,
-      tone: latest && latest.twr_pct >= 0 ? 'text-emerald-400' : 'text-rose-400',
+      tone: latest && latest.twr_pct >= 0 ? 'text-[#1a7f37]' : 'text-[#cf222e]',
     },
     {
       label: 'Alpha vs VNINDEX',
       value: latest ? formatPct(alphaVnindex) : '—',
       sub: `VNINDEX ${latest ? formatPct(latest.vnindex_pct) : '—'}`,
-      tone: alphaVnindex >= 0 ? 'text-emerald-400' : 'text-rose-400',
+      tone: alphaVnindex >= 0 ? 'text-[#1a7f37]' : 'text-[#cf222e]',
     },
     {
       label: 'Alpha vs FUEVFVND',
       value: latest ? formatPct(alphaFuevfvnd) : '—',
       sub: `FUEVFVND ${latest ? formatPct(latest.fuevfvnd_pct) : '—'}`,
-      tone: alphaFuevfvnd >= 0 ? 'text-emerald-400' : 'text-rose-400',
+      tone: alphaFuevfvnd >= 0 ? 'text-[#1a7f37]' : 'text-[#cf222e]',
     },
     {
       label: 'Max Drawdown',
       value: formatPct(maxDrawdown, 2, false),
       sub: `Current ${latest ? formatPct(latest.drawdown_pct, 2, false) : '—'}`,
-      tone: 'text-rose-400',
+      tone: 'text-[#cf222e]',
     },
   ];
 
@@ -106,25 +106,25 @@ export function OverviewTab({ data }: OverviewTabProps) {
         {kpis.map((k) => (
           <div
             key={k.label}
-            className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 shadow-sm"
+            className="rounded-md border border-[#d0d7de] bg-white p-4"
           >
-            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-medium uppercase tracking-wider text-[#656d76]">
               {k.label}
             </p>
             <p className={`mt-2 font-mono text-2xl font-bold tabular-nums ${k.tone}`}>
               {k.value}
             </p>
-            <p className="mt-1 text-xs text-slate-500 tabular-nums">{k.sub}</p>
+            <p className="mt-1 text-xs text-[#656d76] tabular-nums">{k.sub}</p>
           </div>
         ))}
       </div>
 
       {/* Cumulative Performance Chart */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+      <div className="rounded-md border border-[#d0d7de] bg-white p-5">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-white">Cumulative Performance (TWR %)</h2>
-            <p className="text-xs text-slate-400">
+            <h2 className="text-base font-semibold text-[#1f2328]">Cumulative Performance (TWR %)</h2>
+            <p className="text-xs text-[#656d76]">
               neo-fund Total vs VNINDEX &amp; FUEVFVND ETF
               {timeframe !== 'ALL' ? ` — rebased to 0% over ${timeframe}` : ''}
             </p>
@@ -134,37 +134,37 @@ export function OverviewTab({ data }: OverviewTabProps) {
             {/* Sleeve Toggles */}
             <button
               onClick={() => setShowCore((v) => !v)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium ring-1 transition ${
+              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
                 showCore
-                  ? 'bg-sky-500/20 text-sky-300 ring-sky-500/50'
-                  : 'bg-slate-800/60 text-slate-400 ring-slate-700 hover:text-slate-200'
+                  ? 'border-[#0969da]/50 bg-[#ddf4ff] text-[#0969da]'
+                  : 'border-[#d0d7de] bg-[#f6f8fa] text-[#656d76] hover:text-[#1f2328]'
               }`}
             >
               CORE
             </button>
             <button
               onClick={() => setShowSatellite((v) => !v)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium ring-1 transition ${
+              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
                 showSatellite
-                  ? 'bg-amber-500/20 text-amber-300 ring-amber-500/50'
-                  : 'bg-slate-800/60 text-slate-400 ring-slate-700 hover:text-slate-200'
+                  ? 'border-[#9a6700]/40 bg-[#fff8c5] text-[#9a6700]'
+                  : 'border-[#d0d7de] bg-[#f6f8fa] text-[#656d76] hover:text-[#1f2328]'
               }`}
             >
               SATELLITE
             </button>
 
-            <div className="mx-1 hidden h-5 w-px bg-slate-800 sm:block" />
+            <div className="mx-1 hidden h-5 w-px bg-[#d0d7de] sm:block" />
 
             {/* Timeframe Selector */}
-            <div className="inline-flex rounded-lg border border-slate-800 bg-slate-950 p-0.5">
+            <div className="inline-flex rounded-md border border-[#d0d7de] bg-[#f6f8fa] p-0.5">
               {TIMEFRAMES.map((tf) => (
                 <button
                   key={tf}
                   onClick={() => setTimeframe(tf)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  className={`rounded px-2.5 py-1 text-xs font-medium transition ${
                     timeframe === tf
-                      ? 'bg-slate-800 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-white text-[#1f2328] shadow-sm'
+                      : 'text-[#656d76] hover:text-[#1f2328]'
                   }`}
                 >
                   {tf}
@@ -177,28 +177,30 @@ export function OverviewTab({ data }: OverviewTabProps) {
         <div className="h-80 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartSeries} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#d8dee4" />
               <XAxis
                 dataKey="date"
-                stroke="#64748b"
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                stroke="#d0d7de"
+                tick={{ fontSize: 11, fill: '#656d76' }}
                 minTickGap={32}
               />
               <YAxis
-                stroke="#64748b"
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                stroke="#d0d7de"
+                tick={{ fontSize: 11, fill: '#656d76' }}
                 tickFormatter={(v) => `${v}%`}
                 width={52}
               />
-              <ReferenceLine y={0} stroke="#475569" strokeDasharray="2 2" />
+              <ReferenceLine y={0} stroke="#8c959f" strokeDasharray="2 2" />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#0f172a',
-                  border: '1px solid #334155',
-                  borderRadius: '0.5rem',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #d0d7de',
+                  borderRadius: '0.375rem',
                   fontSize: '12px',
+                  color: '#1f2328',
+                  boxShadow: '0 4px 12px rgba(140,149,159,0.2)',
                 }}
-                labelStyle={{ color: '#e2e8f0', marginBottom: '4px', fontFamily: 'monospace' }}
+                labelStyle={{ color: '#1f2328', marginBottom: '4px', fontFamily: 'monospace', fontWeight: 600 }}
                 formatter={(value: number, name: string) => [formatPct(value), name]}
               />
               <Legend wrapperStyle={{ fontSize: '12px' }} />
@@ -206,7 +208,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
                 type="monotone"
                 dataKey="twr_pct"
                 name="neo-fund Total"
-                stroke="#10b981"
+                stroke="#1a7f37"
                 strokeWidth={2.5}
                 dot={false}
                 activeDot={{ r: 4 }}
@@ -215,7 +217,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
                 type="monotone"
                 dataKey="vnindex_pct"
                 name="VNINDEX"
-                stroke="#94a3b8"
+                stroke="#656d76"
                 strokeWidth={1.75}
                 strokeDasharray="4 4"
                 dot={false}
@@ -224,7 +226,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
                 type="monotone"
                 dataKey="fuevfvnd_pct"
                 name="FUEVFVND"
-                stroke="#a78bfa"
+                stroke="#8250df"
                 strokeWidth={1.75}
                 dot={false}
               />
@@ -233,7 +235,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
                   type="monotone"
                   dataKey="core_twr_pct"
                   name="CORE Sleeve"
-                  stroke="#38bdf8"
+                  stroke="#0969da"
                   strokeWidth={1.75}
                   dot={false}
                 />
@@ -243,7 +245,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
                   type="monotone"
                   dataKey="satellite_twr_pct"
                   name="SATELLITE Sleeve"
-                  stroke="#fbbf24"
+                  stroke="#bf8700"
                   strokeWidth={1.75}
                   dot={false}
                 />
@@ -254,39 +256,41 @@ export function OverviewTab({ data }: OverviewTabProps) {
       </div>
 
       {/* Drawdown Chart */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+      <div className="rounded-md border border-[#d0d7de] bg-white p-5">
         <div className="mb-4">
-          <h2 className="text-base font-semibold text-white">Drawdown (%)</h2>
-          <p className="text-xs text-slate-400">Peak-to-trough decline comparison</p>
+          <h2 className="text-base font-semibold text-[#1f2328]">Drawdown (%)</h2>
+          <p className="text-xs text-[#656d76]">Peak-to-trough decline comparison</p>
         </div>
         <div className="h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={drawdownSeries} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="ddGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.02} />
+                  <stop offset="5%" stopColor="#cf222e" stopOpacity={0.22} />
+                  <stop offset="95%" stopColor="#cf222e" stopOpacity={0.02} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#d8dee4" />
               <XAxis
                 dataKey="date"
-                stroke="#64748b"
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                stroke="#d0d7de"
+                tick={{ fontSize: 11, fill: '#656d76' }}
                 minTickGap={32}
               />
               <YAxis
-                stroke="#64748b"
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
+                stroke="#d0d7de"
+                tick={{ fontSize: 11, fill: '#656d76' }}
                 tickFormatter={(v) => `${v}%`}
                 width={52}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#0f172a',
-                  border: '1px solid #334155',
-                  borderRadius: '0.5rem',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #d0d7de',
+                  borderRadius: '0.375rem',
                   fontSize: '12px',
+                  color: '#1f2328',
+                  boxShadow: '0 4px 12px rgba(140,149,159,0.2)',
                 }}
                 formatter={(value: number, name: string) => [formatPct(value, 2, false), name]}
               />
@@ -295,7 +299,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
                 type="monotone"
                 dataKey="drawdown_pct"
                 name="neo-fund"
-                stroke="#f43f5e"
+                stroke="#cf222e"
                 fill="url(#ddGrad)"
                 strokeWidth={2}
               />
@@ -303,7 +307,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
                 type="monotone"
                 dataKey="vnindex_drawdown_pct"
                 name="VNINDEX"
-                stroke="#94a3b8"
+                stroke="#656d76"
                 strokeWidth={1.25}
                 strokeDasharray="4 4"
                 dot={false}
@@ -312,7 +316,7 @@ export function OverviewTab({ data }: OverviewTabProps) {
                 type="monotone"
                 dataKey="fuevfvnd_drawdown_pct"
                 name="FUEVFVND"
-                stroke="#a78bfa"
+                stroke="#8250df"
                 strokeWidth={1.25}
                 dot={false}
               />
@@ -322,28 +326,28 @@ export function OverviewTab({ data }: OverviewTabProps) {
       </div>
 
       {/* Monthly Returns Heatmap */}
-      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+      <div className="rounded-md border border-[#d0d7de] bg-white p-5">
         <div className="mb-4">
-          <h2 className="text-base font-semibold text-white">Monthly Returns Heatmap</h2>
-          <p className="text-xs text-slate-400">Unitized TWR % by calendar month</p>
+          <h2 className="text-base font-semibold text-[#1f2328]">Monthly Returns Heatmap</h2>
+          <p className="text-xs text-[#656d76]">Unitized TWR % by calendar month</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-separate border-spacing-1 text-center text-xs">
             <thead>
               <tr>
-                <th className="px-2 py-1.5 text-left font-medium text-slate-400">Year</th>
+                <th className="px-2 py-1.5 text-left font-medium text-[#656d76]">Year</th>
                 {MONTHS.map((m) => (
-                  <th key={m} className="px-2 py-1.5 font-medium text-slate-400">
+                  <th key={m} className="px-2 py-1.5 font-medium text-[#656d76]">
                     {m}
                   </th>
                 ))}
-                <th className="px-2 py-1.5 font-semibold text-slate-200">YTD</th>
+                <th className="px-2 py-1.5 font-semibold text-[#1f2328]">YTD</th>
               </tr>
             </thead>
             <tbody>
               {monthlyRows.map((row) => (
                 <tr key={row.year}>
-                  <td className="px-2 py-2 text-left font-mono font-semibold text-slate-200">
+                  <td className="px-2 py-2 text-left font-mono font-semibold text-[#1f2328]">
                     {row.year}
                   </td>
                   {MONTHS.map((_, idx) => {
