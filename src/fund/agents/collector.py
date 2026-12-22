@@ -352,8 +352,13 @@ class DataCollector:
                     to_date=to_date,
                 )
                 if events:
+                    deduped: dict[tuple, dict] = {}
+                    for e in events:
+                        row = e.model_dump()
+                        key = (row.get("symbol"), row.get("event_code"), str(row.get("ex_date")))
+                        deduped[key] = row
                     total_synced += self.repository.upsert_corporate_events(
-                        [e.model_dump() for e in events]
+                        list(deduped.values())
                     )
             except Exception as exc:
                 logger.warning("Corporate event sync failed for %s: %s", sym, exc)
