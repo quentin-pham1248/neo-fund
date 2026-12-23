@@ -763,7 +763,10 @@ def run_daily(
             provider=_build_provider(mock=mock),
             repository=repo,
         )
-        synced_events = event_collector.sync_corporate_events(symbols=sym_filter)
+        synced_events = event_collector.sync_corporate_events(
+            symbols=sym_filter,
+            from_date=target_date - timedelta(days=30),
+        )
         console.print(f"[cyan]Corporate events synced[/cyan]: {synced_events}")
     except Exception as exc:
         console.print(f"[yellow]Warning:[/yellow] Corporate events sync failed: {exc}")
