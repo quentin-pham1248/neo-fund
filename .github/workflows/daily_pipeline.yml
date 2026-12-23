@@ -19,7 +19,9 @@ jobs:
         shell: bash
         run: |
           ict_date=$(TZ="Asia/Ho_Chi_Minh" date +%Y-%m-%d)
+          target_date=$(TZ="Asia/Ho_Chi_Minh" date -d "yesterday" +%Y-%m-%d)
           echo "ict_date=${ict_date}" >> "$GITHUB_OUTPUT"
+          echo "target_date=${target_date}" >> "$GITHUB_OUTPUT"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
           else
@@ -55,7 +57,7 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           VIETCAP_RATE_LIMIT_SEC: ${{ vars.VIETCAP_RATE_LIMIT_SEC || '0.4' }}
         run: |
-          fund run-daily --date "${{ steps.schedule_check.outputs.ict_date }}" --no-fundamentals
+          fund run-daily --date "${{ steps.schedule_check.outputs.target_date }}" --no-fundamentals
 
       - name: Export and verify audit data
         if: steps.schedule_check.outputs.should_run == 'true'
@@ -77,7 +79,7 @@ jobs:
             git add web/public/data/*.json
           fi
           if ! git diff --cached --quiet; then
-            git commit -m "chore(reports): daily report & audit data ${{ steps.schedule_check.outputs.ict_date }}"
+            git commit -m "chore(reports): daily report & audit data ${{ steps.schedule_check.outputs.target_date }}"
             git push
           else
             echo "No daily report or audit data changes to commit."
