@@ -42,6 +42,7 @@ Tài liệu này quy định danh sách chính thức các báo cáo phục vụ
      - **Quy chuẩn tính Chu kỳ tiền mặt (`CCC`, doanh nghiệp phi tài chính):**
        - `CCC = DSO + DIO - DPO` (tính trực tiếp từ `daySaleOutstanding`, `daysInventoryOutstanding`, `daysPayableOutstanding`; **không** dùng trực tiếp `statistics.cashCycle` của Vietcap do sai lệch công thức nguồn).
   2. *Phân tích Kỹ thuật (Tập trung Volume Profile):* Bản đồ cung–cầu theo giá (`POC`, `VAH/VAL`, `HVN`, `LVN`) và các vùng giá chiến lược (vùng gom, vùng breakout, vùng chốt lời).
+     - **Quy chuẩn dữ liệu giá (bắt buộc sử dụng giá sau điều chỉnh — `adj_close`):** Mọi tính toán về giá đóng cửa lịch sử, hiệu suất (`6M`/`YTD`/`1Y`/`3Y`), đường trung bình động (`MA20`/`MA50`/`MA100`/`MA200`), đỉnh/đáy 52 tuần (`Drawdown`) và `Volume Profile` (`60D`/`120D`/`250D`) phải sử dụng `adj_close` (và `open`, `high`, `low` nhân cùng tỷ lệ điều chỉnh `adj_close / close` khi có dữ liệu hợp lệ; chỉ fallback về `close` nếu `adj_close` bị thiếu). Không trộn giá trước và sau ngày GDKHQ trong cùng một cửa sổ tính toán.
 
 ### 2.4. Bản Ghi nhớ Quyết định Giao dịch (`RPT-AD01`)
 - Tóm tắt bối cảnh thị trường (Agent 1), luận điểm & điểm mua/bán cổ phiếu (Agent 2).
