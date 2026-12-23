@@ -467,7 +467,7 @@ with tab_signals:
                 sig_merged["is_watchlist"].fillna(False) | sig_merged["symbol"].isin(wl_syms)
             ]
 
-        f_col1, f_col2 = st.columns([1, 1])
+        f_col1, f_col2, f_col3 = st.columns([1, 1, 1])
         with f_col1:
             sig_filter = st.multiselect(
                 "Lọc tín hiệu",
@@ -475,6 +475,16 @@ with tab_signals:
                 default=["BULLISH", "NEUTRAL", "BEARISH"],
             )
         with f_col2:
+            avail_sectors = sorted(sig_merged["sector"].dropna().unique().tolist())
+            sector_filter = st.multiselect(
+                "Lọc nhóm ngành",
+                options=avail_sectors,
+                default=[],
+                placeholder="Chọn nhóm ngành (để trống = tất cả)...",
+            )
+        if sector_filter:
+            sig_merged = sig_merged[sig_merged["sector"].isin(sector_filter)]
+        with f_col3:
             avail_syms = sorted(sig_merged["symbol"].dropna().unique().tolist())
             sym_filter = st.multiselect(
                 "Lọc cổ phiếu",
