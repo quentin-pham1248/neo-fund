@@ -4,7 +4,7 @@
 > **Phân loại doanh nghiệp:** `NON_FINANCIAL` (Phi tài chính — Thép, Sản xuất công nghiệp nặng)
 > **Nhóm danh mục neo-fund:** `CORE` (`CORE_DIAMOND10_HPG_EW`, tỷ trọng mục tiêu **10% sleeve Core / 4% toàn quỹ**)
 > **Kỳ dữ liệu cơ bản (Supabase):** FY2021–FY2025 & Q1–Q3/2026 (`financial_fundamentals`, `report_date` mới nhất `2026-09-30`)
-> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-16` (`market_prices_daily`, 1.483 phiên)
+> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-21` (`market_prices_daily`, 1.483 phiên)
 > **Ngày lập báo cáo:** `2026-12-21`
 
 ---
@@ -13,9 +13,9 @@
 
 | Chỉ tiêu nhanh | Giá trị | Nguồn kiểm chứng Supabase |
 | :--- | :---: | :--- |
-| Giá đóng cửa (`2026-12-16`) | **19,900 VND** | `market_prices_daily` |
+| Giá đóng cửa (`2026-12-21`) | **19,350 VND** | `market_prices_daily` |
 | Số CP lưu hành (Q3/2026) | **8,442.96 triệu CP** | `financial_fundamentals.raw_json->'statistics'->>'numberOfSharesMktCap'` |
-| Vốn hóa ước tính tại `2026-12-16` | **168,015.0 tỷ VND** | `19,900 × 8,442.96M` |
+| Vốn hóa ước tính tại `2026-12-21` | **163,371.3 tỷ VND** | `19,350 × 8,442.96M` |
 | Doanh thu thuần TTM / LNST CĐ mẹ TTM | **216,450.4 / 27,446.4 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`isa3`, `isa22`) |
 | `P/E` (ex-MI) / `P/B` (ex-MI) | **6.12x / 1.13x** | EPS TTM (ex-MI) **3,251 VND**; BVPS Q3/2026 (ex-MI) **17,624 VND** (`bsa210 = 772.9 tỷ`, 0.52% VCSH) |
 | `EV/EBITDA` (Q3/2026 Vietcap / ước tính tại 19,900) | **6.37x / 5.41x** | `statistics.evToEbitda`; tính lại = (vốn hóa + nợ ròng + `bsa210`) / `EBITDA` TTM |
@@ -139,19 +139,19 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
 
 ---
 
-## 3. Phân tích Kỹ thuật & Volume Profile (`2026-12-16`)
+## 3. Phân tích Kỹ thuật & Volume Profile (`2026-12-21`)
 
 ### 3.1. Xu hướng, Động lượng, Thanh khoản & Sức mạnh Tương đối
 
 | Chỉ báo | `HPG` | `VNINDEX` | Chênh lệch / Nhận xét |
 | :--- | :---: | :---: | :--- |
-| Giá đóng cửa (`2026-12-16`) | **19,900** | 1,657.60 | — |
-| `MA20` / `MA50` / `MA100` / `MA200` | 20,068 / 20,582 / 20,970 / 23,193 | 1,667 / 1,706 / 1,741 / 1,771 | HPG dưới cả 4 đường: `MA20` -0.83%, `MA50` -3.31%, `MA100` -5.10%, `MA200` **-14.20%** (VNINDEX: -0.57% / -2.85% / -4.80% / -6.40%) |
-| Đỉnh / Đáy 52 tuần | 29,700 / 19,350 | 1,933 / 1,586 | Drawdown **-33.00%** (VNINDEX -14.25%); giá chỉ cách đáy 52W **+2.84%** |
+| Giá đóng cửa (`2026-12-21`) | **19,350** | 1,618.66 | — |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 19,952 / 20,551 / 20,939 / 22,325 | 1,659 / 1,700 / 1,740 / 1,768 | HPG dưới cả 4 đường: `MA20` -0.83%, `MA50` -3.31%, `MA100` -5.10%, `MA200` **-14.20%** (VNINDEX: -0.57% / -2.85% / -4.80% / -6.40%) |
+| Đỉnh / Đáy 52 tuần (đã ĐC) | 26,514 / 19,350 | 1,933 / 1,586 | Drawdown **-27.02%** từ đỉnh 52W, cách đáy 52W **+0.00%** (theo `adj_close`) |
 | `RSI(14)` (SMA) | **55.17** | 59.37 | Trung tính, chưa quá bán dù giá sát đáy |
 | `ATR(14)` / Biến động 1 năm | **375 VND (1.88%)** / **26.19%** | 23 pts (1.41%) / 19.61% | Biên độ nén chặt; biến động năm cao hơn thị trường (đặc trưng thép chu kỳ) |
 | Lợi suất `1W` / `1M` / `3M` | -0.50% / -5.46% / **-6.13%** | -0.86% / -4.57% / -9.06% | 1W **+0.36pp**, 1M -0.89pp, **3M +2.93pp** so với VNINDEX |
-| Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -17.08% / -15.56% / -16.04% / +6.23%‡ | -8.23% / -7.11% / -2.43% / +47.42% | Tụt hậu 6M **-8.85pp**, YTD -8.45pp, 1Y **-13.61pp**, 3Y **-41.19pp** |
+| Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -18.01% / -17.90% / -18.82% / +4.61% | -12.88% / -9.29% / -3.60% / +45.28% | Tụt hậu 6M **-8.85pp**, YTD -8.45pp, 1Y **-13.61pp**, 3Y **-41.19pp** |
 | Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+204.65 / +466.06 / +5,053.69 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Mua ròng xuyên suốt 3 khung** trong khi toàn thị trường bị bán ròng mạnh |
 | Thanh khoản TB 20D / 60D | 17.67M CP (313.64 tỷ) / 19.90M CP (366.09 tỷ) | — | Thanh khoản 20D thấp hơn 60D ~14% → áp lực bán đang hạ nhiệt |
 
@@ -161,13 +161,13 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
 
 | Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
 | :--- | :---: | :--- | :--- |
-| **60 phiên** | **19,988 – 20,115** (17.56%) | 21,135–21,263 (12.79%); 20,880–21,008 (9.43%); 20,370–20,498 (9.28%); 20,625–20,753 (8.44%) | Giá `19,900` nằm **ngay dưới POC**: 5 cụm top = **57.5%** KL nằm trong dải 19,988–21,263 → vùng cân bằng rất dày, kháng cự gần ở **20.4–21.3k** |
-| **120 phiên** | **21,090 – 21,308** (13.63%) | 20,873–21,090 (10.08%); 21,525–21,743 (9.92%); 20,003–20,220 (9.65%); 20,655–20,873 (9.54%) | Cụm 20.0–21.7k chiếm ~52.8% KL 6 tháng; giá hiện tại bị kẹp ở **mép dưới** của khối cân bằng này |
-| **250 phiên (1Y)** | **26,595 – 27,113** (16.60%) | 27,113–27,630 (10.07%); 26,078–26,595 (9.11%); 28,148–28,665 (8.03%); 20,385–20,903 (7.59%) | Cấu trúc **hai tầng (bimodal)**: vùng cung kẹp hàng **26.1–28.7k** (~43.8% KL năm, gồm cả giai đoạn trước khi điều chỉnh chia cổ phiếu) và nền mới 20.4–20.9k (7.59%) |
+| **60 phiên** | **20,519 – 20,625** (10.21%) | 20,944–21,050 (9.99%); 21,156–21,262 (9.98%); 19,881–19,988 (9.89%) | Giá `19,900` nằm **ngay dưới POC**: 5 cụm top = **57.5%** KL nằm trong dải 19,988–21,263 → vùng cân bằng rất dày, kháng cự gần ở **20.4–21.3k** |
+| **120 phiên** | **20,962 – 21,142** (10.15%) | 21,142–21,321 (9.44%); 20,604–20,783 (9.12%); 20,783–20,962 (7.61%) | Cụm 20.0–21.7k chiếm ~52.8% KL 6 tháng; giá hiện tại bị kẹp ở **mép dưới** của khối cân bằng này |
+| **250 phiên (1Y)** | **23,828 – 24,126** (13.95%) | 23,529–23,828 (9.11%); 24,126–24,425 (9.04%); 24,723–25,022 (9.02%) | Cấu trúc **hai tầng (bimodal)**: vùng cung kẹp hàng **26.1–28.7k** (~43.8% KL năm, gồm cả giai đoạn trước khi điều chỉnh chia cổ phiếu) và nền mới 20.4–20.9k (7.59%) |
 
 *Lưu ý: bảng `public.stock_volume_profile` chưa có bản ghi cho `HPG`; `POC`/`HVN` được tính từ lịch sử OHLCV trên Supabase.*
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-16`)
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
 
 | Ngày | Mở–Cao–Thấp–Đóng | KL (triệu CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
 | :--- | :---: | ---: | ---: | ---: |

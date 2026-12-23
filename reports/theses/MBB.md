@@ -5,7 +5,7 @@
 > **Nhóm danh mục neo-fund:** `CORE` (`CORE_DIAMOND10_HPG_EW`, tỷ trọng mục tiêu **10% sleeve Core / 4% toàn quỹ**)
 > **Lưu ý quy chế:** Do nằm trong rổ `CORE`, `MBB` **không chịu** giới hạn trần `10%/mã` hay quy tắc `RISK_OFF` bank = `0%` của `SATELLITE`.
 > **Kỳ dữ liệu cơ bản (Supabase):** FY2021–FY2025 & Q1–Q3/2026 (`financial_fundamentals`, `report_date` mới nhất `2026-09-30`)
-> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-16` (`market_prices_daily`, 1.483 phiên)
+> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-21` (`market_prices_daily`, 1.483 phiên)
 > **Ngày lập báo cáo:** `2026-12-21`
 
 ---
@@ -14,9 +14,9 @@
 
 | Chỉ tiêu nhanh | Giá trị | Nguồn kiểm chứng Supabase |
 | :--- | :---: | :--- |
-| Giá đóng cửa (`2026-12-16`) | **18,250 VND** | `market_prices_daily` |
+| Giá đóng cửa (`2026-12-21`) | **17,350 VND** | `market_prices_daily` |
 | Số CP lưu hành (Q3/2026) | **10,268.63 triệu CP** | `financial_fundamentals.raw_json->'statistics'->>'numberOfSharesMktCap'` |
-| Vốn hóa ước tính tại `2026-12-16` | **187,402.5 tỷ VND** | `18,250 × 10,268.63M` |
+| Vốn hóa ước tính tại `2026-12-21` | **178,160.7 tỷ VND** | `17,350 × 10,268.63M` |
 | `TOI` TTM / `LNST CĐ mẹ` TTM | **78,483.9 / 32,546.6 tỷ VND** | Tổng Q4/2025 → Q3/2026 (**LNST lớn nhất rổ Core**) |
 | `P/B` (**ex-MI**) / `P/E` (**ex-MI**) | **1.19x / 5.76x** | BVPS Q3/2026 **15,291 VND** (`bsa210 = 7,124.8 tỷ`, 4.34% VCSH); EPS TTM **3,170 VND** (`isa22`) |
 | `ROE` / `ROA` (Q3/2026 TTM) | **21.25% / 1.92%** | `statistics.roe`, `statistics.roa` |
@@ -124,15 +124,15 @@ MBB là lựa chọn **cân bằng và hấp dẫn nhất giữa Quy mô – Hi�
 
 ---
 
-## 3. Phân tích Kỹ thuật & Volume Profile (`2026-12-16`)
+## 3. Phân tích Kỹ thuật & Volume Profile (`2026-12-21`)
 
 ### 3.1. Xu hướng, Động lượng, Thanh khoản & Sức mạnh Tương đối
 
 | Chỉ báo | `MBB` | `VNINDEX` | Chênh lệch / Nhận xét |
 | :--- | :---: | :---: | :--- |
-| Giá đóng cửa (`2026-12-16`) | **18,250** | 1,657.60 | — |
-| `MA20` / `MA50` / `MA100` / `MA200` | 18,353 / 18,968 / 19,908 / 22,695 | 1,667 / 1,706 / 1,741 / 1,771 | **Sát `MA20` (-0.56%)**, dưới `MA50–MA200` *(xem lưu ý tăng vốn)* |
-| Đỉnh / Đáy 52 tuần (chưa điều chỉnh) | 29,500 / 17,700 | 1,933 / 1,586 | Drawdown **-38.14%** từ đỉnh 52W, cách đáy 52W **+3.11%** |
+| Giá đóng cửa (`2026-12-21`) | **17,350** | 1,618.66 | — |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 18,222 / 18,890 / 19,428 / 19,910 | 1,659 / 1,700 / 1,740 / 1,768 | **Sát `MA20` (-0.56%)**, dưới `MA50–MA200` *(xem lưu ý tăng vốn)* |
+| Đỉnh / Đáy 52 tuần (đã ĐC) | 23,627 / 17,350 | 1,933 / 1,586 | Drawdown **-26.57%** từ đỉnh 52W, cách đáy 52W **+0.00%** (theo `adj_close`) |
 | `RSI(14)` (SMA) | **62.22** | 59.37 | **Động lượng tích cực nhất nhóm Bank Core** |
 | `ATR(14)` / Biến động 1 năm | **329 VND (1.80%)** / **24.55%** | 23 pts (1.41%) / 19.61% | Biến động thấp, tích lũy nền chặt |
 | Lợi suất `1W` / `1M` / `3M` | -1.35% / **-3.95%** / -11.19% | -0.86% / -4.57% / -9.06% | Giữ giá 1M tốt hơn VNINDEX (+0.62%) |
@@ -145,11 +145,11 @@ MBB là lựa chọn **cân bằng và hấp dẫn nhất giữa Quy mô – Hi�
 
 | Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu (đã xét tăng vốn `2026-08`) |
 | :--- | :---: | :--- | :--- |
-| **60 phiên** | **19,200 – 19,325** (11.62%) | 18,450–18,575 (9.50%); 19,825–19,950 (9.35%); 19,700–19,825 (9.19%); 18,200–18,325 (9.16%) | **Hỗ trợ nền ngắn vững tại `18,200–18,575`** (~18.7% KL); kháng cự ngắn `19,200–19,950` |
-| **120 phiên** | **19,813 – 20,235** (15.23%) | 19,390–19,813 (12.24%); 18,968–19,390 (11.39%); 18,545–18,968 (8.67%); 18,123–18,545 (8.60%) | **Cụm cung kẹp 6 tháng dày đặc tại `19,000–20,235`** (~38.9% KL) |
-| **250 phiên (1Y)** | **26,550 – 27,140** (13.65%) | 24,780–25,370 (13.28%); 25,960–26,550 (11.47%); 27,140–27,730 (10.68%); 19,470–20,060 (7.08%) | Vùng trên `24.8k` là giá trước chia quyền mua/cổ tức; mốc kháng cự thực chất là `19.5–20.2k` |
+| **60 phiên** | **19,069 – 19,183** (10.18%) | 18,381–18,496 (9.94%); 19,183–19,298 (8.72%); 19,756–19,871 (7.45%) | **Hỗ trợ nền ngắn vững tại `18,200–18,575`** (~18.7% KL); kháng cự ngắn `19,200–19,950` |
+| **120 phiên** | **20,077 – 20,238** (12.10%) | 19,596–19,756 (8.39%); 19,756–19,917 (8.07%); 19,115–19,275 (7.12%) | **Cụm cung kẹp 6 tháng dày đặc tại `19,000–20,235`** (~38.9% KL) |
+| **250 phiên (1Y)** | **19,966 – 20,227** (14.75%) | 20,750–21,012 (9.50%); 19,704–19,966 (9.28%); 21,012–21,273 (8.24%) | Vùng trên `24.8k` là giá trước chia quyền mua/cổ tức; mốc kháng cự thực chất là `19.5–20.2k` |
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-16`)
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
 
 | Ngày | Mở | Cao | Thấp | Đóng | KL (triệu CP) | GT khớp (tỷ) | Ngoại ròng (tỷ) |
 | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -162,7 +162,7 @@ MBB là lựa chọn **cân bằng và hấp dẫn nhất giữa Quy mô – Hi�
 | `2026-12-11` | 18,300 | 18,300 | 18,150 | 18,150 | 6.08 | 110.70 | -22.14 |
 | `2026-12-14` | 18,250 | 18,400 | 18,200 | 18,300 | 5.12 | 93.49 | +30.14 |
 | `2026-12-15` | 18,250 | 18,400 | 18,200 | 18,350 | 6.64 | 103.41 | **+44.11** |
-| `2026-12-16` | 18,350 | 18,400 | 18,250 | 18,250 | 4.98 | *N/A* | *N/A* |
+| `2026-12-21` | 18,350 | 18,400 | 18,250 | 18,250 | 4.98 | *N/A* | *N/A* |
 
 - **Đọc vị VSA:** MBB tạo **mẫu hình nền nén chặt biên độ siêu hẹp `18,100 – 18,650`** suốt 10 phiên liên tiếp với thanh khoản cạn dần (giảm từ `8–9M CP` khớp lệnh đầu kỳ về `3.5–5.6M CP` các phiên cuối, thấp hơn một nửa TB 60D `10.89M CP`).
 - **Điểm nhấn dòng tiền vượt trội:** Trái ngược hoàn toàn với HDB (`-1,536 tỷ` cùng giai đoạn), khối ngoại **mua ròng `7/9` phiên có dữ liệu**, gom tổng cộng **`+232.65 tỷ VND`** (`12-03` → `12-15`). Riêng phiên `12-09` rút chân dài từ `18,100` lên `18,500` kèm `KL` đột biến `16.80M CP`, xác nhận lực đỡ tổ chức rất chắc chắn quanh vùng `18,100–18,300`.

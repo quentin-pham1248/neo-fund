@@ -100,16 +100,19 @@ class DataCollector:
                 is_benchmark=True,
             )
 
-        # Preserve existing watchlist tickers from DB and include default watchlist (e.g. ETFs)
+        # Preserve existing watchlist tickers and metadata (sector, industry, name, exchange) from DB
+        existing_by_sym: dict[str, dict] = {}
         existing_watchlist: list[str] = []
         try:
-            existing_watchlist = [
-                str(r["symbol"]).upper()
-                for r in self.repository.get_tickers(only_watchlist=True)
-                if r.get("symbol")
-            ]
+            for r in self.repository.get_tickers():
+                sym = str(r.get("symbol") or "").strip().upper()
+                if not sym:
+                    continue
+                existing_by_sym[sym] = r
+                if r.get("is_watchlist"):
+                    existing_watchlist.append(sym)
         except Exception as exc:
-            logger.debug("Could not load existing watchlist tickers: %s", exc)
+            logger.debug("Could not load existing tickers: %s", exc)
 
         for raw_sym in (*DEFAULT_WATCHLIST, *existing_watchlist, *watchlist_symbols):
             sym = raw_sym.strip().upper()
@@ -128,6 +131,18 @@ class DataCollector:
                 )
             else:
                 merged[sym] = TickerInfo(symbol=sym, is_watchlist=True)
+
+        # Preserve existing non-null metadata so upsert never overwrites them with NULL
+        for sym, ticker in list(merged.items()):
+            existing = existing_by_sym.get(sym)
+            if not existing:
+                continue
+            updates = {}
+            for field in ("name", "exchange", "sector", "industry"):
+                if getattr(ticker, field) is None and existing.get(field):
+                    updates[field] = existing[field]
+            if updates:
+                merged[sym] = ticker.model_copy(update=updates)
 
         tickers = sorted(merged.values(), key=lambda t: t.symbol)
         if tickers:

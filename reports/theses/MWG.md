@@ -4,7 +4,7 @@
 > **Phân loại doanh nghiệp:** `NON_FINANCIAL` (Phi tài chính — Bán lẻ ICT/CE & Bách hóa)
 > **Nhóm danh mục neo-fund:** `CORE` (`CORE_DIAMOND10_HPG_EW`, tỷ trọng mục tiêu **10% sleeve Core / 4% toàn quỹ**)
 > **Kỳ dữ liệu cơ bản (Supabase):** FY2021–FY2025 & Q1–Q3/2026 (`financial_fundamentals`, `report_date` mới nhất `2026-09-30`)
-> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-16` (`market_prices_daily`, 1.483 phiên)
+> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-21` (`market_prices_daily`, 1.483 phiên)
 > **Ngày lập báo cáo:** `2026-12-21`
 
 ---
@@ -13,9 +13,9 @@
 
 | Chỉ tiêu nhanh | Giá trị | Nguồn kiểm chứng Supabase |
 | :--- | :---: | :--- |
-| Giá đóng cửa (`2026-12-16`) | **70,400 VND** | `market_prices_daily` |
+| Giá đóng cửa (`2026-12-21`) | **67,300 VND** | `market_prices_daily` |
 | Số CP lưu hành (Q3/2026) | **1,475.69 triệu CP** | `financial_fundamentals.raw_json->'statistics'->>'numberOfSharesMktCap'` |
-| Vốn hóa ước tính tại `2026-12-16` | **103,888.9 tỷ VND** | `70,400 × 1,475.69M` |
+| Vốn hóa ước tính tại `2026-12-21` | **99,313.9 tỷ VND** | `67,300 × 1,475.69M` |
 | Doanh thu thuần TTM / LNST CĐ mẹ TTM | **190,147.5 / 11,180.0 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`isa3`, `isa22`) |
 | `P/E` (ex-MI) / `P/B` (ex-MI) | **9.29x / 2.20x** | EPS TTM (ex-MI) **7,576 VND**; BVPS Q3/2026 (ex-MI) **31,995 VND** (`bsa210 = 5,180.5 tỷ`, 9.89% VCSH) |
 | `EV/EBITDA` (Q3/2026 Vietcap / ước tính tại 70,400) | **9.65x / 5.70x** | `statistics.evToEbitda`; tính lại = (vốn hóa + nợ ròng + `bsa210`) / `EBITDA` TTM (nợ ròng **âm** -31,997 tỷ) |
@@ -142,19 +142,19 @@ MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023
 
 ---
 
-## 3. Phân tích Kỹ thuật & Volume Profile (`2026-12-16`)
+## 3. Phân tích Kỹ thuật & Volume Profile (`2026-12-21`)
 
 ### 3.1. Xu hướng, Động lượng, Thanh khoản & Sức mạnh Tương đối
 
 | Chỉ báo | `MWG` | `VNINDEX` | Chênh lệch / Nhận xét |
 | :--- | :---: | :---: | :--- |
-| Giá đóng cửa (`2026-12-16`) | **70,400** | 1,657.60 | — |
-| `MA20` / `MA50` / `MA100` / `MA200` | 69,840 / 72,560 / 72,385 / 76,271 | 1,667 / 1,706 / 1,741 / 1,771 | **Trên `MA20` (+0.80%)**; dưới `MA50` -2.98%, `MA100` -2.74%, `MA200` **-7.70%** (VNINDEX: -0.57% / -2.85% / -4.80% / -6.40%) |
-| Đỉnh / Đáy 52 tuần | 94,400 / 62,500 | 1,933 / 1,586 | Drawdown **-25.42%** (VNINDEX -14.25%); cách đáy 52W **+12.64%** — **drawdown thấp nhất rổ Core** |
+| Giá đóng cửa (`2026-12-21`) | **67,300** | 1,618.66 | — |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 69,330 / 72,106 / 72,031 / 74,641 | 1,659 / 1,700 / 1,740 / 1,768 | **Trên `MA20` (+0.80%)**; dưới `MA50` -2.98%, `MA100` -2.74%, `MA200` **-7.70%** (VNINDEX: -0.57% / -2.85% / -4.80% / -6.40%) |
+| Đỉnh / Đáy 52 tuần (đã ĐC) | 91,729 / 60,731 | 1,933 / 1,586 | Drawdown **-26.63%** từ đỉnh 52W, cách đáy 52W **+10.82%** (theo `adj_close`) |
 | `RSI(14)` (SMA) | **64.66** | 59.37 | Động lượng tích cực, chưa quá mua (<70) |
 | `ATR(14)` / Biến động 1 năm | **1,471 VND (2.09%)** / **33.39%** | 23 pts (1.41%) / 19.61% | Biến động cao hơn thị trường ~1.7 lần |
 | Lợi suất `1W` / `1M` / `3M` | -0.56% / -3.30% / -2.41% | -0.86% / -4.57% / -9.06% | 1W +0.30pp, 1M +1.27pp, **3M +6.65pp** so với VNINDEX |
-| Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -8.41% / -18.04% / -11.97% / **+73.89%** | -8.23% / -7.11% / -2.43% / +47.42% | 6M -0.18pp (ngang), YTD **-10.93pp**, 1Y **-9.54pp**, **3Y +26.47pp** |
+| Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -10.29% / -21.65% / -15.54% / +69.82% | -12.88% / -9.29% / -3.60% / +45.28% | 6M -0.18pp (ngang), YTD **-10.93pp**, 1Y **-9.54pp**, **3Y +26.47pp** |
 | Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+0.10 / +2.22 / +3,173.46 tỷ** | -14,462 / -44,341 / -135,231 tỷ | Mua ròng mạnh trong năm nhưng **gần như đứng yên 60 phiên gần nhất** |
 | Thanh khoản TB 20D / 60D | 3.74M CP (175.38 tỷ) / 3.99M CP (192.66 tỷ) | — | Thanh khoản 20D thấp hơn 60D ~9% |
 
@@ -164,13 +164,13 @@ MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023
 
 | Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
 | :--- | :---: | :--- | :--- |
-| **60 phiên** | **75,755 – 76,270** (13.98%) | 72,150–72,665 (10.20%); 73,695–74,210 (9.36%); 74,725–75,240 (8.33%); 73,180–73,695 (8.04%) | 5 cụm top = **49.9%** KL nằm trong dải 72.1–76.3k, **toàn bộ phía trên giá `70,400`** → cung treo gần, trùng `MA200` (76,271) |
-| **120 phiên** | **71,950 – 72,895** (16.28%) | 72,895–73,840 (13.76%); 74,785–75,730 (11.60%); 75,730–76,675 (9.36%); 71,005–71,950 (7.11%) | POC 120D sát phía trên (**+2.2% → +3.5%**), cùng `MA50`/`MA100` ≈ 72.4–72.6k → **kháng cự lõi** |
-| **250 phiên (1Y)** | **78,450 – 80,045** (10.02%) | 72,070–73,665 (9.14%); 86,425–88,020 (8.90%); 84,830–86,425 (8.16%); 76,855–78,450 (7.40%) | Phân bố **rộng, không có cụm vượt trội** (POC chỉ 10.02%); khối kẹp hàng cũ 84.8–88.0k (17.1%) cách giá hiện tại +20–25% |
+| **60 phiên** | **74,296 – 74,725** (8.88%) | 76,012–76,442 (8.51%); 75,583–76,012 (7.25%); 68,717–69,146 (6.82%) | 5 cụm top = **49.9%** KL nằm trong dải 72.1–76.3k, **toàn bộ phía trên giá `70,400`** → cung treo gần, trùng `MA200` (76,271) |
+| **120 phiên** | **70,679 – 71,444** (11.35%) | 71,444–72,210 (11.32%); 72,975–73,740 (10.04%); 69,914–70,679 (8.80%) | POC 120D sát phía trên (**+2.2% → +3.5%**), cùng `MA50`/`MA100` ≈ 72.4–72.6k → **kháng cự lõi** |
+| **250 phiên (1Y)** | **73,647 – 74,938** (9.23%) | 74,938–76,230 (8.33%); 83,979–85,271 (8.00%); 81,396–82,688 (7.03%) | Phân bố **rộng, không có cụm vượt trội** (POC chỉ 10.02%); khối kẹp hàng cũ 84.8–88.0k (17.1%) cách giá hiện tại +20–25% |
 
 *Lưu ý: bảng `public.stock_volume_profile` chưa có bản ghi cho `MWG`; `POC`/`HVN` được tính từ lịch sử OHLCV trên Supabase. Phía dưới giá hiện tại **không có cụm HVN nào trong top 5 của cả 3 khung** → hỗ trợ khối lượng mỏng, cần dựa vào mốc giá (67.0–67.5k, 62.5k).*
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-16`)
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
 
 | Ngày | Mở–Cao–Thấp–Đóng | KL (triệu CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
 | :--- | :---: | ---: | ---: | ---: |

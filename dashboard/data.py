@@ -75,6 +75,17 @@ def load_prices(start_date: date, symbols: Optional[list[str]] = None) -> pd.Dat
     for col in ["open", "high", "low", "close", "volume", "value", "adj_close"]:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    # Use adjusted close (and proportionally adjusted OHL) when available
+    if "adj_close" in df.columns and "close" in df.columns:
+        valid_adj = df["adj_close"].notna() & (df["adj_close"] > 0)
+        valid_raw = df["close"].notna() & (df["close"] > 0)
+        factor = (df["adj_close"] / df["close"]).where(valid_adj & valid_raw, 1.0)
+        for col in ["open", "high", "low"]:
+            if col in df.columns:
+                df[col] = (df[col] * factor).where(valid_adj & valid_raw, df[col])
+        df["close"] = df["adj_close"].where(valid_adj, df["close"])
+
     return df.sort_values(["symbol", "trade_date"]).reset_index(drop=True)
 
 

@@ -580,20 +580,13 @@ with tab_ticker:
     default_idx = all_symbols.index("VNINDEX") if "VNINDEX" in all_symbols else 0
     selected_symbol = st.selectbox("Chọn mã cổ phiếu / chỉ số", options=all_symbols, index=default_idx)
 
-    if chart_lookback == "Từ ngày bắt đầu":
-        detail_start = start_date
-    elif chart_lookback == "30 ngày gần nhất":
-        detail_start = date.today() - timedelta(days=30)
-    elif chart_lookback == "90 ngày gần nhất":
-        detail_start = date.today() - timedelta(days=90)
-    else:
-        detail_start = date.today() - timedelta(days=180)
-
-    sym_prices = load_prices(start_date=detail_start, symbols=[selected_symbol])
+    detail_start = date.today() - timedelta(days=400)
+    sym_prices_all = load_prices(start_date=detail_start, symbols=[selected_symbol])
+    sym_prices = sym_prices_all.tail(250).copy() if not sym_prices_all.empty else sym_prices_all
     vp_df = load_volume_profile(selected_symbol, limit=3)
 
     if sym_prices.empty:
-        st.info(f"Không có dữ liệu giá cho `{selected_symbol}` từ {detail_start.strftime('%d/%m/%Y')}.")
+        st.info(f"Không có dữ liệu giá cho `{selected_symbol}` trong 250 phiên gần nhất.")
     else:
         fig_candle = go.Figure(
             data=[
@@ -631,22 +624,23 @@ with tab_ticker:
                 )
             )
 
-        # Overlay Volume Profile levels (prefer Supabase, fallback to OHLCV calculation)
+        # Overlay Volume Profile levels (prefer 250-session Supabase record, fallback to 250-session OHLCV)
         vp_source = None
         vp_levels = None
-        if not vp_df.empty:
-            vp = vp_df.iloc[0]
+        vp_250 = vp_df[vp_df["lookback_days"] == 250] if (not vp_df.empty and "lookback_days" in vp_df.columns) else pd.DataFrame()
+        if not vp_250.empty:
+            vp = vp_250.iloc[0]
             vp_levels = {
                 "poc": float(vp["poc"]),
                 "vah": float(vp["vah"]),
                 "val": float(vp["val"]),
                 "lookback_days": int(vp["lookback_days"]),
             }
-            vp_source = "Supabase (`stock_volume_profile`)"
+            vp_source = "Supabase (`stock_volume_profile`, 250 phiên)"
         else:
             vp_levels = compute_volume_profile_from_ohlcv(sym_prices)
             if vp_levels is not None:
-                vp_source = f"Tính nhanh từ {vp_levels['lookback_days']} phiên OHLCV (bảng `stock_volume_profile` đang trống)"
+                vp_source = f"Tính nhanh từ {vp_levels['lookback_days']} phiên OHLCV gần nhất"
 
         if vp_levels is not None:
             fig_candle.add_hline(

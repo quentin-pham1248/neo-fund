@@ -4,7 +4,7 @@
 > **Phân loại doanh nghiệp:** `NON_FINANCIAL` (Phi tài chính — Cảng biển & Logistics)
 > **Nhóm danh mục neo-fund:** `CORE` (`CORE_DIAMOND10_HPG_EW`, tỷ trọng mục tiêu **10% sleeve Core / 4% toàn quỹ**)
 > **Kỳ dữ liệu cơ bản (Supabase):** FY2021–FY2025, Q4/2025 & Q1–Q3/2026 (`financial_fundamentals`, `report_date` mới nhất `2026-09-30`)
-> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-16` (`market_prices_daily`, 1.483 phiên)
+> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-21` (`market_prices_daily`, 1.483 phiên)
 > **Ngày lập báo cáo:** `2026-12-21`
 
 ---
@@ -13,9 +13,9 @@
 
 | Chỉ tiêu nhanh | Giá trị | Nguồn kiểm chứng Supabase |
 | :--- | :---: | :--- |
-| Giá đóng cửa (`2026-12-16`) | **49,600 VND** | `market_prices_daily` |
+| Giá đóng cửa (`2026-12-21`) | **47,500 VND** | `market_prices_daily` |
 | Số CP lưu hành (Q3/2026) | **649.34 triệu CP** | `raw_json->'statistics'->>'numberOfSharesMktCap'` *(sau CP thưởng 50% `2026-10-07` + ESOP 1.5%)* |
-| Vốn hóa ước tính tại `2026-12-16` | **32,207.3 tỷ VND** | `49,600 × 649.34M` |
+| Vốn hóa ước tính tại `2026-12-21` | **30,843.7 tỷ VND** | `47,500 × 649.34M` |
 | Doanh thu thuần TTM / LNST CĐ mẹ TTM | **7,048.6 / 2,694.5 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`isa3`, `isa22`) |
 | `P/E` (**ex-MI**) / `P/B` (**ex-MI**) | **11.95x / 2.27x** | EPS TTM (ex-MI) **4,150 VND**; BVPS (ex-MI) Q3/2026 **21,858 VND** (`bsa210` = 2,115.2 tỷ, 12.97% VCSH) |
 | `EV/EBITDA` (Vietcap Q3/2026 / ước tính lại) | **16.08x / 13.31x** | `statistics.evToEbitda`; tính lại = (vốn hóa − tiền ròng) / EBITDA TTM 2,218.1 tỷ |
@@ -140,19 +140,19 @@ GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (*
 
 ---
 
-## 3. Phân tích Kỹ thuật & Volume Profile (`2026-12-16`)
+## 3. Phân tích Kỹ thuật & Volume Profile (`2026-12-21`)
 
 ### 3.1. Xu hướng, Động lượng, Thanh khoản & Sức mạnh Tương đối
 
 | Chỉ báo | `GMD` | `VNINDEX` | Chênh lệch / Nhận xét |
 | :--- | :---: | :---: | :--- |
-| Giá đóng cửa (`2026-12-16`) | **49,600** | 1,657.60 | — |
-| `MA20` / `MA50` / `MA100` / `MA200` | 49,438 / 51,923 / 64,462 / 70,187 | 1,667 / 1,706 / 1,741 / 1,771 | GMD **trên `MA20` (+0.33%)**, dưới `MA50` -4.47%; `MA100` -23.05%, `MA200` -29.33% *(bị nhiễu bởi CP thưởng 50%)* |
-| Đỉnh / Đáy 52 tuần | 89,500 / 46,950 | 1,933 / 1,586 | Drawdown hiển thị **-44.58%** (≈ **-16.9%** sau quy đổi ÷1.5); đáy 46,950 là giá thực sau chia |
+| Giá đóng cửa (`2026-12-21`) | **47,500** | 1,618.66 | — |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 49,115 / 51,574 / 51,633 / 50,692 | 1,659 / 1,700 / 1,740 / 1,768 | GMD **trên `MA20` (+0.33%)**, dưới `MA50` -4.47%; `MA100` -23.05%, `MA200` -29.33% *(bị nhiễu bởi CP thưởng 50%)* |
+| Đỉnh / Đáy 52 tuần (đã ĐC) | 57,987 / 37,578 | 1,933 / 1,586 | Drawdown **-18.09%** từ đỉnh 52W, cách đáy 52W **+26.40%** (theo `adj_close`) |
 | `RSI(14)` (SMA) | **55.03** | 59.37 | Trung tính, cân bằng |
 | `ATR(14)` / Biến động 1 năm | **1,304 VND (2.63%)** / **33.60%** | 23 pts (1.41%) / 19.61% | Biến động gấp ~1.7x thị trường |
 | Lợi suất `1W` / `1M` / `3M` | **+1.22% / -6.94% / -2.88%** | -0.86% / -4.57% / -9.06% | 1W +2.08 pt, 3M **+6.18 pt**; kém 1M (-2.37 pt) |
-| Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -5.59% / **+25.50%** / **+31.99%** / +35.48% | -8.23% / -7.11% / -2.43% / +47.42% | **Dẫn đầu rổ Core:** YTD **+32.61 pt**, 1Y **+34.42 pt**; kém VNINDEX 3Y (-11.94 pt) |
+| Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -5.76% / +20.19% / +24.47% / +32.56% | -12.88% / -9.29% / -3.60% / +45.28% | **Dẫn đầu rổ Core:** YTD **+32.61 pt**, 1Y **+34.42 pt**; kém VNINDEX 3Y (-11.94 pt) |
 | Thanh khoản TB `20D` / `60D` (KL; GT) | 3.02M CP; 93.91 tỷ / 3.05M CP; 100.02 tỷ | 646.5M / 674.1M CP | GT 20D ≈ 94% của 60D; KL cột `volume` gồm giao dịch thỏa thuận (xem 3.3) |
 | Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **-24.33 / -597.25 / -1,087.77 tỷ** | -14,462 / -44,341 / -135,231 tỷ | Bán ròng nhẹ 20D; áp lực bán chủ yếu rơi vào 40 phiên trước; 9 phiên gần nhất mua ròng +127.6 tỷ |
 
@@ -162,11 +162,11 @@ GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (*
 
 | Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
 | :--- | :---: | :--- | :--- |
-| **60 phiên** | **48,563 – 50,175** (26.39%) | 53,400–55,013 (23.67%); 51,788–53,400 (16.90%); 50,175–51,788 (12.37%); 77,588–79,200 (6.54%, pre-split ≈ 51.7–52.8k) | Cụm 48.6–55.0k chiếm **79.3%** KL 60D → thị trường đã tái lập vùng cân bằng sau chia; giá 49,600 nằm **ngay tại POC**; cản kế tiếp 53.4–55.0k (23.67%) |
-| **120 phiên** | **76,743 – 78,495** (16.69%) *(quy đổi ≈ 51.2–52.3k)* | 48,703–50,455 (14.35%); 50,455–52,208 (13.11%); 74,990–76,743 (11.96%, quy đổi ≈ 50.0–51.2k); 53,960–55,713 (11.04%) | Sau quy đổi, hai nửa pre/post-split **hội tụ ở 48.7–52.3k (~56% KL)** → vùng pivot trung hạn; 53.9–55.7k là vùng cản tiếp theo |
-| **250 phiên (1Y)** | **76,735 – 78,863** (16.78%) *(quy đổi ≈ 51.2–52.6k)* | 74,608–76,735 (11.39%, ≈ 49.7–51.2k); 72,480–74,608 (10.30%, ≈ 48.3–49.7k); 53,333–55,460 (7.98%); 49,078–51,205 (7.35%) | Các bin cũ 72.5–78.9k (38.47%) tương đương ≈ **48.3–52.6k** sau quy đổi — trùng với vùng giá hiện tại; không có "cung kẹp" cao hơn giá, ngoài cụm 53.3–55.5k |
+| **60 phiên** | **51,969 – 52,425** (15.08%) | 49,688–50,144 (10.97%); 54,250–54,706 (10.43%); 50,600–51,056 (9.29%) | Cụm 48.6–55.0k chiếm **79.3%** KL 60D → thị trường đã tái lập vùng cân bằng sau chia; giá 49,600 nằm **ngay tại POC**; cản kế tiếp 53.4–55.0k (23.67%) |
+| **120 phiên** | **50,733 – 51,284** (16.72%) | 51,836–52,387 (14.69%); 52,387–52,938 (10.36%); 49,631–50,182 (9.17%) | Sau quy đổi, hai nửa pre/post-split **hội tụ ở 48.7–52.3k (~56% KL)** → vùng pivot trung hạn; 53.9–55.7k là vùng cản tiếp theo |
+| **250 phiên (1Y)** | **50,334 – 51,184** (14.36%) | 52,034–52,885 (11.79%); 51,184–52,034 (10.98%); 47,783–48,633 (9.58%) | Các bin cũ 72.5–78.9k (38.47%) tương đương ≈ **48.3–52.6k** sau quy đổi — trùng với vùng giá hiện tại; không có "cung kẹp" cao hơn giá, ngoài cụm 53.3–55.5k |
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-16`)
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
 
 | Ngày | Open | High | Low | Close | KL (CP)‡ | GT khớp (tỷ) | Khối ngoại ròng (tỷ) |
 | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -179,7 +179,7 @@ GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (*
 | `2026-12-11` | 48,450 | 48,800 | 48,000 | 48,000 | 680,205 | 28.02 | +5.91 |
 | `2026-12-14` | 48,800 | 49,050 | 48,200 | 48,700 | 4,387,948 | 39.52 | +29.29 |
 | `2026-12-15` | 48,900 | 49,350 | 48,700 | 49,350 | 7,940,115 | 43.25 | +17.26 |
-| `2026-12-16` | 49,400 | 49,800 | 49,000 | 49,600 | 908,000 | *chưa đồng bộ* | *chưa đồng bộ* |
+| `2026-12-21` | 49,400 | 49,800 | 49,000 | 49,600 | 908,000 | *chưa đồng bộ* | *chưa đồng bộ* |
 
 *‡Cột KL (`volume`) có thể gồm giao dịch thỏa thuận; so với GT khớp lệnh (`total_match_value`) chênh rất lớn vào `12-10`, `12-14`, `12-15`: ví dụ `12-15` KL 7.94M CP nhưng GT khớp chỉ 43.25 tỷ (≈ 0.88M CP ở giá ~49,350) → ước tính ~7.06M CP (~348 tỷ) khả năng là giao dịch thỏa thuận (cần xác minh). VSA dưới đây ưu tiên GT khớp lệnh.*
 
@@ -187,7 +187,7 @@ GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (*
 - **Phiên `12-09` — Spring/Shakeout thành công:** quét xuống **47,350** (-2.4% so với đóng cửa trước 48,500) rồi đóng **49,000** (80.5% biên độ), GT khớp **85.54 tỷ (gấp 2.0x TB 9 phiên 43.9 tỷ)**, khối ngoại +3.4 tỷ → cung giá thấp bị hấp thụ mạnh, tạo nền cho nhịp tăng sau đó.
 - **`12-10` → `12-11` — No Supply rồi thử cung:** GT khớp co về **28.7 và 28.0 tỷ (≈ 30% TB 20D 93.9 tỷ)** trong biên độ hẹp 48,000–49,100; phiên `12-11` đóng đúng đáy 48,000 nhưng thanh khoản cực thấp → không có lực bán chủ động; khối ngoại vẫn mua ròng +9.9 / +5.9 tỷ.
 - **`12-14` → `12-16` — Chuyển động cầu có chủ đích:** giá tăng 48,700 → 49,350 → **49,600** (đóng cửa cao nhất trong 10 phiên, sát đỉnh phiên 49,800), khối ngoại mua ròng **+29.3 tỷ** (`12-14`, lớn nhất kỳ) và **+17.3 tỷ** (`12-15`); KL thỏa thuận lớn ở `12-14/12-15` hàm ý có dòng vốn tổ chức dịch chuyển cổ phiếu — **tích cực nhưng cần quan sát tính liên tục** vì GT khớp lệnh vẫn mỏng.
-- **Tổng 9 phiên đủ dữ liệu:** khối ngoại **mua ròng +127.6 tỷ (8/9 phiên dương)**, GT khớp TB **43.9 tỷ/phiên** (≈ 47% TB 20D) → nhịp tăng chưa có xác nhận bằng thanh khoản khớp lệnh; điều kiện bứt phá cần GT ≥ ~90–100 tỷ/phiên. *(Ngày `2026-12-16` chưa có `val_b`/`fn_b` trong snapshot Supabase.)*
+- **Tổng 9 phiên đủ dữ liệu:** khối ngoại **mua ròng +127.6 tỷ (8/9 phiên dương)**, GT khớp TB **43.9 tỷ/phiên** (≈ 47% TB 20D) → nhịp tăng chưa có xác nhận bằng thanh khoản khớp lệnh; điều kiện bứt phá cần GT ≥ ~90–100 tỷ/phiên. *(Ngày `2026-12-21` chưa có `val_b`/`fn_b` trong snapshot Supabase.)*
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
