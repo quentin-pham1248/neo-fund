@@ -1,9 +1,9 @@
 {
   "metadata": {
-    "generated_at": "2026-12-23T08:15:32.250589+00:00",
+    "generated_at": "2026-12-24T01:21:44.395138+00:00",
     "base_nav": 10000.0,
-    "verified_days": 2,
-    "latest_hash": "4dfb42d1a210318b32f770d53a14665e609428c1e9c8655d5c4d0b407c66fbac",
+    "verified_days": 3,
+    "latest_hash": "5d7187cc55f76122403aea62ffa1dc19aaf775202c54eddfc3b9baa056127bce",
     "source": "supabase"
   },
   "series": [
@@ -34,6 +34,20 @@
       "fuevfvnd_drawdown_pct": -0.35,
       "prev_hash": "76d9c9968db059aead7fd88c13aa1eb4a0d8a8298e5093f78c0120d8330d9365",
       "hash": "4dfb42d1a210318b32f770d53a14665e609428c1e9c8655d5c4d0b407c66fbac"
+    },
+    {
+      "date": "2026-12-23",
+      "nav_per_unit": 10000.0,
+      "twr_pct": 0.0,
+      "core_twr_pct": 0.0,
+      "satellite_twr_pct": 0.0,
+      "vnindex_pct": -0.81,
+      "fuevfvnd_pct": -1.43,
+      "drawdown_pct": 0.0,
+      "vnindex_drawdown_pct": -0.87,
+      "fuevfvnd_drawdown_pct": -1.43,
+      "prev_hash": "4dfb42d1a210318b32f770d53a14665e609428c1e9c8655d5c4d0b407c66fbac",
+      "hash": "5d7187cc55f76122403aea62ffa1dc19aaf775202c54eddfc3b9baa056127bce"
     }
   ]
 }
