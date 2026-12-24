@@ -350,6 +350,7 @@ with tab_overview:
                 markers=True,
                 labels={"trade_date": "Ngày", "norm_pct": "Thay đổi (%)", "symbol": "Chỉ số"},
             )
+            fig_idx.update_traces(line_shape="spline", line_smoothing=0.8)
             fig_idx.add_hline(y=0, line_dash="dash", line_color="#8c959f", line_width=1)
             fig_idx.update_layout(**PLOTLY_LAYOUT, height=360)
             st.plotly_chart(fig_idx, use_container_width=True)
