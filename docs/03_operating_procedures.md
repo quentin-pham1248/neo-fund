@@ -51,9 +51,9 @@ Quy trình vận hành của **neo-fund** được chuẩn hóa theo 5 chu kỳ 
 
 ---
 
-## 5. SOP-05: Tái cân bằng Danh mục (Định kỳ mỗi 4 tuần)
-- **Thực hiện vào cuối tuần thứ 4 của mỗi chu kỳ:**
-  1. Tầng 1 đo tỷ trọng thực tế so với cấu trúc chuẩn (`40% Core CORE_DIAMOND10_HPG_EW` gồm 10 mã đều 10%/mã: `MWG, GMD, FPT, TCB, MBB, VPB, HDB, REE, ACB, HPG`; `60% Satellite` gồm `20%–30% Ngân hàng` hoặc `0%` nếu Risk-Off, trần `10%`/mã chỉ áp dụng cho `SATELLITE`, tỷ lệ Margin).
-  2. Nếu tỷ lệ `40:60` lệch ngưỡng `±5%` hoặc mã `SATELLITE` tăng vượt trần `10%` vốn tự có: dùng `fund transfer-cash --from ... --to ... --amount ...` để điều chuyển vốn nội bộ (trung lập với TWR) và tái cân bằng rổ Core qua `fund sync-core-basket`.
+## 5. SOP-05: Tái cân bằng Danh mục (Định kỳ mỗi 4 tuần — Toàn bộ danh mục gồm cả Core)
+- **Thực hiện vào cuối tuần thứ 4 của mỗi chu kỳ (áp dụng đồng nhất cho cả `CORE` và `SATELLITE`):**
+  1. Tầng 1 đo tỷ trọng thực tế so với cấu trúc chuẩn (`40% Core CORE_DIAMOND10_HPG_EW` gồm 10 mã đều 10%/mã: `MWG, GMD, FPT, TCB, MBB, VPB, HDB, REE, ACB, HPG` với biên độ lệch nội bộ `±2.5%`; `60% Satellite` gồm `20%–30% Ngân hàng` hoặc `0%` nếu Risk-Off, trần `10%`/mã chỉ áp dụng cho `SATELLITE`, tỷ lệ Margin).
+  2. Nếu tỷ lệ `40:60` lệch ngưỡng `±5%` hoặc bất kỳ mã nào trong `CORE` lệch biên `±2.5%` so với mục tiêu `10%` hoặc mã `SATELLITE` tăng vượt trần `10%` vốn tự có: dùng `fund transfer-cash --from ... --to ... --amount ...` để điều chuyển vốn nội bộ (trung lập với TWR) và tái cân bằng rổ Core qua `fund sync-core-basket`.
   3. Rà soát và loại bỏ các mã Satellite yếu hơn `VNINDEX` (laggard pruning).
   4. Tự động chạy `funds_sync.yml` (`fund sync-funds`) theo chu kỳ mỗi 4 tuần để cập nhật lịch sử top 10 cổ phiếu nắm giữ lớn nhất theo từng tháng của các quỹ cổ phiếu làm cơ sở tham khảo (yêu cầu `VIETCAP_ACCESS_TOKEN` còn hạn).

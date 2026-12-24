@@ -1,7 +1,7 @@
 {
   "basket_id": "CORE_DIAMOND10_HPG_EW",
   "effective_from": "2026-12-21",
-  "rebalance_frequency": "QUARTERLY",
+  "rebalance_frequency": "EVERY_4_WEEKS",
   "drift_band_pct": 2.5,
   "shadow_benchmark_symbol": "FUEVFVND",
   "market_benchmark_symbol": "VNINDEX",
