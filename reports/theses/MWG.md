@@ -167,6 +167,7 @@ MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023
 | **60 phiên** | **74,296 – 74,725** (8.88%) | 76,012–76,442 (8.51%); 75,583–76,012 (7.25%); 68,717–69,146 (6.82%) | 5 cụm top = **49.9%** KL nằm trong dải 72.1–76.3k, **toàn bộ phía trên giá `70,400`** → cung treo gần, trùng `MA200` (76,271) |
 | **120 phiên** | **70,679 – 71,444** (11.35%) | 71,444–72,210 (11.32%); 72,975–73,740 (10.04%); 69,914–70,679 (8.80%) | POC 120D sát phía trên (**+2.2% → +3.5%**), cùng `MA50`/`MA100` ≈ 72.4–72.6k → **kháng cự lõi** |
 | **250 phiên (1Y)** | **73,647 – 74,938** (9.23%) | 74,938–76,230 (8.33%); 83,979–85,271 (8.00%); 81,396–82,688 (7.03%) | Phân bố **rộng, không có cụm vượt trội** (POC chỉ 10.02%); khối kẹp hàng cũ 84.8–88.0k (17.1%) cách giá hiện tại +20–25% |
+| **500 phiên (2Y)** | **74,962 – 77,357** (12.24%) | 77,357–79,753 (8.65%); 72,567–74,962 (7.45%) | Cụm cân bằng 2 năm tập trung quanh **72,567–79,753** (~28.3% KL) |
 
 *Lưu ý: bảng `public.stock_volume_profile` chưa có bản ghi cho `MWG`; `POC`/`HVN` được tính từ lịch sử OHLCV trên Supabase. Phía dưới giá hiện tại **không có cụm HVN nào trong top 5 của cả 3 khung** → hỗ trợ khối lượng mỏng, cần dựa vào mốc giá (67.0–67.5k, 62.5k).*
 

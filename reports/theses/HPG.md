@@ -164,6 +164,7 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
 | **60 phiên** | **20,519 – 20,625** (10.21%) | 20,944–21,050 (9.99%); 21,156–21,262 (9.98%); 19,881–19,988 (9.89%) | Giá `19,900` nằm **ngay dưới POC**: 5 cụm top = **57.5%** KL nằm trong dải 19,988–21,263 → vùng cân bằng rất dày, kháng cự gần ở **20.4–21.3k** |
 | **120 phiên** | **20,962 – 21,142** (10.15%) | 21,142–21,321 (9.44%); 20,604–20,783 (9.12%); 20,783–20,962 (7.61%) | Cụm 20.0–21.7k chiếm ~52.8% KL 6 tháng; giá hiện tại bị kẹp ở **mép dưới** của khối cân bằng này |
 | **250 phiên (1Y)** | **23,828 – 24,126** (13.95%) | 23,529–23,828 (9.11%); 24,126–24,425 (9.04%); 24,723–25,022 (9.02%) | Cấu trúc **hai tầng (bimodal)**: vùng cung kẹp hàng **26.1–28.7k** (~43.8% KL năm, gồm cả giai đoạn trước khi điều chỉnh chia cổ phiếu) và nền mới 20.4–20.9k (7.59%) |
+| **500 phiên (2Y)** | **23,447 – 24,032** (16.54%) | 24,032–24,617 (10.34%); 24,617–25,202 (9.58%) | Vùng cân bằng lõi 2 năm tập trung tại **23,447–25,202** (~36.5% KL) |
 
 *Lưu ý: bảng `public.stock_volume_profile` chưa có bản ghi cho `HPG`; `POC`/`HVN` được tính từ lịch sử OHLCV trên Supabase.*
 
