@@ -17,13 +17,13 @@
 | Số CP lưu hành (Q3/2026) | **623.40 triệu CP** | `financial_fundamentals.raw_json->'statistics'->>'numberOfSharesMktCap'` |
 | Vốn hóa ước tính tại `2026-12-21` | **27,336.1 tỷ VND** | `43,850 × 623.40M` |
 | Doanh thu thuần TTM / LNST CĐ mẹ TTM | **11,044.3 / 2,753.5 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`financial_fundamentals`) |
-| `P/E` (ước tính tại 45,100, **ex-MI**) / `P/B` (**ex-MI**) | **10.21x / 1.25x** | EPS TTM (loại trừ CĐTS `isa21`): **~4,417 VND**; BVPS Q3/2026 (loại trừ CĐTS `bsa210`): **~36,148 VND** |
-| `EV/EBITDA` (Q3/2026 Vietcap / ước tính) | **8.61x / 6.80x** | `statistics.evToEbitda` (Q3/2026); tính lại bỏ lợi ích CĐTS |
+| `P/E` (ước tính tại `43,850`, **ex-MI**) / `P/B` (**ex-MI**) | **9.93x / 1.21x** | EPS TTM (loại trừ CĐTS `isa21`): **~4,417 VND**; BVPS Q3/2026 (loại trừ CĐTS `bsa210`): **~36,148 VND** |
+| `EV/EBITDA` (Q3/2026 Vietcap / ước tính) | **8.61x / 6.63x** | `statistics.evToEbitda` (Q3/2026); tính lại bỏ lợi ích CĐTS (`EV = 27,336.1 + 3,504.6`) |
 | Thanh khoản TB 20 phiên / 60 phiên | **28.92 / 26.27 tỷ VND/phiên** | `market_prices_daily.total_match_value` (đạt chuẩn ≥ 10–20 tỷ) |
 | Đồng thuận Quỹ tổ chức (`2026-11-30`) | **13 quỹ** nắm giữ | `analytics.v_fund_consensus_holdings` |
 
 **Luận điểm cốt lõi:**
-REE là cổ phiếu phòng thủ–tăng trưởng có bảng cân đối rất lành mạnh (`D/E = 0.68x`, `Net Debt / EBITDA = 0.75x`, tiền & đầu tư ngắn hạn gần 8.000 tỷ VND). Giai đoạn 2025–2026 đánh dấu sự phục hồi doanh thu (vượt mốc 11.000 tỷ TTM) nhưng đồng thời doanh nghiệp **bước vào chu kỳ đầu tư mới (Capex mở rộng mạnh)** với XDCB dở dang (`CIP`) tăng vọt lên **4.857 tỷ VND** trong Q3/2026 (+234% so với cuối 2024). Cổ phiếu đang chiết khấu **-39.22%** từ đỉnh 52 tuần về vùng định giá hợp lý (`P/B ex-MI ~ 1.25x`, `P/E ex-MI ~ 10.21x`), đang tạo nền tích lũy quanh **43.000–45.500 VND**.
+REE là cổ phiếu phòng thủ–tăng trưởng có bảng cân đối rất lành mạnh (`D/E = 0.68x`, `Net Debt / EBITDA = 0.75x`, tiền & đầu tư ngắn hạn gần 8.000 tỷ VND). Giai đoạn 2025–2026 đánh dấu sự phục hồi doanh thu (vượt mốc 11.000 tỷ TTM) nhưng đồng thời doanh nghiệp **bước vào chu kỳ đầu tư mới (Capex mở rộng mạnh)** với XDCB dở dang (`CIP`) tăng vọt lên **4.857 tỷ VND** trong Q3/2026 (+234% so với cuối 2024). Cổ phiếu đang chiết khấu **-32.04%** (đã điều chỉnh) từ đỉnh 52 tuần về vùng định giá hợp lý (`P/B ex-MI ~ 1.21x`, `P/E ex-MI ~ 9.93x`), đang tạo nền tích lũy quanh **42.500–45.500 VND**.
 
 ---
 
@@ -117,7 +117,7 @@ REE là cổ phiếu phòng thủ–tăng trưởng có bảng cân đối rất
 | `P/B` | 1.67x | 1.31x | 1.61x | 1.52x | 1.15x | 1.45x | **1.23x** |
 | `EV/EBITDA` | 11.76x | 6.24x | 8.43x | 8.99x | 7.29x | 8.54x | **8.61x** |
 
-  - Tại giá `45,100` (`2026-12-21`): `P/E (ex-MI)` = `45,100 / 4,417` ≈ **10.21x** (thấp hơn TB 5 năm 11.23x); `P/B (ex-MI)` = `45,100 / 36,148` ≈ **1.25x** (thấp hơn TB 5 năm 1.45x, cao hơn đáng kể so với mức gộp CĐTS `1.07x`); `EV/EBITDA` ước tính bỏ lợi ích CĐTS: `6.80x` (tham chiếu thận trọng Vietcap Q3/2026: `8.61x`).
+  - Tại giá `43,850` (`2026-12-21`): `P/E (ex-MI)` = `43,850 / 4,417` ≈ **9.93x** (thấp hơn TB 5 năm 11.23x); `P/B (ex-MI)` = `43,850 / 36,148` ≈ **1.21x** (thấp hơn TB 5 năm 1.45x, cao hơn đáng kể so với mức gộp CĐTS `1.04x`); `EV/EBITDA` ước tính bỏ lợi ích CĐTS: **`6.63x`** (tham chiếu thận trọng Vietcap Q3/2026: `8.61x`).
 - **Sự kiện doanh nghiệp (`corporate_events`, từ 2021):**
 
 | Ngày GDKHQ | Loại | Nội dung |
@@ -147,43 +147,42 @@ REE là cổ phiếu phòng thủ–tăng trưởng có bảng cân đối rất
 | Chỉ báo | `REE` | `VNINDEX` | Chênh lệch / Nhận xét |
 | :--- | :---: | :---: | :--- |
 | Giá đóng cửa (`2026-12-21`) | **43,850** | 1,618.66 | — |
-| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 44,662 / 45,704 / 45,966 / 49,196 | 1,659 / 1,700 / 1,740 / 1,768 | REE vừa vượt nhẹ `MA20` (+0.17%), còn dưới `MA50` (-1.44%) & `MA200` (-12.42%) |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 44,662 / 45,704 / 45,966 / 49,196 | 1,659 / 1,700 / 1,740 / 1,768 | REE dưới cả 4 đường MA: `MA20` **-1.82%**, `MA50` **-4.06%**, `MA100` **-4.60%**, `MA200` **-10.87%** |
 | Đỉnh / Đáy 52 tuần (đã ĐC) | 64,524 / 42,500 | 1,933 / 1,586 | Drawdown **-32.04%** từ đỉnh 52W, cách đáy 52W **+3.18%** (theo `adj_close`) |
-| `RSI(14)` (SMA) | **45.61** | 59.37 | Trung tính yếu, đang hồi từ vùng thấp |
-| `ATR(14)` / Biến động 1 năm | **879 VND (1.95%)** / **23.67%** | 23 pts (1.41%) / 19.61% | Biên độ biến động thấp, đặc trưng cổ phiếu phòng thủ |
+| `RSI(14)` (SMA) | **49.14** | 59.37 | Trung tính (tính đến `2026-12-21`) |
+| `ATR(14)` / Biến động 1 năm | **829 VND (1.89%)** / **23.67%** | 23 pts (1.41%) / 19.61% | Biên độ biến động thấp, đặc trưng cổ phiếu phòng thủ |
 | Lợi suất `1W` / `1M` / `3M` | **+1.92% / -7.11% / -0.44%** | -0.86% / -4.57% / -9.06% | **Vượt trội mạnh trong 3M (+8.62% vs VNINDEX)** và 1W (+2.78%) |
 | Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -14.36% / -16.00% / -18.15% / +20.98% | -12.88% / -9.29% / -3.60% / +45.28% | Tụt hậu trung-dài hạn do áp lực điều chỉnh 1H/2026 |
-| Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **-0.30 / +7.18 / +11.49 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Tích cực nổi bật**: khối ngoại gần như không bán ròng |
+| Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+3.96 / +0.77 / +16.04 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Tích cực nổi bật**: khối ngoại mua ròng nhẹ ở cả 3 khung (`20/20`, `60/60`, `250/250` phiên đủ dữ liệu) |
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-21`)
 
-*Lưu ý: Bảng `public.stock_volume_profile` trên Supabase hiện chưa có bản ghi cho `REE`; các vùng `POC` và cụm `HVN` dưới đây được tính trực tiếp từ lịch sử OHLCV trên Supabase.*
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | :---: | :---: | :---: | :--- | :--- | :--- |
+| **60D** | 44,716 | **47,668** | 48,604 | 44,716–46,156 (29.53%); 47,452–48,172 (16.80%); 43,996–44,140 (2.65%) | **42,700–43,708 (3.30%)**; 48,604–48,748 (0.84%); 49,756–49,900 (0.98%) | Giá `43,850` dưới `VAL` 60D; kháng cự ngắn `44.7–46.2k` (~29.5% KL) và `47.5–48.2k` |
+| **120D** | 44,712 | **45,423** | 48,346 | 44,870–46,450 (33.75%); 46,924–48,188 (25.35%) | **42,500–43,764 (2.66%)**; 48,504–48,820 (1.72%); 49,294–49,610 (1.82%) | 59.1% KL 6 tháng tập trung ở `44.9–48.2k` (`POC 120D` `45,423` sát `MA50` `45,704`) |
+| **250D (1Y)** | 47,786 | **53,292** | 62,762 | 52,191–53,953 (21.10%); 44,702–46,464 (13.47%); 46,905–48,226 (9.73%) | **42,500–43,821 (1.09%)**; 61,441–64,524 (3.89%); 58,798–59,679 (1.89%) | Giá dưới hẳn `VAL 250D`; cung kẹp lớn 1 năm ở `52.2–54.0k` (sau điều chỉnh chia CP 15%) |
+| **500D (2Y)** | 49,543 | **53,288** | 59,677 | 55,271–58,796 (31.22%); 52,187–54,830 (23.53%); 49,543–49,983 (2.87%) | **42,493–44,696 (2.58%)**; 60,118–64,524 (3.57%) | Toàn bộ `VAL–VAH` 2 năm (`49.5–59.7k`) nằm trên giá hiện tại; giá đang đứng trong `LVN` đáy `42.5–44.7k` |
 
-| Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **45,700 – 46,000** (11.09%) | 44,800–45,100 (9.07%); 48,100–48,400 (8.76%); 48,700–49,000 (7.74%) | Giá hiện tại (45,100) đang nằm ngay vùng đệm HVN 44–45k; kháng cự ngắn ở **47.0–48.8k** |
-| **120 phiên** | **45,792 – 46,121** (10.82%) | 47,108–47,438 (8.58%); 45,462–45,792 (7.55%); 46,450–46,779 (6.91%) | **44.9–45.7k là vùng cân bằng lõi 6 tháng** (~19.3% KL), hội tụ với `MA20` (45,025) |
-| **250 phiên (1Y)** | **52,594 – 53,512** (15.59%) | 45,253–46,171 (7.95%); 47,088–48,006 (7.28%); 56,265–57,183 (5.83%) | Cấu trúc **hai vùng phân phối khối lượng lớn (bimodal)**: nền mới 44–47k (~21.6%) và vùng kẹp hàng cũ 60–64k (~31.6%) |
-| **500 phiên (2Y)** | **56,693 – 57,812** (14.74%) | 52,218–53,337 (12.48%); 55,575–56,693 (9.67%) | Hỗ trợ/cân bằng 2 năm tại **55,575–57,812** (~24.4% KL) và **52,218–53,337** |
+**Nhận xét cấu trúc cung–cầu tại `2026-12-21`:** Giá đóng cửa **`43,850`** nằm **dưới `VAL` của cả 4 khung (`60D: 44,716`, `120D: 44,712`, `250D: 47,786`, `500D: 49,543`)**. Phía dưới ngay sát giá là **vùng `LVN` mỏng `42,500–43,821` (chỉ 1.1–3.3% KL)** → cần đặc biệt canh mốc hỗ trợ cứng `42,500` (đáy 52W) vì mất mốc này không còn đệm khối lượng gần. Phía trên, cụm **`HVN` lõi `44,700–48,200`** (hội tụ `POC 120D` `45,423` và `POC 60D` `47,668`) là kháng cự đầu tiên cần hấp thụ để quay lại Value Area.
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-08` → `2026-12-21`)
 
 | Ngày | Mở | Cao | Thấp | Đóng | KL (nghìn CP) | GT khớp (tỷ) | Ngoại ròng (tỷ) |
 | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `2026-12-03` | 44,050 | 44,600 | 43,900 | 44,200 | 526.1 | 23.26 | 0.00 |
-| `2026-12-04` | 43,900 | 44,400 | 43,700 | 43,900 | 402.6 | 17.73 | 0.00 |
-| `2026-12-07` | 44,000 | 44,300 | 43,950 | 44,050 | 381.8 | 16.85 | -0.12 |
 | `2026-12-08` | 44,200 | 44,450 | 43,300 | 43,300 | 638.5 | 27.87 | 0.00 |
 | `2026-12-09` | 43,300 | 44,250 | 42,700 | 44,250 | 615.3 | 26.78 | 0.00 |
 | `2026-12-10` | 44,250 | 44,650 | 44,000 | 44,250 | 292.3 | 12.07 | -0.10 |
 | `2026-12-11` | 44,000 | 44,150 | 43,850 | 43,850 | 254.8 | 11.20 | +0.12 |
 | `2026-12-14` | 44,250 | 44,850 | 43,900 | 44,550 | 396.1 | 17.59 | -0.45 |
 | `2026-12-15` | 44,700 | 44,950 | 44,400 | 44,600 | 280.3 | 12.56 | +0.10 |
-| `2026-12-21` | 44,600 | 45,550 | 44,400 | 45,100 | 330.8 | *N/A* | *N/A* |
+| `2026-12-16` | 44,600 | 45,550 | 44,400 | 45,100 | 332.5 | 15.02 | 0.00 |
+| `2026-12-17` | 45,100 | 45,750 | 45,000 | 45,350 | 296.9 | 13.47 | -0.13 |
+| `2026-12-18` | 45,300 | 45,450 | 44,600 | 44,600 | 293.3 | 13.20 | +0.18 |
+| `2026-12-21` | 44,600 | 44,600 | 43,750 | **43,850** | 365.6 | 16.12 | +0.26 |
 
-- Phiên `2026-12-08` giảm về `43,300` (KL `638k`), phiên `2026-12-09` quét đáy **`42,700`** (sát đáy 52W `42,500`) nhưng **rút chân đóng cao nhất phiên tại `44,250`** (KL `615k`) — mang đặc điểm **Spring / Shakeout** hấp thụ cung giá thấp.
-- Hai phiên `2026-12-10` và `2026-12-11` biên độ hẹp, thanh khoản cạn dần (`292k` và `255k` CP — dưới ½ TB 20 phiên `644k`) → tín hiệu **No Supply** tích cực.
-- Ba phiên `2026-12-14` → `2026-12-21` tăng dần từ `43,850` lên **`45,100`**, vượt nhẹ `MA20` (`45,025`), nhưng khối lượng (`280k–396k`) vẫn thấp hơn trung bình → cần thêm một phiên xác nhận có dòng tiền (`KL > 700k–900k`) để bứt qua vùng 46–47k.
+- **Dòng tiền khối ngoại 10 phiên:** Tổng khối ngoại **gần như cân bằng tuyệt đối (`-0.01 tỷ VND`, đủ `10/10` phiên)**. Đáng chú ý trong 2 phiên giảm `12-18` và `12-21`, khối ngoại **đều mua ròng nhẹ (`+0.18` và `+0.26 tỷ`)**, còn phiên xả lớn nhất chỉ **`-0.45 tỷ` (`12-14`)** → áp lực bán chủ động từ khối ngoại bằng không (tiếp nối xu hướng mua ròng `+3.96 tỷ` trong 20D).
+- **Thử lại `MA50` không thành công (`12-17` → `12-21`):** Sau khi hồi lên `45,350` (`12-17`, chạm `45,750` sát `POC 120D`/`MA50`), REE điều chỉnh 2 phiên về **`43,850 VND`** (`12-21`) với khối lượng thấp (`293.3k–365.6k CP`, GT khớp `13.20–16.12 tỷ`). Cấu trúc đáy `42,500–43,750` chưa bị xuyên thủng và cung bán tháo không xuất hiện.
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
@@ -197,7 +196,7 @@ REE là cổ phiếu phòng thủ–tăng trưởng có bảng cân đối rất
 ## 4. Rủi ro & Đề xuất Vận hành cho `neo-fund`
 
 1. **Rủi ro trọng yếu:** (i) Rủi ro tiến độ và hiệu suất sinh lời của các dự án mới (`CIP` tăng mạnh lên 4.857 tỷ); (ii) Biến động thủy văn ảnh hưởng biên lợi nhuận mảng thủy điện; (iii) Áp lực kẹp hàng vùng `60,000–63,000` (chiếm >31% KL năm).
-2. **Đề xuất vị thế (`CORE`):** **ĐẠT CHUẨN GIỮ TRONG `WATCHLIST` & RỔ CORE (`10%` sleeve Core)**. Định giá `P/B (ex-MI) ~ 1.25x` cùng dòng tiền `CFO` mạnh và tín hiệu `Spring` + `No Supply` ở vùng đáy 42.5–45k phù hợp để **tích lũy/tái cân bằng theo tỷ trọng mục tiêu**.
+2. **Đề xuất vị thế (`CORE`):** **ĐẠT CHUẨN GIỮ TRONG `WATCHLIST` & RỔ CORE (`10%` sleeve Core)**. Định giá `P/B (ex-MI) ~ 1.21x` cùng dòng tiền `CFO` mạnh và tín hiệu `Spring` + `No Supply` ở vùng đáy 42.5–45k phù hợp để **tích lũy/tái cân bằng theo tỷ trọng mục tiêu**.
 
 ---
 
@@ -205,4 +204,4 @@ REE là cổ phiếu phòng thủ–tăng trưởng có bảng cân đối rất
 
 | Kỳ BCTC | Ngày cập nhật | Fair Value / Định giá tham chiếu | Trạng thái | Ghi chú |
 | :---: | :---: | :--- | :---: | :--- |
-| Q3/2026 | `2026-12-21` | `P/B (ex-MI) ~ 1.25x`, `P/E (ex-MI) ~ 10.21x` (giá `45,100`) | **Active (`CORE`)** | Đã cập nhật loại trừ lợi ích CĐTS (`bsa210 = 3,844.4 tỷ`, `isa21`); chờ Q4/2026 |
+| Q3/2026 | `2026-12-21` | `P/B (ex-MI) ~ 1.21x`, `P/E (ex-MI) ~ 9.93x`, `EV/EBITDA ~ 6.63x` (giá `43,850`) | **Active (`CORE`)** | Đồng bộ chuẩn giá đóng cửa `2026-12-21`, `% MA`, `RSI(14)`, `ATR(14)` và VSA 10 phiên; loại trừ CĐTS (`bsa210 = 3,844.4 tỷ`, `isa21`); chờ Q4/2026 |

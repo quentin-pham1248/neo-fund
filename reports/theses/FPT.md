@@ -17,8 +17,8 @@
 | Số CP lưu hành (Q3/2026) | **1,885.73 triệu CP** | `raw_json->'statistics'->>'numberOfSharesMktCap'` (đã gồm CP thưởng 10%) |
 | Vốn hóa ước tính tại `2026-12-21` | **88,723.6 tỷ VND** | `47,050 × 1,885.73M` |
 | Doanh thu thuần TTM / LNST CĐ mẹ TTM | **60,248.1 / 10,287.6 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`isa3`, `isa22`) |
-| `P/E` (**ex-MI**) / `P/B` (**ex-MI**) | **8.75x / 2.10x** | EPS TTM (ex-MI) **5,455 VND**; BVPS (ex-MI) Q3/2026 **22,736 VND** (`bsa210` = 1,165.8 tỷ, 2.65% VCSH) |
-| `EV/EBITDA` (Vietcap Q3/2026 / ước tính lại) | **9.19x / 6.99x** | `statistics.evToEbitda`; tính lại = (vốn hóa + nợ ròng âm) / EBITDA TTM 11,128.0 tỷ |
+| `P/E` (**ex-MI**) / `P/B` (**ex-MI**) | **8.63x / 2.07x** | EPS TTM (ex-MI) **5,455 VND**; BVPS (ex-MI) Q3/2026 **22,736 VND** (`bsa210` = 1,165.8 tỷ, 2.65% VCSH) |
+| `EV/EBITDA` (Vietcap Q3/2026 / ước tính lại) | **9.19x / 6.87x** | `statistics.evToEbitda`; tính lại = (vốn hóa `88,723.6` + nợ ròng âm `-12,230.6`) / EBITDA TTM `11,128.0` tỷ |
 | Thanh khoản TB 20 phiên / 60 phiên | **631.03 / 482.94 tỷ VND/phiên** | `market_prices_daily.total_match_value` (đạt chuẩn thanh khoản rổ Core) |
 | Đồng thuận Quỹ tổ chức (`2026-11-30`) | **34 quỹ** nắm giữ | `analytics.v_fund_consensus_holdings` |
 
@@ -104,13 +104,13 @@ FPT vẫn là doanh nghiệp phi tài chính có chất lượng sinh lời cao 
 2. **Chất lượng dòng tiền TTM yếu hơn lợi nhuận:** `CFO` TTM **5,060.4 tỷ** chỉ bằng **0.49x** LNST CĐ mẹ TTM (FY2021–FY2025: 1.35x / 0.95x / 1.47x / 1.49x / 1.08x). Nguyên nhân chính là **`CFO` âm -2,847.8 tỷ ở Q1/2026** (tín hiệu vốn lưu động: `DSO` 67.6 ngày, `DPO` 22.0 ngày); hai quý sau phục hồi **+1,702.1 tỷ (Q2)** và **+2,097.6 tỷ (Q3)**. `FCF` TTM vẫn dương **+2,059.3 tỷ** và `FCF` dương ở cả 5 năm FY2021–FY2025 và TTM.
 3. **Capex ổn định ở mức ~3.000–5.000 tỷ/năm; `CIP` thấp:** `CIP` chỉ 1,131.0 tỷ (Q3/2026, giảm so với 2,559.8 tỷ FY2024) — FPT không ở trong chu kỳ xây dựng cơ bản nặng; Capex quý 2026: -589.1 / -747.4 / -692.3 tỷ.
 4. **Khả năng trả lãi dư dả:** `ICR` TTM **11.01x** (FY2024 đỉnh 19.05x); lãi vay quý 2026 chỉ 179.5–220.4 tỷ so với EBIT TTM 9,021.2 tỷ.
-5. **Chính sách cổ tức bền vững** (`corporate_events`): **2 đợt × 1,000 VND tiền mặt/năm** (≈ **4.19%** trên giá 47,750) + cổ phiếu thưởng 10–20% hằng năm; chi tiết ở mục 2.4.
+5. **Chính sách cổ tức bền vững** (`corporate_events`): **2 đợt × 1,000 VND tiền mặt/năm** (≈ **4.25%** trên giá `47,050`) + cổ phiếu thưởng 10–20% hằng năm; chi tiết ở mục 2.4.
 
 ### 2.4. Định giá (Loại trừ Lợi ích CĐ thiểu số — ex-MI), Sự kiện Doanh nghiệp & Đồng thuận Quỹ tổ chức
 
 - **Công thức chuẩn `neo-fund` (bắt buộc loại trừ lợi ích cổ đông không kiểm soát):**
-  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = (2,509.5 + 2,487.4 + 2,567.6 + 2,723.1) / 1,885.73M` = **5,455 VND** → `P/E (ex-MI) = 47,750 / 5,455 =` **8.75x** *(nếu cộng cả lợi ích CĐTS `isa21` TTM = 483.8 tỷ: EPS 5,712 VND, P/E 8.36x)*.
-  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = (44,039.4 - 1,165.8) / 1,885.73M` = **22,736 VND** → `P/B (ex-MI) = 47,750 / 22,736 =` **2.10x** *(gộp CĐTS: BVPS 23,354 VND, P/B 2.04x; `bsa210` chiếm chỉ 2.65% VCSH ở Q3/2026 so với 16.61% cuối FY2025 → chênh lệch ex-MI vs gộp gần như biến mất sau tái cấu trúc)*.
+  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = (2,509.5 + 2,487.4 + 2,567.6 + 2,723.1) / 1,885.73M` = **5,455 VND** → `P/E (ex-MI) = 47,050 / 5,455 =` **8.63x** *(nếu cộng cả lợi ích CĐTS `isa21` TTM = 483.8 tỷ: EPS 5,712 VND, P/E 8.24x)*.
+  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = (44,039.4 - 1,165.8) / 1,885.73M` = **22,736 VND** → `P/B (ex-MI) = 47,050 / 22,736 =` **2.07x** *(gộp CĐTS: BVPS 23,354 VND, P/B 2.01x; `bsa210` chiếm chỉ 2.65% VCSH ở Q3/2026 so với 16.61% cuối FY2025 → chênh lệch ex-MI vs gộp gần như biến mất sau tái cấu trúc)*.
 - **So sánh lịch sử định giá (Vietcap `statistics`, đầu kỳ vs hiện tại):**
 
 | Chỉ số | FY2021 | FY2022 | FY2023 | FY2024 | FY2025 | Q4/2025 | Q1/2026 | Q2/2026 | Q3/2026 | Min–Max / TB FY2021–25 |
@@ -119,8 +119,8 @@ FPT vẫn là doanh nghiệp phi tài chính có chất lượng sinh lời cao 
 | `P/B` Vietcap | 3.89x | 5.01x | 7.76x | 4.73x | 2.27x | 3.51x | 3.09x | 2.69x | **2.14x** | 2.27x–7.76x / 4.73x |
 | `EV/EBITDA` Vietcap | 11.97x | 12.91x | 18.57x | 11.24x | 6.73x | 10.41x | 9.90x | 9.59x | **9.19x** | 6.73x–18.57x / 12.28x |
 
-  - `P/E (ex-MI) 8.75x` thấp hơn **~53%** so với trung bình FY2021–FY2025 (18.54x) và thấp hơn **~71%** so với đỉnh FY2023 (29.96x); khớp sát Vietcap Q3/2026 (`8.89x`). `P/B (ex-MI) 2.10x` thấp hơn trung bình 4.73x (**-56%**) trong khi `ROE` vẫn 26.02% → mức `P/B` thấp nhất 6 năm gắn với `ROE` thuộc nhóm cao nhất thị trường.
-  - `EV/EBITDA`: Vietcap Q3/2026 `9.19x`; ước tính lại ở giá 47,750 (EV = vốn hóa 90,043.6 − tiền ròng 12,230.6 = 77,813.0 tỷ; EBITDA TTM 11,128.0 tỷ) = **6.99x** (7.10x nếu cộng `bsa210`). *Lưu ý: giá trị năm FY2025 (8.85x / 2.27x / 6.73x) của Vietcap lệch so với số snapshot Q4/2025 (13.62x / 3.51x / 10.41x) do cách lấy giá tham chiếu khác nhau — dùng khoảng FY làm tham chiếu thô, ưu tiên số quý và số tự tính.*
+  - `P/E (ex-MI) 8.63x` thấp hơn **~53%** so với trung bình FY2021–FY2025 (18.54x) và thấp hơn **~71%** so với đỉnh FY2023 (29.96x); khớp sát Vietcap Q3/2026 (`8.89x`). `P/B (ex-MI) 2.07x` thấp hơn trung bình 4.73x (**-56%**) trong khi `ROE` vẫn 26.02% → mức `P/B` thấp nhất 6 năm gắn với `ROE` thuộc nhóm cao nhất thị trường.
+  - `EV/EBITDA`: Vietcap Q3/2026 `9.19x`; ước tính lại ở giá `47,050` (EV = vốn hóa `88,723.6` − tiền ròng `12,230.6` = `76,493.0` tỷ; EBITDA TTM `11,128.0` tỷ) = **6.87x** (6.98x nếu cộng `bsa210`). *Lưu ý: giá trị năm FY2025 (8.85x / 2.27x / 6.73x) của Vietcap lệch so với số snapshot Q4/2025 (13.62x / 3.51x / 10.41x) do cách lấy giá tham chiếu khác nhau — dùng khoảng FY làm tham chiếu thô, ưu tiên số quý và số tự tính.*
 - **Sự kiện doanh nghiệp (`corporate_events`, 2021 → 2026) — số CP Vietcap điều chỉnh hồi tố:** `numberOfSharesMktCap` đã tăng từ 1,714.33M (Q1/2026) lên **1,885.73M** (Q2/2026 = ×1.10) dù ngày GDKHQ thưởng 10% là `2026-09-21`.
 
 | Năm | Cổ tức tiền mặt (VND/CP, ngày GDKHQ) | Cổ phiếu thưởng / cổ tức bằng CP (ngày GDKHQ) | ESOP / CBCNV |
@@ -146,46 +146,46 @@ FPT vẫn là doanh nghiệp phi tài chính có chất lượng sinh lời cao 
 | Chỉ báo | `FPT` | `VNINDEX` | Chênh lệch / Nhận xét |
 | :--- | :---: | :---: | :--- |
 | Giá đóng cửa (`2026-12-21`) | **47,050** | 1,618.66 | — |
-| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 46,635 / 49,739 / 56,202 / 60,416 | 1,659 / 1,700 / 1,740 / 1,768 | FPT **trên `MA20` (+2.51%)** (VNINDEX dưới `MA20` -0.57%); dưới `MA50` -6.78%, `MA100` -20.47%, `MA200` -28.74% (MA100/200 bị nhiễu bởi CP thưởng 10%) |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 46,635 / 49,739 / 56,202 / 60,416 | 1,659 / 1,700 / 1,740 / 1,768 | FPT **trên `MA20` (+0.89%)** (VNINDEX dưới `MA20`); dưới `MA50` -5.41%, `MA100` -16.28%, `MA200` -22.12% (MA100/200 đã ĐC chia tách) |
 | Đỉnh / Đáy 52 tuần (đã ĐC) | 95,282 / 43,059 | 1,933 / 1,586 | Drawdown **-50.62%** từ đỉnh 52W, cách đáy 52W **+9.27%** (theo `adj_close`) |
-| `RSI(14)` (SMA) | **66.50** | 59.37 | Động lượng ngắn hạn mạnh nhất nhóm Core có dữ liệu, sát vùng quá mua 70 |
-| `ATR(14)` / Biến động 1 năm | **1,707 VND (3.58%)** / **32.41%** | 23 pts (1.41%) / 19.61% | Biên độ dao động gấp ~1.7x thị trường — tâm lý còn bất ổn sau re-rating |
+| `RSI(14)` (SMA) | **59.01** | 59.37 | Trung tính tích cực (tính đến `2026-12-21`) |
+| `ATR(14)` / Biến động 1 năm | **1,454 VND (3.09%)** / **32.41%** | 23 pts (1.41%) / 19.61% | Biên độ dao động gấp ~1.7x thị trường — tâm lý còn bất ổn sau re-rating |
 | Lợi suất `1W` / `1M` / `3M` | **+0.74% / -1.12% / -27.68%** | -0.86% / -4.57% / -9.06% | Vượt trội VNINDEX 1W (+1.60 pt), 1M (+3.45 pt); kém 3M (-18.62 pt) |
 | Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -25.01% / -43.97% / -43.44% / -22.96% | -12.88% / -9.29% / -3.60% / +45.28% | Tụt hậu sâu trung-dài hạn: YTD -36.03 pt; 3Y -68.40 pt |
 | Thanh khoản TB `20D` / `60D` (KL; GT) | 14.25M CP; 631.03 tỷ / 10.31M CP; 482.94 tỷ | 646.5M / 674.1M CP | Thanh khoản 20D cao hơn 60D **+30.7%** → dòng tiền quay lại cổ phiếu |
 | Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+595.81 / -2,761.19 / -17,326.68 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Đảo chiều mua ròng 20 phiên**; FPT chiếm ~12.8% tổng lượng bán ròng 1 năm của VNINDEX |
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-21`)
 
-*Lưu ý: Volume Profile dựa trên giá **chưa điều chỉnh**; cột "quy đổi" là ước tính chia 1.1 cho các bin trước `2026-09-21`.*
+*Dữ liệu tính từ lịch sử OHLCV đã điều chỉnh (`market_prices_daily`) bằng `VolumeProfileCalculator(num_bins=50, value_area_pct=0.7)` với `as_of_date = 2026-12-21`.*
 
-| Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **48,130 – 48,975** (13.07%) | 44,749–45,594 (12.47%); 47,285–48,130 (8.32%); 45,594–46,439 (8.26%) | Cụm 44.9–49.6k chiếm **47.05%** KL 60D → nền tích lũy sau GDKHQ; giá 47,750 nằm ở **giữa khối lượng**, POC là hỗ trợ lõi; cản kế tiếp 56.5–57.7k |
-| **120 phiên** | **64,520 – 65,495** (10.86%) | 63,544–64,520 (8.93%); 47,936–48,912 (6.91%); 45,010–45,985 (6.43%) | Bimodal: **nền mới 45.3–48.4k (19.25%)** và vùng cung cũ 70–73k (25.64%, quy đổi ≈ 63.8–66.6k) |
-| **250 phiên (1Y)** | **64,819 – 66,994** (17.91%) | 62,643–64,819 (16.76%); 66,994–69,170 (6.48%); 60,467–62,643 (5.51%) | Vùng cung kẹp dài hạn **69.7–76.2k = 36.45% KL năm** (quy đổi ≈ 63.4–69.3k); nền đáy mới 43.75–50.2k chỉ 13.27% → "cuộc chơi" còn mỏng, cần tích lũy thêm |
-| **500 phiên (2Y)** | **61,466 – 65,147** (14.34%) | 87,236–90,917 (13.92%); 83,554–87,236 (12.10%) | Vùng hỗ trợ/cân bằng dài hạn **61,466–65,147**; cung lớn phía trên **83,554–90,917** (~26.0% KL) |
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | ---: | ---: | ---: | :--- | :--- | :--- |
+| **60D** | 43,465 | **47,724** | 52,389 | 44,276–49,955 (57.46%); 56,040–56,446 (2.97%) | 43,059–43,465 (0.41%); 53,606–54,417 (1.50%); 57,257–61,314 (6.36%) | **Nền tích lũy ngắn dày đặc** tại `44,276–49,955` (`57.5%` KL 60D); giá sát `POC 60D` |
+| **120D** | 48,678 | **64,364** | 66,471 | 62,725–65,534 (25.14%); 47,273–48,678 (9.41%); 44,932–46,337 (8.64%) | 43,059–43,527 (0.28%); 50,551–54,765 (6.67%); 66,002–66,471 (0.59%) | Cấu trúc bimodal: nền mới `44.9–48.7k` và cung kẹp cũ **`62,725–65,534`** |
+| **250D** | 45,148 | **64,470** | 70,215 | 61,859–68,126 (41.39%) | 43,059–44,103 (0.77%); 50,370–54,548 (2.86%); 70,215–78,571 (3.99%) | Kháng cự lớn 1 năm ở **`61,859–68,126`** (41.4% KL); khoảng trống thanh khoản **`50,370–54,548`** |
+| **500D** | 43,059 | **64,411** | 88,708 | 81,345–93,126 (38.97%); 62,202–68,092 (22.45%) | 50,422–54,839 (1.70%); 69,565–78,400 (3.35%); 97,544–110,797 (4.08%) | Trục `POC` 120D/250D/500D hội tụ tại **`~64,400`**; cung lịch sử rất lớn ở `81,345–93,126` |
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
+- **Nhận xét Volume Profile:** Tại giá đóng cửa snapshot **`47,050 VND`**, FPT đang giao dịch **gần `POC 60D` (`47,724`)**, bên trong `Value Area` của **`60D` (`43,465–52,389`), `250D` (`45,148–70,215`) và `500D` (`43,059–88,708`)**, chỉ thấp hơn nhẹ `VAL 120D` (`48,678`). Cụm `HVN 60D` (`44,276–49,955`) cho thấy vùng đáy đang được xây nền chắc chắn. Phía trên, **`50,370–54,839`** là vùng **`LVN` mỏng** (dễ bứt tốc nhanh nếu vượt `50,000` kèm thanh khoản) hướng lên cụm kháng cự lớn **`61,859–68,126`** (tâm `POC` **`~64,400`**).
 
-| Ngày | Open | High | Low | Close | KL (CP) | GT khớp (tỷ) | Khối ngoại ròng (tỷ) |
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-08` → `2026-12-21`)
+
+| Ngày | Open | High | Low | Close | KL (CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
 | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `2026-12-03` | 45,050 | 46,000 | 44,100 | 45,600 | 15,258,449 | 646.76 | +60.35 |
-| `2026-12-04` | 45,600 | 47,350 | 45,600 | 46,800 | 17,923,954 | 827.46 | +169.25 |
-| `2026-12-07` | 46,800 | 47,700 | 46,550 | 47,250 | 12,196,114 | 567.50 | +70.27 |
-| `2026-12-08` | 47,300 | 49,300 | 47,250 | 47,850 | 23,545,807 | 1,078.21 | +223.31 |
+| `2026-12-08` | 47,300 | 49,300 | 47,250 | 47,850 | 23,545,807 | 1,078.21 | **+223.31** |
 | `2026-12-09` | 47,950 | 48,000 | 44,550 | 47,400 | 10,911,483 | 510.06 | +101.06 |
 | `2026-12-10` | 47,400 | 48,500 | 47,100 | 48,300 | 9,880,253 | 473.79 | +81.33 |
 | `2026-12-11` | 47,500 | 48,100 | 47,500 | 47,600 | 8,807,775 | 397.27 | +108.93 |
 | `2026-12-14` | 47,650 | 48,450 | 47,650 | 47,700 | 7,296,625 | 349.84 | +61.75 |
 | `2026-12-15` | 47,800 | 48,850 | 46,950 | 48,700 | 11,573,852 | 553.38 | +135.57 |
-| `2026-12-21` | 48,700 | 49,000 | 47,750 | 47,750 | 7,788,700 | *chưa đồng bộ* | *chưa đồng bộ* |
+| `2026-12-16` | 48,700 | 49,000 | 47,750 | 47,750 | 7,817,074 | 377.21 | -62.32 |
+| `2026-12-17` | 47,800 | 48,400 | 47,650 | 47,750 | 7,040,446 | 335.95 | +103.18 |
+| `2026-12-18` | 48,000 | 48,350 | 47,050 | 47,050 | 8,121,103 | 383.92 | +66.36 |
+| `2026-12-21` | 47,050 | 47,500 | 46,900 | **47,050** | 6,394,822 | 301.37 | +113.60 |
 
-- **Nhịp bứt phá có dòng tiền (`12-03` → `12-08`):** giá từ 45,600 lên 47,850 (+4.9%), GT bật từ 646.8 → 827.5 tỷ (`12-04`), nghỉ 567.5 tỷ (`12-07`) rồi lên **1,078.2 tỷ (phiên `12-08`, gấp 1.7x TB 20D 631.0 tỷ)**; khối ngoại mua ròng **+223.3 tỷ** đúng phiên đỉnh thanh khoản. Phiên `12-08` đóng cửa 47,850 sau khi chạm 49,300 (bóng trên 1,450 VND) → dấu hiệu **chốt lời/kiểm tra cung** tại 49–49.5k.
-- **Phiên `12-09` mang đặc điểm Shakeout / Spring:** biên độ **3,450 VND** (47,950 → quét đáy **44,550**, sát đáy 52W 43,750) nhưng **đóng cửa 47,400, ở 82.6% biên độ**, GT chỉ 510.1 tỷ (-52.7% so với hôm trước) và khối ngoại vẫn **mua ròng +101.1 tỷ** → cung giá thấp được hấp thụ, không có phân phối.
-- **`12-10` → `12-14` — No Supply:** giá giữ 47,600–48,300 trong biên độ hẹp, GT co từ 473.8 → 397.3 → **349.8 tỷ (thấp nhất kỳ, ~55% TB 20D)** trong khi khối ngoại tiếp tục mua ròng (+81.3 / +108.9 / +61.8 tỷ). Đây là kiểu "nén" lành mạnh trước một nhịp xác nhận.
-- **`12-15` xác nhận nhẹ, `12-16` hụt hơi:** `12-15` tăng +2.1% lên **48,700** (GT 553.4 tỷ, khối ngoại +135.6 tỷ) nhưng `12-16` **đóng cửa tại đáy phiên 47,750 (-1.95%)** sau khi mở 48,700, KL 7.79M CP (thấp hơn TB 20D 14.25M) → bị bán ở vùng cản 48.4–49.0k, chưa đủ bằng chứng breakout.
-- **Tổng 9 phiên đủ dữ liệu:** khối ngoại **mua ròng +1,011.8 tỷ (9/9 phiên dương)**, GT khớp TB **600.5 tỷ/phiên**, giá +4.7% (45,600 → 47,750). *(Ngày `2026-12-21` chưa có `val_b`/`fn_b` trong snapshot Supabase.)*
+*Nguồn: `market_prices_daily` trên Supabase (GTGD khớp lệnh = `total_match_value / 1e9`, Ngoại ròng = `foreign_net_value_total / 1e9`).*
+
+- **Phân tích VSA & Dòng tiền khối ngoại 10 phiên:** Khối ngoại **mua ròng rất mạnh `+932.78 tỷ VND` trong 10 phiên (`9 phiên mua / 1 phiên bán`)**, chiếm **`19.6%`** tổng GTGD khớp lệnh (`4,760.99 tỷ`). Phiên gom mạnh nhất là **`12-08` (`+223.31 tỷ`)**, kế đến **`12-15` (`+135.57 tỷ`)** và **`12-21` (`+113.60 tỷ`)**; phiên bán ròng duy nhất là `12-16` (`-62.32 tỷ`). Dù FPT điều chỉnh kiểm định `MA20` (`46,635 VND`) ở cuối kỳ với thanh khoản hạ nhiệt dần còn `6.39M CP` (`301.37 tỷ`), lực gom bền bỉ của khối ngoại xác nhận **quá trình hấp thụ cung vùng nền `44,900–48,000` đang diễn ra tích cực**.
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
@@ -207,5 +207,4 @@ FPT vẫn là doanh nghiệp phi tài chính có chất lượng sinh lời cao 
 
 | Kỳ BCTC | Ngày cập nhật | Fair Value / Định giá tham chiếu | Trạng thái | Ghi chú |
 | :---: | :---: | :--- | :---: | :--- |
-| Q3/2026 | `2026-12-21` | `P/E (ex-MI) ~ 8.75x`, `P/B (ex-MI) ~ 2.10x`, `EV/EBITDA ~ 6.99x` (giá `47,750`) | **Active (`CORE`)** | Nâng cấp báo cáo FY2021–Q3/2026 + TTM; ghi nhận thay đổi hợp nhất (`bsa210` 7,265.1 → 1,165.8 tỷ), GDKHQ thưởng 10% `2026-09-21`; chờ BCTC Q4/2026 |
-| Q3/2026 (bản trước) | `2026-12-21` | `P/E (ex-MI) 8.75x`, `P/B (ex-MI) 2.10x` (giá `47,750`) | Active (`CORE`) | Khởi tạo từ Supabase; chỉ có FY2022–FY2025 & Q3/2026 |
+| Q3/2026 | `2026-12-21` | `P/E (ex-MI) ~ 8.63x`, `P/B (ex-MI) ~ 2.07x`, `EV/EBITDA ~ 6.87x` (giá `47,050`) | **Active (`CORE`)** | Đồng bộ chuẩn giá đóng cửa `2026-12-21`, `% MA`, `RSI(14)`, `ATR(14)` và bảng VSA 10 phiên; ghi nhận thay đổi hợp nhất (`bsa210` 7,265.1 → 1,165.8 tỷ), GDKHQ thưởng 10% `2026-09-21`; chờ BCTC Q4/2026 |

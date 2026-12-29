@@ -4,7 +4,7 @@
 > **Phân loại doanh nghiệp:** `NON_FINANCIAL` (Phi tài chính — Bất động sản Khu công nghiệp & Hạ tầng)
 > **Nhóm danh mục neo-fund:** `SATELLITE` (Watchlist — `market_tickers.is_watchlist = true`, bảng `watchlist` `is_active = true`)
 > **Kỳ dữ liệu cơ bản (Supabase):** FY2021–FY2025 & Q1–Q3/2026 (`financial_fundamentals`, `report_date` mới nhất `2026-09-30`)
-> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-23` (`market_prices_daily`, 1.488 phiên)
+> **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-23` (`market_prices_daily`, 1.488 phiên; *bản ghi `2026-12-24` trên Supabase có `volume = 0`, chưa có giao dịch thực tế*)
 > **Ngày lập báo cáo:** `2026-12-24`
 
 ---
@@ -135,39 +135,43 @@ IDC là doanh nghiệp BĐS KCN đầu ngành với **bảng cân đối ở tr�
 | `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 35,315 / 35,036 / 34,010 / 35,910 | 1,651 / 1,696 / 1,738 / 1,767 | IDC **bám sát `MA100` (34,010)**, còn dưới `MA20` (-3.7%), `MA50` (-3.0%) & `MA200` (-5.3%) |
 | Đỉnh / Đáy 52 tuần (đã ĐC) | 45,201 / 30,000 | 1,928 / 1,591 | Drawdown **-24.78%** từ đỉnh 52W, cách đáy 52W **+13.33%** |
 | `RSI(14)` (SMA) | **43.10** | 32.70 | Khỏe hơn VNINDEX (+10.4 điểm), trung tính yếu |
-| `ATR(14)` *(đến `2026-12-28`)* | **1,007 VND (3.02%)** | 23.57 pts (1.51%) | Biến động gấp ~2.0x thị trường chung |
+| `ATR(14)` *(đến `2026-12-23`)* | **1,136 VND (3.34%)** | 23.57 pts (1.51%) | Biến động gấp ~2.2x thị trường chung |
 | Lợi suất `1W` / `1M` / `3M` | **-4.49% / -2.30% / +1.19%** | -3.14% / -5.39% / -9.55% | **Vượt trội mạnh trong 3M (+10.74% vs VNINDEX)** và 1M (+3.09%) |
 | Lợi suất `6M` / `YTD` / `1Y` / `3Y` | **-4.50% / +7.04% / +7.04% / +2.30%** | -14.51% / -10.03% / -4.26% / +45.66% | **Outperform rõ rệt YTD (+17.07%) & 1Y (+11.30%)** so với thị trường chung |
-| Dòng tiền khối ngoại `20D` / `60D` / `1Y` *(đến `2026-12-28`)* | **+82.36 / +260.93 / +852.59 tỷ** | — | **Điểm sáng hiếm hoi: ngoại mua ròng bền bỉ cả 20D, 60D lẫn 1Y** |
+| Dòng tiền khối ngoại `20D` / `60D` / `1Y` *(đến `2026-12-23`)* | **+108.66 / +251.09 / +872.35 tỷ** | — | **Điểm sáng hiếm hoi: ngoại mua ròng bền bỉ cả 20D, 60D lẫn 1Y** |
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-23`)
 
-| Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **33,800 – 34,000** (25.50%) | 36,000–36,200 (12.90%); 35,600–35,800 (7.99%); 34,200–34,400 (7.22%) | Giá hiện tại (**34,000**) nằm **ngay tâm POC 60D** (25.5% KL); kháng cự gần tại **35.6–36.2k** |
-| **120 phiên** | **33,630 – 33,960** (16.34%) | 33,300–33,630 (13.27%); 35,280–35,610 (12.30%); 35,940–36,270 (7.09%) | **33.3–34.0k là vùng cân bằng lõi 6 tháng** (~29.6% KL) |
-| **250 phiên (1Y)** | **33,040 – 33,800** (9.73%) | 37,600–38,360 (8.96%); 33,800–34,560 (8.81%); 31,520–32,280 (8.14%) | Hỗ trợ mạnh dọc vùng **33.0–34.5k** (~18.5% KL năm); kháng cự trung hạn tại **37.6–38.4k** |
-| **500 phiên (2Y)** | **32,984 – 34,143** (14.51%) | 31,826–32,984 (12.97%); 35,301–36,459 (9.61%) | Hỗ trợ dài hạn vững quanh **31,826–34,143** (~27.5% KL); kháng cự **35,301–36,459** |
+*Dữ liệu đã sử dụng chuỗi giá điều chỉnh (`adj_close` / OHLC adjusted) từ `market_prices_daily` trên Supabase.*
+
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | :---: | :---: | :---: | :--- | :--- | :--- |
+| **60D** | **33,044** | **33,928** | **35,332** | 34,708–35,644 (33.09%); 33,148–33,980 (32.85%) | 31,900–33,044 (1.53%); 36,268–37,100 (4.28%) | Giá `34,000` nằm **ngay tâm `POC 60D` (`33,928`)**; hỗ trợ `HVN` sát dưới `33.1–34.0k`, kháng cự `34.7–35.6k` |
+| **120D** | **32,780** | **33,180** | **35,820** | 32,940–34,220 (37.31%); 34,700–35,660 (21.28%) | 29,100–31,020 (5.13%); 36,300–37,100 (2.12%); 31,180–31,660 (2.09%) | Giá trong `VA 120D`, phía trên `POC` (`33,180`); `32.9–34.2k` đỡ tốt (37.3% KL) |
+| **250D** | **31,504** | **33,366** | **40,307** | 31,843–35,906 (39.44%); 37,599–38,614 (8.44%); 41,661–42,677 (8.39%) | 28,796–31,166 (2.69%); 43,693–45,724 (3.18%) | Nền cân bằng lớn `31.8–35.9k` (39.4% KL); kháng cự trung hạn tại `37.6–38.6k` |
+| **500D** | **30,900** | **33,911** | **40,165** | 31,363–35,996 (44.99%); 37,385–38,312 (6.67%); 39,702–40,165 (2.99%) | 22,561–29,047 (6.61%); 42,945–45,724 (2.87%) | **`POC 60D` (`33,928`) & `POC 500D` (`33,911`) trùng khít** — vùng hỗ trợ cấu trúc cực vững |
+
+**Nhận xét Volume Profile:** IDC có cấu trúc cân bằng rất đẹp khi giá snapshot **`34,000 VND`** nằm **gọn trong `VAL–VAH` của cả 4 khung** và trùng khít **`POC 60D` (`33,928`) / `POC 500D` (`33,911`)**. Cụm **`HVN` `32,940–34,220` (120D)** và **`31,843–35,906` (250D)** tạo đệm hỗ trợ dày. Vùng **`LVN` mỏng cần lưu ý** là **`31,900–33,044` (60D, 1.53% KL)** và **`28,796–31,166` (250D, 2.69% KL)** — chỉ kích hoạt rủi ro trượt giá nếu đánh mất vùng `32,800–33,000`.
 
 ### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-10` → `2026-12-23`)
 
-| Ngày | Mở | Cao | Thấp | Đóng | KL (nghìn CP) | GT khớp ước tính (tỷ)* |
-| :---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `2026-12-10` | 35,600 | 36,300 | 35,000 | 36,100 | 1,036.4 | 37.41 |
-| `2026-12-11` | 35,900 | 37,100 | 35,500 | 36,400 | 2,158.5 | 78.57 |
-| `2026-12-14` | 36,400 | 37,000 | 35,500 | 36,600 | 1,323.0 | 48.01 |
-| `2026-12-15` | 36,600 | 36,900 | 35,800 | 36,600 | 1,391.1 | 50.40 |
-| `2026-12-16` | 36,100 | 36,600 | 35,600 | 35,600 | 1,163.6 | 41.95 |
-| `2026-12-17` | 35,700 | 35,800 | 34,600 | 35,500 | 2,113.4 | 74.21 |
-| `2026-12-18` | 35,500 | 35,500 | 34,900 | 35,500 | 1,372.3 | 48.36 |
-| `2026-12-21` | 35,500 | 35,500 | 33,900 | 33,900 | 1,293.4 | 44.54 |
-| `2026-12-22` | 34,000 | 34,500 | 33,600 | 34,000 | 573.6 | 19.52 |
-| `2026-12-23` | 34,100 | 34,400 | 33,700 | 34,000 | 536.2 | 18.23 |
+| Ngày | Mở | Cao | Thấp | Đóng | KL (nghìn CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
+| :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `2026-12-10` | 35,600 | 36,300 | 35,000 | 36,100 | 1,036.4 | 36.99 | +0.71 |
+| `2026-12-11` | 35,900 | 37,100 | 35,500 | 36,400 | 2,158.5 | 78.93 | **+10.95** |
+| `2026-12-14` | 36,400 | 37,000 | 35,500 | 36,600 | 1,324.9 | 48.08 | +3.68 |
+| `2026-12-15` | 36,600 | 36,900 | 35,800 | 36,600 | 1,392.6 | 50.45 | +1.83 |
+| `2026-12-16` | 36,100 | 36,600 | 35,600 | 35,600 | 1,164.9 | 42.00 | **-11.52** |
+| `2026-12-17` | 35,700 | 35,800 | 34,600 | 35,500 | 2,115.8 | 74.30 | +9.66 |
+| `2026-12-18` | 35,500 | 35,500 | 34,900 | 35,500 | 1,373.2 | 48.39 | **+16.52** |
+| `2026-12-21` | 35,500 | 35,500 | 33,900 | 33,900 | 1,295.3 | 44.60 | **-9.27** |
+| `2026-12-22` | 34,000 | 34,500 | 33,600 | 34,000 | 574.7 | 19.56 | +2.97 |
+| `2026-12-23` | 34,100 | 34,400 | 33,700 | 34,000 | 537.5 | 18.27 | +4.61 |
 
-*\*Ghi chú kiểm chứng: Giá trị 2 phiên `2026-12-10` và `2026-12-11` ước tính theo `close × volume` để đồng nhất đơn vị tỷ VND với các phiên từ `2026-12-14` trở đi.*
+*GTGD lấy từ `total_match_value` (÷ `1e9`), ngoại ròng lấy từ `foreign_net_value_total` (÷ `1e9`) trên `market_prices_daily` (10/10 phiên đủ dữ liệu).*
 
-- Giai đoạn `2026-12-16` → `2026-12-21` xuất hiện áp lực bán đưa giá từ `36,600` về `33,900` (phiên `17/12` KL đột biến `2.11M CP`).
-- Hai phiên `2026-12-22` và `2026-12-23` biên độ thu hẹp rõ rệt quanh **`33,600–34,500`** và **khối lượng cạn kiệt** (`573.6k` và `536.2k` CP — giảm >55% so với các phiên trước) → tín hiệu **cạn cung ngắn hạn (No Supply / Selling Climax test)** ngay tại tâm `POC` 60D–120D–250D.
+- **Dòng tiền khối ngoại 10 phiên:** Tổng mua ròng **`+30.13 tỷ VND`** (8/10 phiên mua ròng). Hai phiên bán ròng duy nhất (`12-16: -11.52 tỷ` và `12-21: -9.27 tỷ`) đều trùng với các phiên giá giảm mạnh, trong khi ngoại gom tích cực ở các phiên cân bằng/hấp thụ (`12-18: +16.52 tỷ`, `12-11: +10.95 tỷ`, `12-17: +9.66 tỷ`).
+- **Phân tích VSA (`12-22 → 12-23`):** Sau nhịp chỉnh từ `36,600` về `33,900`, hai phiên gần nhất biên độ thu hẹp quanh **`33,600–34,500`** với **GTGD cạn kiệt (`18.3–19.6 tỷ`, giảm >55%)**, đồng thời **khối ngoại quay lại mua ròng nhẹ (`+2.97 tỷ` và `+4.61 tỷ`)** → xác nhận tín hiệu **cạn cung ngắn hạn & hấp thụ nhẹ (`No Supply`)** ngay tại tâm `POC 60D/500D` (`~33,920`).
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
@@ -189,4 +193,4 @@ IDC là doanh nghiệp BĐS KCN đầu ngành với **bảng cân đối ở tr�
 
 | Kỳ BCTC | Ngày cập nhật | Fair Value / Định giá tham chiếu | Trạng thái | Ghi chú |
 | :---: | :---: | :--- | :---: | :--- |
-| Q3/2026 | `2026-12-24` | `P/E (ex-MI) ~ 7.79x`, `P/B (ex-MI) ~ 1.96x` (giá `34,000`) | **Active (`WATCHLIST / SATELLITE`)** | Đã hoàn thiện báo cáo theo chuẩn RPT-Q01 (REE), loại trừ lợi ích CĐTS (`bsa210 = 2,103.2 tỷ`, `isa21 = 259.3 tỷ TTM`); chờ Q4/2026 |
+| Q3/2026 | `2026-12-24` | `P/E (ex-MI) ~ 7.79x`, `P/B (ex-MI) ~ 1.96x` (giá `34,000`) | **Active (`WATCHLIST / SATELLITE`)** | Đồng bộ lại `ATR(14)` và khối ngoại về đúng mốc `2026-12-23` (do bản ghi `2026-12-24` trên Supabase có `volume = 0`); loại trừ CĐTS (`bsa210 = 2,103.2 tỷ`, `isa21 = 259.3 tỷ TTM`); chờ Q4/2026 |

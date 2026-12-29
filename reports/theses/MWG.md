@@ -17,13 +17,13 @@
 | Số CP lưu hành (Q3/2026) | **1,475.69 triệu CP** | `financial_fundamentals.raw_json->'statistics'->>'numberOfSharesMktCap'` |
 | Vốn hóa ước tính tại `2026-12-21` | **99,313.9 tỷ VND** | `67,300 × 1,475.69M` |
 | Doanh thu thuần TTM / LNST CĐ mẹ TTM | **190,147.5 / 11,180.0 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`isa3`, `isa22`) |
-| `P/E` (ex-MI) / `P/B` (ex-MI) | **9.29x / 2.20x** | EPS TTM (ex-MI) **7,576 VND**; BVPS Q3/2026 (ex-MI) **31,995 VND** (`bsa210 = 5,180.5 tỷ`, 9.89% VCSH) |
-| `EV/EBITDA` (Q3/2026 Vietcap / ước tính tại 70,400) | **9.65x / 5.70x** | `statistics.evToEbitda`; tính lại = (vốn hóa + nợ ròng + `bsa210`) / `EBITDA` TTM (nợ ròng **âm** -31,997 tỷ) |
+| `P/E` (ex-MI) / `P/B` (ex-MI) | **8.88x / 2.10x** | EPS TTM (ex-MI) **7,576 VND**; BVPS Q3/2026 (ex-MI) **31,995 VND** (`bsa210 = 5,180.5 tỷ`, 9.89% VCSH) |
+| `EV/EBITDA` (Q3/2026 Vietcap / ước tính tại `67,300`) | **9.65x / 5.36x** | `statistics.evToEbitda`; tính lại = (vốn hóa `99,313.9` − tiền ròng `31,996.9` + `bsa210` `5,180.5`) / `EBITDA` TTM `13,518.3` |
 | Thanh khoản TB 20 phiên / 60 phiên | **175.38 / 192.66 tỷ VND/phiên** | `market_prices_daily.total_match_value` (đạt chuẩn ≥ 10–20 tỷ) |
 | Đồng thuận Quỹ tổ chức (`2026-11-30`) | **67 quỹ** nắm giữ | `analytics.v_fund_consensus_holdings` |
 
 **Luận điểm cốt lõi:**
-MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023 (LNST CĐ mẹ **167.7 tỷ**) lên **11,180 tỷ TTM Q3/2026** (gấp 66 lần đáy, +58.9% so với FY2025) với `ROE = 29.65%` — **cao nhất toàn rổ Core**. Bảng cân đối chuyển sang **tiền ròng +31,997 tỷ VND** (tiền & ĐTNH 59,771 tỷ vs nợ vay 27,774 tỷ; ~30.8% vốn hóa). Cổ phiếu giao dịch ở `P/E ex-MI = 9.29x` và `P/B ex-MI = 2.20x` — thấp hơn ~30% trung bình `P/B` 5 năm (3.15x). Hai điểm cần giám sát: (i) **`CFO` TTM chỉ 2,432 tỷ (0.22x LNST CĐ mẹ)**, và (ii) **lợi ích CĐTS nhảy vọt** lên 5,180.5 tỷ trong Q3/2026 (9.89% VCSH) do giao dịch vốn bất thường.
+MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023 (LNST CĐ mẹ **167.7 tỷ**) lên **11,180 tỷ TTM Q3/2026** (gấp 66 lần đáy, +58.9% so với FY2025) với `ROE = 29.65%` — **cao nhất toàn rổ Core**. Bảng cân đối chuyển sang **tiền ròng +31,997 tỷ VND** (tiền & ĐTNH 59,771 tỷ vs nợ vay 27,774 tỷ; ~30.8% vốn hóa). Cổ phiếu giao dịch ở `P/E ex-MI = 8.88x` và `P/B ex-MI = 2.10x` — thấp hơn ~33% trung bình `P/B` 5 năm (3.15x). Hai điểm cần giám sát: (i) **`CFO` TTM chỉ 2,432 tỷ (0.22x LNST CĐ mẹ)**, và (ii) **lợi ích CĐTS nhảy vọt** lên 5,180.5 tỷ trong Q3/2026 (9.89% VCSH) do giao dịch vốn bất thường.
 
 ---
 
@@ -104,13 +104,13 @@ MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023
 1. **Chuyển từ nợ ròng sang tiền ròng:** Net Debt đảo chiều từ +6,269 tỷ (FY2021) sang **-31,997 tỷ (Q3/2026)** — tiền & ĐTNH tăng 59,771 tỷ (+53.8% so với FY2025, +9,427 tỷ chỉ riêng Q3), trong khi nợ vay đi ngang ~28–30 nghìn tỷ. `ICR` TTM **7.09x** (an toàn), lãi vay TTM chỉ 1,693 tỷ.
 2. **Chất lượng dòng tiền cần giám sát:** `CFO` TTM chỉ **2,432 tỷ = 0.22x LNST CĐ mẹ**; hai trong bốn quý gần nhất âm (Q4/2025 `-611.9`, Q3/2026 `-531.3` tỷ; Q1 +1,193, Q2 +2,382). Tuy nhiên **lũy kế FY2022–FY2025**, `CFO` 26,026 tỷ = **1.73x** LNST CĐ mẹ (15,023 tỷ) nên đây nhiều khả năng là biến động vốn lưu động theo mùa/tồn kho (`DIO` 75.5 ngày) và dòng tiền chuyển vào ĐTNH — cần xác nhận ở Q4/2026. `Capex` rất thấp (0.8% doanh thu), `CIP` chỉ 45.3 tỷ → mô hình **asset-light**, `FCF` TTM dương **+866 tỷ** nhưng thấp nhất kể từ FY2021.
 3. **Giao dịch vốn bất thường trong Q3/2026:** `bsa78` tăng **+16,044 tỷ QoQ** (36,351 → 52,395) trong khi LNST hợp nhất Q3 chỉ 3,521 tỷ; `bsa210` tăng **+4,509 tỷ** (671.8 → 5,180.5) và `isa21` Q3 = 426.9 tỷ. Số liệu phù hợp với một đợt huy động/chuyển nhượng vốn tại công ty con (suy luận từ biến động bảng cân đối, **chưa kiểm chứng thuyết minh BCTC**). Hệ quả: `D/E` hợp nhất giảm 1.89x → **1.05x** và `P/B` hợp nhất bị thấp giả tạo nếu không loại CĐTS (xem 2.4).
-4. **Chính sách cổ tức:** 2 đợt × **1,000 VND** (`2026-07-29`, `2026-10-07`) = 2,000 VND/CP (~2.84% giá hiện tại; ~2,951 tỷ, payout ~42% LNST CĐ mẹ FY2025). Đợt `2026-10-07` thuộc Q4/2026 nên sẽ giảm tiền/VCSH kỳ sau ~1,476 tỷ.
+4. **Chính sách cổ tức:** 2 đợt × **1,000 VND** (`2026-07-29`, `2026-10-07`) = 2,000 VND/CP (~`2.97%` giá `67,300`; ~2,951 tỷ, payout ~42% LNST CĐ mẹ FY2025). Đợt `2026-10-07` thuộc Q4/2026 nên sẽ giảm tiền/VCSH kỳ sau ~1,476 tỷ.
 
 ### 2.4. Định giá (Loại trừ Lợi ích CĐ thiểu số — ex-MI), Sự kiện Doanh nghiệp & Đồng thuận Quỹ tổ chức
 
 - **Công thức chuẩn `neo-fund` (bắt buộc loại trừ lợi ích cổ đông không kiểm soát):**
-  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = 11,180.0 tỷ / 1,475.69M = 7,576 VND` → `P/E (ex-MI) = 70,400 / 7,576 =` **9.29x** *(Vietcap Q3/2026: `9.32x`; nếu dùng `isa20` gộp CĐTS: `8.87x` — bị thấp giả tạo)*.
-  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = 47,214.8 tỷ / 1,475.69M = 31,995 VND` → `P/B (ex-MI) = 70,400 / 31,995 =` **2.20x** *(Vietcap `2.20x`; **nếu tính gộp CĐTS**: BVPS 35,505 → `P/B 1.98x`, thấp giả tạo ~10% vì `bsa210` = 9.89% VCSH)*.
+  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = 11,180.0 tỷ / 1,475.69M = 7,576 VND` → `P/E (ex-MI) = 67,300 / 7,576 =` **8.88x** *(Vietcap Q3/2026: `9.32x`; nếu dùng `isa20` gộp CĐTS: `8.48x` — bị thấp giả tạo)*.
+  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = 47,214.8 tỷ / 1,475.69M = 31,995 VND` → `P/B (ex-MI) = 67,300 / 31,995 =` **2.10x** *(Vietcap `2.20x`; **nếu tính gộp CĐTS**: BVPS 35,505 → `P/B 1.90x`, thấp giả tạo ~10% vì `bsa210` = 9.89% VCSH)*.
 - **So sánh lịch sử định giá (Vietcap `statistics`, FY2021–FY2025):**
 
 | Chỉ số | FY2021 | FY2022 | FY2023 | FY2024 | FY2025 | TB 5 năm | Hiện tại (Q3/2026 Vietcap) |
@@ -119,7 +119,7 @@ MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023
 | `P/B` | 1.50x | 2.62x | 3.82x | 4.66x | 3.17x | 3.15x | **2.20x** |
 | `EV/EBITDA` | 5.80x | 7.28x | 28.78x* | 21.68x | 14.32x | 12.27x (bỏ FY2023) | **9.65x** |
 
-  *\*FY2023 `P/E`/`EV/EBITDA` bị méo do lợi nhuận đáy (LNST CĐ mẹ 167.7 tỷ) — loại khỏi trung bình.* Tại `70,400`: `P/E ex-MI 9.29x` thấp hơn ~**48%** TB 5 năm (17.74x) và chỉ cao hơn đáy FY2021 (6.24x); `P/B ex-MI 2.20x` thấp hơn ~**30%** TB 5 năm (3.15x) và đỉnh 4.66x (FY2024). `EV/EBITDA` ước tính **5.70x** (EV = 103,889 − 31,997 + 5,181 = 77,072 tỷ; Vietcap dùng định nghĩa/giá cuối kỳ khác nên cho 9.65x — giữ 9.65x làm tham chiếu thận trọng).
+  *\*FY2023 `P/E`/`EV/EBITDA` bị méo do lợi nhuận đáy (LNST CĐ mẹ 167.7 tỷ) — loại khỏi trung bình.* Tại `67,300`: `P/E ex-MI 8.88x` thấp hơn ~**50%** TB 5 năm (17.74x) và chỉ cao hơn đáy FY2021 (6.24x); `P/B ex-MI 2.10x` thấp hơn ~**33%** TB 5 năm (3.15x) và đỉnh 4.66x (FY2024). `EV/EBITDA` ước tính **5.36x** (EV = `99,313.9 − 31,996.9 + 5,180.5 = 72,497.5` tỷ; Vietcap dùng định nghĩa/giá cuối kỳ khác nên cho `9.65x` — giữ `9.65x` làm tham chiếu thận trọng).
 - **Sự kiện doanh nghiệp (`corporate_events`, từ 2021):**
 
 | Ngày GDKHQ | Loại | Nội dung |
@@ -149,48 +149,46 @@ MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023
 | Chỉ báo | `MWG` | `VNINDEX` | Chênh lệch / Nhận xét |
 | :--- | :---: | :---: | :--- |
 | Giá đóng cửa (`2026-12-21`) | **67,300** | 1,618.66 | — |
-| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 69,330 / 72,106 / 72,031 / 74,641 | 1,659 / 1,700 / 1,740 / 1,768 | **Trên `MA20` (+0.80%)**; dưới `MA50` -2.98%, `MA100` -2.74%, `MA200` **-7.70%** (VNINDEX: -0.57% / -2.85% / -4.80% / -6.40%) |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 69,330 / 72,106 / 72,031 / 74,641 | 1,659 / 1,700 / 1,740 / 1,768 | MWG **dưới cả 4 đường MA**: `MA20` **-2.93%**, `MA50` **-6.67%**, `MA100` **-6.57%**, `MA200` **-9.83%** |
 | Đỉnh / Đáy 52 tuần (đã ĐC) | 91,729 / 60,731 | 1,933 / 1,586 | Drawdown **-26.63%** từ đỉnh 52W, cách đáy 52W **+10.82%** (theo `adj_close`) |
-| `RSI(14)` (SMA) | **64.66** | 59.37 | Động lượng tích cực, chưa quá mua (<70) |
-| `ATR(14)` / Biến động 1 năm | **1,471 VND (2.09%)** / **33.39%** | 23 pts (1.41%) / 19.61% | Biến động cao hơn thị trường ~1.7 lần |
+| `RSI(14)` (SMA) | **41.38** | 59.37 | Trung tính yếu (tính đến `2026-12-21`) |
+| `ATR(14)` / Biến động 1 năm | **1,529 VND (2.27%)** / **33.39%** | 23 pts (1.41%) / 19.61% | Biến động cao hơn thị trường ~1.7 lần |
 | Lợi suất `1W` / `1M` / `3M` | -0.56% / -3.30% / -2.41% | -0.86% / -4.57% / -9.06% | 1W +0.30pp, 1M +1.27pp, **3M +6.65pp** so với VNINDEX |
 | Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -10.29% / -21.65% / -15.54% / +69.82% | -12.88% / -9.29% / -3.60% / +45.28% | 6M -0.18pp (ngang), YTD **-10.93pp**, 1Y **-9.54pp**, **3Y +26.47pp** |
-| Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+0.10 / +2.22 / +3,173.46 tỷ** | -14,462 / -44,341 / -135,231 tỷ | Mua ròng mạnh trong năm nhưng **gần như đứng yên 60 phiên gần nhất** |
+| Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+0.41 / -1.87 / +3,157.46 tỷ** | -14,462 / -44,341 / -135,231 tỷ | Mua ròng mạnh trong năm (`+3,157.5 tỷ`), gần như **trung tính 60 phiên gần nhất** (`20/20`, `60/60`, `250/250` phiên đủ dữ liệu) |
 | Thanh khoản TB 20D / 60D | 3.74M CP (175.38 tỷ) / 3.99M CP (192.66 tỷ) | — | Thanh khoản 20D thấp hơn 60D ~9% |
 
 *Lợi suất tính từ `close` chưa điều chỉnh; trong 3 năm chỉ có cổ tức tiền mặt và ESOP nhỏ gần đây (không có chia CP sau 2022) nên sai lệch không đáng kể.*
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-21`)
 
-| Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **74,296 – 74,725** (8.88%) | 76,012–76,442 (8.51%); 75,583–76,012 (7.25%); 68,717–69,146 (6.82%) | 5 cụm top = **49.9%** KL nằm trong dải 72.1–76.3k, **toàn bộ phía trên giá `70,400`** → cung treo gần, trùng `MA200` (76,271) |
-| **120 phiên** | **70,679 – 71,444** (11.35%) | 71,444–72,210 (11.32%); 72,975–73,740 (10.04%); 69,914–70,679 (8.80%) | POC 120D sát phía trên (**+2.2% → +3.5%**), cùng `MA50`/`MA100` ≈ 72.4–72.6k → **kháng cự lõi** |
-| **250 phiên (1Y)** | **73,647 – 74,938** (9.23%) | 74,938–76,230 (8.33%); 83,979–85,271 (8.00%); 81,396–82,688 (7.03%) | Phân bố **rộng, không có cụm vượt trội** (POC chỉ 10.02%); khối kẹp hàng cũ 84.8–88.0k (17.1%) cách giá hiện tại +20–25% |
-| **500 phiên (2Y)** | **74,962 – 77,357** (12.24%) | 77,357–79,753 (8.65%); 72,567–74,962 (7.45%) | Cụm cân bằng 2 năm tập trung quanh **72,567–79,753** (~28.3% KL) |
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | :---: | :---: | :---: | :--- | :--- | :--- |
+| **60D** | 70,296 | **75,343** | 76,270 | 74,416–76,064 (26.09%); 72,768–73,798 (13.46%); 72,356–72,562 (2.48%) | **67,000–68,236 (4.41%)**; 76,476–77,300 (3.32%) | Toàn bộ `VAL–VAH` nằm trên giá `67,300`; giá đang rơi vào vùng **`LVN` mỏng 67.0–68.2k**, kháng cự lõi sát `MA200` (`74,641`) |
+| **120D** | 69,547 | **72,301** | 75,791 | 68,812–76,158 (80.94%) | **60,731–67,343 (6.46%)**; 77,260–79,097 (1.57%) | 80.94% KL 6 tháng dồn vào vùng `68.8–76.2k` (`POC` trùng `MA50`/`MA100` ~72.1k); dưới `67.3k` là khoảng trống `LVN` rộng |
+| **250D (1Y)** | 68,791 | **75,920** | 83,669 | 71,270–77,470 (36.72%); 81,810–85,529 (20.56%); 78,710–79,330 (2.97%) | **60,731–68,171 (3.13%)**; 87,389–88,009 (0.99%); 91,109–91,729 (0.47%) | Hai cụm kẹp hàng lớn phía trên (`71.3–77.5k` và `81.8–85.5k`); vùng `60.7–68.2k` là **`LVN` siêu mỏng** |
+| **500D (2Y)** | 61,070 | **75,920** | 85,980 | 72,567–80,232 (29.90%); 56,279–59,154 (9.60%); 81,190–84,064 (9.22%); 61,070–62,028 (3.11%) | 43,824–52,447 (2.87%); 89,812–91,729 (1.31%); 86,938–87,896 (0.70%) | Giá `67,300` nằm **trong Value Area 2 năm** (`61.1–86.0k`) nhưng dưới `POC` (`75,920`); hỗ trợ `HVN` sâu tại `61.1–62.0k` |
 
-*Lưu ý: bảng `public.stock_volume_profile` chưa có bản ghi cho `MWG`; `POC`/`HVN` được tính từ lịch sử OHLCV trên Supabase. Phía dưới giá hiện tại **không có cụm HVN nào trong top 5 của cả 3 khung** → hỗ trợ khối lượng mỏng, cần dựa vào mốc giá (67.0–67.5k, 62.5k).*
+**Nhận xét cấu trúc cung–cầu tại `2026-12-21`:** Giá đóng cửa **`67,300`** nằm **dưới `VAL` của cả 3 khung ngắn–trung hạn (`60D: 70,296`, `120D: 69,547`, `250D: 68,791`)** và chỉ còn nằm trong Value Area khung 500D (`61,070–85,980`). Phía dưới giá hiện tại là **dải `LVN` mỏng kéo dài từ `60,731 → 68,171` (chỉ ~3.1–6.5% KL)** → nếu thủng mốc `67,000` rất dễ trượt nhanh về vùng `HVN` đáy 500D (`61,070–62,028`). Ngược lại, phía trên từ **`68,800 → 76,200`** là **bức tường `HVN` cực dày** (tập trung `POC 120D` `72,301` và `POC 60D/250D/500D` `75,343–75,920`).
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-08` → `2026-12-21`)
 
 | Ngày | Mở–Cao–Thấp–Đóng | KL (triệu CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
 | :--- | :---: | ---: | ---: | ---: |
-| 12-03 | 68,500–68,700–67,500–**67,500** | 3.48 | 141.8 | +0.3 |
-| 12-04 | 67,600–69,200–67,000–**69,100** | **5.37** | **354.9** | +0.4 |
-| 12-07 | 69,000–69,400–68,500–**68,700** | 2.24 | 134.4 | -1.0 |
-| 12-08 | 68,800–70,000–68,300–**69,100** | 3.34 | 221.9 | -0.1 |
-| 12-09 | 69,100–71,100–68,100–**70,800** | 3.23 | 225.5 | -1.4 |
-| 12-10 | 70,900–71,000–70,000–**70,700** | 2.49 | 95.1 | +1.2 |
-| 12-11 | 70,100–70,600–69,300–**69,300** | 1.53 | 101.5 | +0.1 |
-| 12-14 | 69,900–70,400–69,300–**70,100** | 1.86 | 113.2 | +1.4 |
-| 12-15 | 70,000–70,700–69,800–**70,400** | 3.41 | 156.0 | +0.04 |
-| 12-16 | 70,000–71,400–69,500–**70,400** | 2.64 | n/a | n/a |
+| `2026-12-08` | 68,800–70,000–68,300–**69,100** | 3.34 | 221.92 | -0.12 |
+| `2026-12-09` | 69,100–71,100–68,100–**70,800** | 3.23 | 225.54 | -1.41 |
+| `2026-12-10` | 70,900–71,000–70,000–**70,700** | 2.49 | 95.13 | +1.19 |
+| `2026-12-11` | 70,100–70,600–69,300–**69,300** | 1.53 | 101.51 | +0.13 |
+| `2026-12-14` | 69,900–70,400–69,300–**70,100** | 1.86 | 113.21 | **+1.39** |
+| `2026-12-15` | 70,000–70,700–69,800–**70,400** | 3.41 | 155.96 | +0.04 |
+| `2026-12-16` | 70,000–71,400–69,500–**70,400** | 2.81 | 186.77 | -0.04 |
+| `2026-12-17` | 70,500–70,800–69,600–**69,600** | 5.48 | 128.30 | **-1.20** |
+| `2026-12-18` | 69,700–70,300–68,800–**69,300** | 2.45 | 129.15 | 0.00 |
+| `2026-12-21` | 69,700–69,700–67,300–**67,300** | 3.67 | 134.09 | -0.48 |
 
-- **Phiên 12-03 → 12-04 (Test & Demand):** `12-03` đóng đúng đáy phiên `67,500` (KL 3.48M, ~0.93× TB 20D 3.74M) rồi `12-04` quét xuống `67,000` nhưng đóng `69,100` (+2.4%) với **KL cao nhất 10 phiên (5.37M, ~1.44× TB)** và GTGD **354.9 tỷ** — cầu hấp thụ mạnh tại 67.0–67.5k, thiết lập **đáy ngắn hạn**.
-- **Nhịp tăng 12-09:** Biên độ rộng (68,100–71,100), đóng `70,800` (+2.5%) gần đỉnh phiên với KL 3.23M (~0.86× TB) — tăng không cần khối lượng lớn, phản ánh cung mỏng.
-- **Điều chỉnh trên cạn cung (`12-10` → `12-14`):** `12-11` giá lùi `69,300` với **KL chỉ 1.53M (~0.41× TB 20D)**, `12-14` 1.86M (~0.50×) giữ `70,100` → **No Supply / Test** tích cực, giữ trên `MA20` (69,840).
-- **Phiên 12-15 & 12-16:** KL 3.41M (~0.91×) rồi 2.64M (~0.71×), giá giữ `70,400`; `12-16` có bóng trên (cao 71,400 nhưng đóng 70,400) → vùng `71,000–72,000` đang có cung. Khối ngoại ròng 9 phiên gần như bằng 0 (**tổng ≈ +0.9 tỷ**) — dòng tiền ngoại trung lập, giá do nội địa dẫn dắt.
-- **Kết luận VSA:** Cầu tại 67–69k đã được xác nhận; cần phiên bứt phá với **KL ≥ 5–6M CP vượt `72,000–72,900`** (MA50/MA100 + POC 120D) để mở đường lên `76,300` (`MA200` + POC 60D).
+- **Dòng tiền khối ngoại 10 phiên:** Tổng khối ngoại **bán ròng rất nhẹ `-0.52 tỷ VND`** (`10/10` phiên đủ dữ liệu), nổi bật nhất chỉ có phiên gom **`+1.39 tỷ` (`12-14`)**, `+1.19 tỷ` (`12-10`) và phiên xả **`-1.41 tỷ` (`12-09`)**, **`-1.20 tỷ` (`12-17`)** → áp lực giảm giá chủ yếu đến từ cung nội, khối ngoại gần như đứng ngoài / cân bằng ở vùng `67–71k`.
+- **Mất `MA20` và quay lại kiểm định đáy ngắn hạn (`12-17` → `12-21`):** Sau khi không vượt được `71,400` (`12-16`), MWG giảm 3 phiên liên tiếp (`69,600 → 69,300 → 67,300`), đóng cửa đúng đáy phiên `67,300 VND` (cắt xuống dưới `MA20` `69,330`). GTGD khớp lệnh duy trì ở mức trung bình thấp (`128.30 → 134.09 tỷ`), chưa thấy tín hiệu bán tháo hoảng loạn hay lực cầu hấp thụ dứt khoát từ khối ngoại (`-0.48 tỷ` ngày `12-21`).
+- **Kết luận VSA tại `2026-12-21`:** Giá đang kiểm định lại biên trên vùng `LVN` mỏng (`67,000–68,200`) và hỗ trợ `67,000–67,500`; cần quan sát lực cầu đỡ vùng này trước khi giải ngân, và cần phiên bứt phá với **KL ≥ 5–6M CP vượt `72,000–72,900`** (qua `POC 120D`) để xác nhận xu hướng hồi.
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
@@ -209,7 +207,7 @@ MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023
    (iii) **Độ nhạy sức mua nội địa** và cạnh tranh ngành bán lẻ ICT/CE; biên EBIT 6.31% vẫn mỏng, chỉ cần giảm 1pp là LNST giảm ~16%;
    (iv) **Biến động cao** (vol 1Y 33.4%, ATR 2.09%) và hiệu suất tụt hậu VNINDEX YTD -10.9pp, 1Y -9.5pp;
    (v) Kỹ thuật: cụm cung dày **72–76.3k** ngay phía trên và hỗ trợ khối lượng mỏng bên dưới.
-2. **Đề xuất vị thế (`CORE`):** **ĐẠT CHUẨN GIỮ `CORE` (10% sleeve Core)** — `ROE` cao nhất rổ Core (**29.65%**), tiền ròng ~32 nghìn tỷ (30.8% vốn hóa), LNST TTM +58.9%, `P/E ex-MI 9.29x` / `P/B ex-MI 2.20x` thấp hơn TB 5 năm 30–48%, drawdown nhỏ nhất rổ (-25.4%). **Tích lũy trong vùng `68,000–70,000`**, bổ sung khi xác nhận vượt `72,900` kèm thanh khoản; không tăng tỷ trọng quá mục tiêu cho đến khi `CFO` Q4/2026 chứng minh chuyển hóa tiền.
+2. **Đề xuất vị thế (`CORE`):** **ĐẠT CHUẨN GIỮ `CORE` (10% sleeve Core)** — `ROE` cao nhất rổ Core (**29.65%**), tiền ròng ~32 nghìn tỷ (32.2% vốn hóa), LNST TTM +58.9%, `P/E ex-MI 8.88x` / `P/B ex-MI 2.10x` thấp hơn TB 5 năm 33–50%. **Theo dõi giữ vùng `67,000–70,000`**, bổ sung khi xác nhận vượt `72,900` kèm thanh khoản; không tăng tỷ trọng quá mục tiêu cho đến khi `CFO` Q4/2026 chứng minh chuyển hóa tiền.
 
 ---
 
@@ -217,4 +215,4 @@ MWG đã hoàn tất màn **lội ngược dòng lợi nhuận** từ đáy 2023
 
 | Kỳ BCTC | Ngày cập nhật | Fair Value / Định giá tham chiếu | Trạng thái | Ghi chú |
 | :---: | :---: | :--- | :---: | :--- |
-| Q3/2026 | `2026-12-21` | `P/E (ex-MI) 9.29x`, `P/B (ex-MI) 2.20x` (giá `70,400`); vùng gom `68,000–70,000` | **Active (`CORE`)** | Mở rộng đủ FY2021–Q3/2026 + TTM; `bsa210 = 5,180.5 tỷ` (9.89%), tiền ròng `31,997 tỷ`; theo dõi Q4/2026: `CFO` dương trở lại, thuyết minh giao dịch vốn công ty con, biên EBIT ≥ 6% |
+| Q3/2026 | `2026-12-21` | `P/E (ex-MI) 8.88x`, `P/B (ex-MI) 2.10x`, `EV/EBITDA 5.36x` (giá `67,300`); vùng gom `67,000–70,000` | **Active (`CORE`)** | Đồng bộ chuẩn giá đóng cửa `2026-12-21`, `% MA`, `RSI(14)`, `ATR(14)` và VSA 10 phiên; `bsa210 = 5,180.5 tỷ` (9.89%), tiền ròng `31,997 tỷ`; theo dõi Q4/2026: `CFO` dương trở lại, thuyết minh giao dịch vốn công ty con, biên EBIT ≥ 6% |

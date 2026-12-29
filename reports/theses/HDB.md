@@ -18,14 +18,14 @@
 | Số CP lưu hành (Q3/2026) | **6,506.86 triệu CP** | `financial_fundamentals.raw_json->'statistics'->>'numberOfSharesMktCap'` *(sau chia CP 25% `2026-10-09`)* |
 | Vốn hóa ước tính tại `2026-12-21` | **131,763.9 tỷ VND** | `20,250 × 6,506.86M` |
 | `TOI` TTM / `LNST CĐ mẹ` TTM | **46,385.5 / 19,301.9 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`financial_fundamentals`) |
-| `P/B` (**ex-MI**) / `P/E` (**ex-MI**) | **1.49x / 6.94x** | BVPS Q3/2026 **13,787 VND** (`bsa210 = 4,592.6 tỷ`, 4.87% VCSH); EPS TTM **2,966 VND** (`isa22`) |
+| `P/B` (**ex-MI**) / `P/E` (**ex-MI**) | **1.47x / 6.83x** | BVPS Q3/2026 **13,787 VND** (`bsa210 = 4,592.6 tỷ`, 4.87% VCSH); EPS TTM **2,966 VND** (`isa22`) |
 | `ROE` / `ROA` (Q3/2026 TTM) | **22.31% / 1.88%** | `statistics.roe`, `statistics.roa` (**ROE cao nhất nhóm Bank Core**) |
 | `NIM` / `NPL` / `LLR` (Q3/2026) | **3.92% / 3.42% / 45.99%** | `statistics.netInterestMargin`, `npl`, `loansLossReservesToNPLs` |
 | Thanh khoản TB 20 phiên / 60 phiên | **270.25 / 332.03 tỷ VND/phiên** | `market_prices_daily.total_match_value` |
 | Đồng thuận Quỹ tổ chức (`2026-11-30`) | **48 quỹ** nắm giữ | `analytics.v_fund_consensus_holdings` |
 
 **Luận điểm cốt lõi:**
-HDB nổi bật với **tốc độ mở rộng quy mô và hiệu suất sinh lời `ROE` dẫn đầu nhóm ngân hàng Core** (`ROE = 22.31%`, `CIR` siêu tối ưu **`24.79%`**, `CAR` FY2025 dày nhất nhóm **`16.72%`**). Tuy nhiên, đánh đổi cho tăng trưởng tín dụng cao (+23%–30%/năm) và lợi suất tài sản sinh lãi vượt trội (`9.30%`), **chất lượng tài sản đang suy giảm rõ rệt**: `NPL` tăng liên tục từ `1.65%` (FY2021) lên **`3.42%` (Q3/2026)** trong khi **`LLR` mỏng nhất nhóm ở mức `45.99%`**, còn `CASA` sụt mạnh về **`7.78%`**. Ở giá **`20,600 VND` (`P/B ex-MI = 1.49x`, cao nhất 5 bank Core)**, áp lực xả ròng ngoại ngắn hạn (**-2,851 tỷ VND / 20D**) đã đẩy `RSI(14)` về vùng quá bán **`28.95`**, tạo dư địa hồi kỹ thuật nhưng chưa đủ biên an toàn cơ bản để nâng tỷ trọng vượt mục tiêu.
+HDB nổi bật với **tốc độ mở rộng quy mô và hiệu suất sinh lời `ROE` dẫn đầu nhóm ngân hàng Core** (`ROE = 22.31%`, `CIR` siêu tối ưu **`24.79%`**, `CAR` FY2025 dày nhất nhóm **`16.72%`**). Tuy nhiên, đánh đổi cho tăng trưởng tín dụng cao (+23%–30%/năm) và lợi suất tài sản sinh lãi vượt trội (`9.30%`), **chất lượng tài sản đang suy giảm rõ rệt**: `NPL` tăng liên tục từ `1.65%` (FY2021) lên **`3.42%` (Q3/2026)** trong khi **`LLR` mỏng nhất nhóm ở mức `45.99%`**, còn `CASA` sụt mạnh về **`7.78%`**. Ở giá **`20,250 VND` (`P/B ex-MI = 1.47x`, cao nhất 5 bank Core)**, áp lực xả ròng ngoại ngắn hạn (**-2,851 tỷ VND / 20D**) đã đẩy `RSI(14)` về vùng quá bán **`25.00`**, tạo dư địa hồi kỹ thuật nhưng chưa đủ biên an toàn cơ bản để nâng tỷ trọng vượt mục tiêu.
 
 ---
 
@@ -105,12 +105,12 @@ HDB nổi bật với **tốc độ mở rộng quy mô và hiệu suất sinh l
 ### 2.4. Định giá (`P/B` vs `ROE`, loại trừ Lợi ích CĐ thiểu số — ex-MI) & Đồng thuận Quỹ tổ chức
 
 - **Công thức chuẩn `neo-fund` (bắt buộc loại trừ lợi ích cổ đông không kiểm soát):**
-  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = 19,301.9 tỷ / 6,506.86M = 2,966 VND` → `P/E (ex-MI) = 20,600 / 2,966 =` **`6.94x`**.
-  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = (94,304.3 - 4,592.6) tỷ / 6,506.86M = 13,787 VND` → `P/B (ex-MI) = 20,600 / 13,787 =` **`1.49x`**.
+  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = 19,301.9 tỷ / 6,506.86M = 2,966 VND` → `P/E (ex-MI) = 20,250 / 2,966 =` **`6.83x`**.
+  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = (94,304.3 - 4,592.6) tỷ / 6,506.86M = 13,787 VND` → `P/B (ex-MI) = 20,250 / 13,787 =` **`1.47x`**.
   - Kiểm chứng Supabase cho `HDB` (Q3/2026): **`bsa210 = 4,592.6 tỷ VND`** (tăng mạnh từ `2,715.4 tỷ` cuối 2025, chiếm **`4.87%` VCSH hợp nhất**, chủ yếu từ HD SAISON / công ty con). Định giá `ex-MI` sát với số Vietcap (`P/B = 1.51x`, `P/E = 7.00x`).
 - **Định giá lịch sử 5 năm (Vietcap `statistics`, FY2021–FY2025):**
-  - `P/B`: dao động **`1.10x – 1.91x`** (đáy `1.10x` năm 2021, đỉnh `1.91x` năm 2024, cuối 2025 `1.38x`). Tại `20,600 VND`, `P/B (ex-MI) = 1.49x` đang cao hơn mức cuối 2025 và **cao nhất trong 5 ngân hàng Core**.
-  - `P/E`: dao động **`5.30x – 8.18x`** (FY2025 `6.31x`). Tại `20,600 VND`, `P/E (ex-MI) = 6.94x` nằm quanh trung vị lịch sử.
+  - `P/B`: dao động **`1.10x – 1.91x`** (đáy `1.10x` năm 2021, đỉnh `1.91x` năm 2024, cuối 2025 `1.38x`). Tại `20,250 VND`, `P/B (ex-MI) = 1.47x` đang cao hơn mức cuối 2025 và **cao nhất trong 5 ngân hàng Core**.
+  - `P/E`: dao động **`5.30x – 8.18x`** (FY2025 `6.31x`). Tại `20,250 VND`, `P/E (ex-MI) = 6.83x` nằm quanh trung vị lịch sử.
   - **Nhận định `P/B` vs `ROE`:** Với `ROE` ~`22.3%`, về mặt lý thuyết `P/B = 1.49x` không hề đắt nếu `ROE` bền vững >20%. Tuy nhiên, nếu phải trích lập bù đắp để nâng `LLR` từ `46%` lên `70%–80%`, `ROE` điều chỉnh rủi ro sẽ thấp hơn đáng kể, khiến biên an toàn định giá thu hẹp.
 - **Chính sách cổ tức & pha loãng (`corporate_events`):** HDB ưu tiên giữ lại lợi nhuận chia cổ phiếu tỷ lệ rất cao để nuôi tăng trưởng:
   - **2026:** Cổ tức CP **25%** (GDKHQ `2026-10-09`).
@@ -134,40 +134,44 @@ HDB nổi bật với **tốc độ mở rộng quy mô và hiệu suất sinh l
 | Giá đóng cửa (`2026-12-21`) | **20,250** | 1,618.66 | — |
 | `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 20,938 / 21,826 / 21,382 / 20,702 | 1,659 / 1,700 / 1,740 / 1,768 | **Dưới toàn bộ MA** *(lưu ý hiệu ứng chia CP 25% `2026-10-09`)* |
 | Đỉnh / Đáy 52 tuần (đã ĐC) | 23,450 / 18,307 | 1,933 / 1,586 | Drawdown **-13.65%** từ đỉnh 52W, cách đáy 52W **+10.61%** (theo `adj_close`) |
-| `RSI(14)` (SMA) | **28.95** | 59.37 | **Quá bán ngắn hạn — thấp nhất rổ Core** |
-| `ATR(14)` / Biến động 1 năm | **475 VND (2.31%)** / **28.14%** | 23 pts (1.41%) / 19.61% | Biến động cao hơn mặt bằng nhóm bank Core |
+| `RSI(14)` (SMA) | **25.00** | 59.37 | **Quá bán ngắn hạn (tính đến `2026-12-21`)** |
+| `ATR(14)` / Biến động 1 năm | **468 VND (2.31%)** / **28.14%** | 23 pts (1.41%) / 19.61% | Biến động cao hơn mặt bằng nhóm bank Core |
 | Lợi suất `1W` / `1M` / `3M` | **+0.98%** / **-7.62%** / -2.97% | -0.86% / -4.57% / -9.06% | **Vượt VNINDEX 3M (+6.09%)**, yếu hơn 1M (-3.05%) do ngoại xả |
 | Lợi suất `6M` / `YTD` / `1Y` / **`3Y`** | **+6.06%** / -9.83% / **+9.39%** / **+131.43%** | -8.23% / -7.11% / -2.43% / +47.42% | **Tăng trưởng 3Y số 1 rổ Core** (gấp 2.77x VNINDEX) |
-| Dòng tiền khối ngoại **`20D` / `60D` / `1Y`** | **-2,850.98 / -6,492.50 / -8,477.97 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Bị xả ròng ngoại mạnh nhất rổ Core ở 20D/60D** |
+| Dòng tiền khối ngoại **`20D` / `60D` / `1Y`** | **-2,827.02 / -6,483.33 / -8,601.04 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Bị xả ròng ngoại mạnh nhất rổ Core ở 20D/60D** |
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-21`)
 
-*Lưu ý: Bảng `public.stock_volume_profile` trên Supabase hiện chưa có bản ghi cho `HDB`; các vùng `POC` và cụm `HVN` dưới đây được tính trực tiếp từ lịch sử OHLCV trên Supabase.*
+*Dữ liệu đã sử dụng chuỗi giá điều chỉnh (`adj_close` / OHLC adjusted) từ `market_prices_daily` trên Supabase.*
 
-| Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu (đã xét chia CP 25% `2026-10-09`) |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **21,581 – 21,725** (12.65%) | 21,294–21,438 (11.71%); 22,300–22,444 (11.69%); 22,156–22,300 (9.68%) | **Kháng cự ngắn dày đặc tại `21,850–22,700`** (~33.8% KL); cụm `27.8–28.2k` là nền trước chia |
-| **120 phiên** | **21,128 – 21,322** (10.46%) | 20,742–20,935 (9.52%); 20,548–20,742 (9.46%); 21,322–21,515 (8.39%) | **`POC 60D & 120D` trùng khít ở `22,275–22,700`**; 4 cụm trên `26.5k` là vùng giá trước chia |
-| **250 phiên (1Y)** | **21,950 – 22,164** (11.92%) | 21,093–21,307 (9.62%); 20,450–20,664 (7.99%); 21,307–21,521 (7.13%) | Toàn bộ cụm 1Y trên `25.1k` chịu hiệu ứng giá trước chia CP 25% (quy đổi sau chia ~`20.1–23.1k`) |
-| **500 phiên (2Y)** | **20,257 – 20,895** (11.17%) | 20,895–21,534 (10.92%); 21,534–22,173 (10.85%) | Cụm cung–cầu 2 năm nén chặt tại **20,257–22,173** (~32.9% KL) |
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | :---: | :---: | :---: | :--- | :--- | :--- |
+| **60D** | **21,035** | **21,346** | **22,622** | 22,001–22,622 (29.24%); 21,104–21,656 (27.25%); 21,725–21,863 (5.73%) | 22,829–23,450 (4.52%); 20,000–20,345 (2.63%) | Giá `20,250` rơi **dưới `VAL 60D`**, nằm ngay vùng `LVN` `20,000–20,345`; cung kẹp dày ở `21.1–22.6k` |
+| **120D** | **20,293** | **21,361** | **22,150** | 20,386–21,593 (54.97%); 22,336–22,521 (5.99%) | 18,807–20,107 (6.48%); 22,800–23,450 (2.99%) | Giá `20,250` **sát mép dưới `VAL 120D` (20,293)**; `20.4–21.6k` chiếm 55.0% KL 6 tháng |
+| **250D** | **20,158** | **21,136** | **22,421** | 20,261–21,599 (44.49%); 21,701–22,319 (19.26%) | 18,307–19,233 (3.96%); 22,730–23,450 (2.23%) | Giá đứng **ngay trên `VAL 250D` (20,158)**; thủng `20,150` đối mặt vùng `LVN` rộng `18.3–19.2k` |
+| **500D** | **17,574** | **21,278** | **22,684** | 18,596–22,428 (60.46%); 12,720–13,742 (12.59%) | 14,508–16,552 (3.66%); 16,808–17,574 (2.16%); 22,684–23,450 (1.48%) | Vùng cân bằng 2 năm hội tụ mạnh tại `POC 21,136–21,361` xuyên suốt 4 khung |
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
+**Nhận xét Volume Profile:** `POC` cả 4 khung `60D / 120D / 250D / 500D` hội tụ cực chặt tại **`21,136 – 21,361`**, trở thành kháng cự lõi đáng tin cậy. Tại giá snapshot **`20,250 VND`**, HDB đang nằm **dưới `VAL 60D` (`21,035`) và `VAL 120D` (`20,293`)**, bám sát mép **`VAL 250D` (`20,158`)**. Rủi ro trượt giá ngắn hạn nằm ở dải **`LVN` mỏng `20,000–20,345` (60D)** và đặc biệt **`18,807–20,107` (120D)** nếu mốc tâm lý `20,000` bị phá vỡ.
 
-| Ngày | Mở | Cao | Thấp | Đóng | KL (triệu CP) | GT khớp (tỷ) | Ngoại ròng (tỷ) |
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-08` → `2026-12-21`)
+
+| Ngày | Mở | Cao | Thấp | Đóng | KL (triệu CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
 | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `2026-12-03` | 21,150 | 21,400 | 20,800 | 21,000 | 18.89 | 366.95 | -90.75 |
-| `2026-12-04` | 20,900 | 21,150 | 20,400 | 21,100 | 38.33 | 445.45 | -142.85 |
-| `2026-12-07` | 21,050 | 21,050 | 20,700 | 20,850 | 12.64 | 183.23 | -24.60 |
 | `2026-12-08` | 20,850 | 21,000 | 20,550 | 20,600 | 15.87 | 208.64 | -6.28 |
 | `2026-12-09` | 20,500 | 20,600 | 20,200 | 20,400 | 15.40 | 249.29 | -58.94 |
 | `2026-12-10` | 20,350 | 20,900 | 20,150 | 20,650 | 30.77 | 452.87 | -4.35 |
 | `2026-12-11` | 20,500 | 21,050 | 20,350 | 20,800 | 38.17 | 270.20 | **-520.84** |
 | `2026-12-14` | 20,850 | 21,000 | 20,800 | 20,850 | 47.01 | 170.39 | **-696.33** |
-| `2026-12-15` | 20,850 | 21,150 | 20,600 | 20,800 | 18.78 | 229.17 | **+9.02** |
-| `2026-12-21` | 20,700 | 20,800 | 20,550 | 20,600 | 7.12 | *N/A* | *N/A* |
+| `2026-12-15` | 20,850 | 21,150 | 20,600 | 20,800 | 18.78 | 229.17 | +9.02 |
+| `2026-12-16` | 20,700 | 20,800 | 20,550 | 20,600 | 8.17 | 147.08 | -10.84 |
+| `2026-12-17` | 20,500 | 20,650 | 20,300 | 20,300 | 11.27 | 198.18 | -49.65 |
+| `2026-12-18` | 20,300 | 20,400 | 20,150 | 20,300 | 14.78 | 215.99 | -0.43 |
+| `2026-12-21` | 20,350 | 20,550 | 20,000 | **20,250** | 20.67 | 263.88 | **-102.32** |
 
-- **Đọc vị VSA:** Suốt 9 phiên có dữ liệu GT/ngoại (`12-03` → `12-15`), khối ngoại xả ròng tổng cộng **`-1,535.92 tỷ VND`**, đặc biệt qua các giao dịch thỏa thuận cực lớn ngày `12-11` (**`-520.84 tỷ`**, tổng KL `38.17M` trong khi khớp lệnh chỉ `13.07M`) và `12-14` (**`-696.33 tỷ`**, tổng KL `47.01M` trong khi khớp lệnh chỉ `8.16M`).
-- **Tín hiệu hấp thụ tích cực tại đáy `20,150`:** Phiên `12-10` tạo nến rút chân mạnh từ **`20,150` lên `20,650`** kèm GT khớp đột biến `452.87 tỷ`, cho thấy cầu nội hấp thụ rất quyết liệt vùng sát `20k`. Đến phiên `12-15`, khối ngoại lần đầu quay lại **mua ròng `+9.02 tỷ`**, và phiên `12-16` thanh khoản cạn kiệt (`7.12M CP`).
+*GTGD lấy từ `total_match_value` (÷ `1e9`), ngoại ròng lấy từ `foreign_net_value_total` (÷ `1e9`) trên `market_prices_daily` (10/10 phiên đủ dữ liệu). Lưu ý cột KL gồm cả giao dịch thỏa thuận.*
+
+- **Dòng tiền khối ngoại 10 phiên:** Tổng bán ròng cực mạnh **`-1,440.97 tỷ VND`** (9/10 phiên bán ròng). Hai phiên xả kỷ lục là **`12-11` (`-520.84 tỷ`)** và **`12-14` (`-696.33 tỷ`)** — riêng 2 phiên này chiếm **84.5%** tổng bán ròng 10 phiên (chủ yếu qua thỏa thuận/KL tổng vọt `38.2–47.0M CP` trong khi giá vẫn giữ `20,800–20,850`, cho thấy có cầu nội **hấp thụ cung** rất lớn ở thỏa thuận).
+- **Phân tích VSA (`12-16 → 12-21`):** Sau nhịp chững ngày `12-15` (`+9.02 tỷ`), ngoại tiếp tục xả ròng qua khớp lệnh (`12-17: -49.65 tỷ`, `12-21: -102.32 tỷ`), ép giá giảm dần về **`20,250`** (có lúc chạm `20,000` rồi rút chân nhẹ với GTGD tăng `147.1 → 263.9 tỷ`). Trạng thái quá bán (`RSI 25.00`) tại sát **`VAL 250D` (`20,158`)** tạo dư địa hồi kỹ thuật, song xu hướng bền vững đòi hỏi ngoại ngừng xả ròng.
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
@@ -189,4 +193,4 @@ HDB nổi bật với **tốc độ mở rộng quy mô và hiệu suất sinh l
 
 | Kỳ BCTC | Ngày cập nhật | Fair Value / Định giá tham chiếu | Trạng thái | Ghi chú |
 | :---: | :---: | :--- | :---: | :--- |
-| Q3/2026 | `2026-12-21` | `P/B (ex-MI) 1.49x`, `P/E (ex-MI) 6.94x` (giá `20,600`) | **Active (`CORE`)** | Nâng cấp chuẩn `ACB.md` (FY2021–Q3/2026); `bsa210 = 4,592.6 tỷ`; theo dõi sát `NPL`, `LLR`, `CASA`, dòng ngoại & `CAR` FY2026 |
+| Q3/2026 | `2026-12-21` | `P/B (ex-MI) 1.47x`, `P/E (ex-MI) 6.83x` (giá `20,250`) | **Active (`CORE`)** | Đồng bộ chuẩn giá đóng cửa `2026-12-21`, `RSI(14)`, `ATR(14)` và bảng VSA 10 phiên; `bsa210 = 4,592.6 tỷ`; theo dõi sát `NPL`, `LLR`, `CASA`, dòng ngoại & `CAR` FY2026 |

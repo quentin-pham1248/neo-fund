@@ -18,14 +18,14 @@
 | Số CP lưu hành (Q3/2026) | **10,629.36 triệu CP** | `statistics.numberOfSharesMktCap` *(sau chia cổ tức CP 50% `2026-10-29`)* |
 | Vốn hóa ước tính tại `2026-12-21` | **206,741.1 tỷ VND** | `19,450 × 10,629.36M` (**lớn nhất rổ Bank Core**) |
 | `TOI` TTM / `LNST CĐ mẹ` TTM | **59,998.5 / 28,639.6 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`financial_fundamentals`) |
-| `P/B` (**ex-MI**) / `P/E` (**ex-MI**) | **1.18x / 7.70x** | BVPS **17,601 VND** (`bsa210 = 10,237.7 tỷ`, 5.19%); EPS TTM **2,694 VND** |
+| `P/B` (**ex-MI**) / `P/E` (**ex-MI**) | **1.11x / 7.22x** | BVPS **17,601 VND** (`bsa210 = 10,237.7 tỷ`, 5.19%); EPS TTM **2,694 VND** |
 | `ROE` / `ROA` (Q3/2026 TTM) | **15.22% / 2.30%** | `statistics.roe`, `statistics.roa` (**ROA cao nhất nhóm Bank Core**) |
 | `NIM` / `CASA` / `NPL` / `LLR` | **3.65% / 32.53% / 1.27% / 107.10%** | `statistics.*` (**LLR duy nhất >100% nhóm Bank Core**) |
 | Thanh khoản TB 20 phiên / 60 phiên | **255.13 / 428.57 tỷ VND/phiên** | `market_prices_daily.total_match_value` |
 | Đồng thuận Quỹ tổ chức (`2026-11-30`) | **64 quỹ** nắm giữ | `analytics.v_fund_consensus_holdings` |
 
 **Luận điểm cốt lõi:**
-TCB sở hữu **nền tảng bảng cân đối và chất lượng tài sản vững mạnh nhất nhóm ngân hàng Core**: **`ROA = 2.30%`** (số 1 nhóm), **`LLR = 107.10%`** (ngân hàng duy nhất >100%), **`Credit Cost = 0.41%`** (thấp nhất), **`CAR` FY2025 = `14.61%`**, **`CASA = 32.53%`** và **cơ cấu thu ngoài lãi/dịch vụ vượt trội** (`NFI` Q3/2026 đạt `3,614.7 tỷ`, `TTM = 12,996.3 tỷ`). Sau giai đoạn điều chỉnh lợi nhuận năm 2023, TCB đã tăng trưởng đều 3 năm liên tiếp và **tăng tốc mạnh trong 9T/2026** (`LNST CĐ mẹ` Q3/2026 **+23.7% YoY**). Ở vùng giá **`20,750 VND` (`P/B ex-MI = 1.18x`, `P/E ex-MI = 7.70x`)**, cổ phiếu đang được **khối ngoại mua ròng mạnh trở lại (+380.1 tỷ / 20D, +292.1 tỷ / 60D)** và phòng thủ tốt nhất nhóm ngân hàng Core 6 tháng qua.
+TCB sở hữu **nền tảng bảng cân đối và chất lượng tài sản vững mạnh nhất nhóm ngân hàng Core**: **`ROA = 2.30%`** (số 1 nhóm), **`LLR = 107.10%`** (ngân hàng duy nhất >100%), **`Credit Cost = 0.41%`** (thấp nhất), **`CAR` FY2025 = `14.61%`**, **`CASA = 32.53%`** và **cơ cấu thu ngoài lãi/dịch vụ vượt trội** (`NFI` Q3/2026 đạt `3,614.7 tỷ`, `TTM = 12,996.3 tỷ`). Sau giai đoạn điều chỉnh lợi nhuận năm 2023, TCB đã tăng trưởng đều 3 năm liên tiếp và **tăng tốc mạnh trong 9T/2026** (`LNST CĐ mẹ` Q3/2026 **+23.7% YoY**). Ở vùng giá **`19,450 VND` (`P/B ex-MI = 1.11x`, `P/E ex-MI = 7.22x`)**, cổ phiếu đang được **khối ngoại mua ròng mạnh trở lại (+380.1 tỷ / 20D, +292.1 tỷ / 60D)** và phòng thủ tốt nhất nhóm ngân hàng Core 6 tháng qua.
 
 ---
 
@@ -108,13 +108,13 @@ TCB sở hữu **nền tảng bảng cân đối và chất lượng tài sản 
 ### 2.4. Định giá (`P/B` vs `ROE`, ex-MI), Cổ tức & Đồng thuận Quỹ tổ chức
 
 - **Công thức chuẩn `neo-fund` (bắt buộc loại trừ lợi ích cổ đông không kiểm soát):**
-  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares` = `28,639.6 tỷ / 10,629.36M` = **`2,694 VND`** → **`P/E (ex-MI) = 7.70x`** (Vietcap `7.79x`).
-  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares` = `(197,324.6 - 10,237.7) tỷ / 10,629.36M` = **`17,601 VND`** → **`P/B (ex-MI) = 1.18x`** (Vietcap `1.19x`).
+  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares` = `28,639.6 tỷ / 10,629.36M` = **`2,694 VND`** → **`P/E (ex-MI) = 7.22x`** (tại `19,450 VND`; Vietcap Q3/2026: `7.79x`).
+  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares` = `(197,324.6 - 10,237.7) tỷ / 10,629.36M` = **`17,601 VND`** → **`P/B (ex-MI) = 1.11x`** (tại `19,450 VND`; Vietcap Q3/2026: `1.19x`).
   - **Lưu ý trọng yếu về Lợi ích CĐTS (`MI`):** `bsa210` tăng vọt từ `2,520.5 tỷ` (FY2024, `1.70%` VCSH) lên **`9,456.9 tỷ` (FY2025)** và **`10,237.7 tỷ` (Q3/2026, `5.19%` VCSH)** — phản ánh hoạt động tăng vốn/niêm yết công ty con trong hệ sinh thái chứng khoán (`TCBS`). Việc loại trừ `MI` là bắt buộc để tránh định giá rẻ ảo (~`1.12x` nếu dùng VCSH hợp nhất).
 - **Định giá lịch sử (Vietcap `statistics`):**
   - `P/B`: FY2021–2025 dao động **`0.67x – 1.70x`** (FY2021 `0.98x`, FY2022 `1.00x`, FY2023 `0.67x`, FY2024 `1.70x`, FY2025 `0.88x`).
   - `P/E`: FY2021–2025 dao động **`4.82x – 11.48x`** (FY2021 `5.04x`, FY2022 `5.56x`, FY2023 `4.82x`, FY2024 `11.48x`, FY2025 `5.89x`).
-  - **Nhận định `P/B` vs `ROE`:** Với `ROE = 15.22%` nhưng bộ đệm vốn rất dày (`CAR = 14.61%`, `LLR = 107.1%`) và `ROA = 2.30%` đầu ngành, mức **`P/B (ex-MI) = 1.18x`** nằm ở vùng **hấp dẫn để tích lũy dài hạn** — nhất là khi tăng trưởng LNST 9T/2026 đang tăng tốc (+23.7% YoY riêng Q3).
+  - **Nhận định `P/B` vs `ROE`:** Với `ROE = 15.22%` nhưng bộ đệm vốn rất dày (`CAR = 14.61%`, `LLR = 107.1%`) và `ROA = 2.30%` đầu ngành, mức **`P/B (ex-MI) = 1.11x`** nằm ở vùng **hấp dẫn để tích lũy dài hạn** — nhất là khi tăng trưởng LNST 9T/2026 đang tăng tốc (+23.7% YoY riêng Q3).
 - **Chính sách cổ tức & sự kiện vốn (`corporate_events`):**
   - **`2026-10-29`:** Trả cổ tức bằng cổ phiếu tỷ lệ **50.0%** *(GDKHQ — tác động làm giá tham chiếu giảm ~1/3, cần điều chỉnh khi đọc MA50–200 và Volume Profile 120D/250D)*.
   - **`2026-05-19`:** Cổ tức tiền mặt FY2025 **700 VND/CP** (trước đó `2025-09-30` chia tiền mặt FY2024 **1,000 VND/CP**, `2024-05-21` chia **1,500 VND/CP**).
@@ -133,43 +133,43 @@ TCB sở hữu **nền tảng bảng cân đối và chất lượng tài sản 
 | :--- | :---: | :---: | :--- |
 | Giá đóng cửa (`2026-12-21`) | **19,450** | 1,618.66 | — |
 | `MA20` / `MA50` / `MA100` / `MA200` (chưa ĐC) | 20,858 / 25,053 / 28,282 / 30,097 | 1,667 / 1,706 / 1,741 / 1,771 | *Lưu ý: `MA50–MA200` chưa ĐC bị nhiễu bởi chia CP 50% `2026-10-29`* |
-| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 20,732 / 21,420 / 21,289 / 21,133 | 1,659 / 1,700 / 1,740 / 1,768 | Giá bám sát cụm `MA20–MA200` đã điều chỉnh (`~20.9–21.5k`) |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 20,732 / 21,420 / 21,289 / 21,133 | 1,659 / 1,700 / 1,740 / 1,768 | Dưới cả 4 đường MA đã ĐC: `MA20` **-6.19%**, `MA50` **-9.20%**, `MA100` **-8.64%**, `MA200` **-7.96%** |
 | Đỉnh / Đáy 52 tuần (đã ĐC) | 24,943 / 18,512 | 1,933 / 1,586 | Drawdown **-22.02%** từ đỉnh 52W, cách đáy 52W **+5.07%** (theo `adj_close`) |
-| `RSI(14)` (SMA) | **63.75** | 59.37 | Động lượng ngắn hạn tích cực, khỏe hơn VNINDEX |
-| `ATR(14)` / Biến động 1 năm | **496 VND (2.39%)** / **30.37%** | 23 pts (1.41%) / 19.61% | Biên độ dao động thu hẹp sau chia tách |
+| `RSI(14)` (SMA) | **17.91** | 59.37 | **Quá bán sâu (tính đến `2026-12-21`)** |
+| `ATR(14)` / Biến động 1 năm | **446 VND (2.30%)** / **30.37%** | 23 pts (1.41%) / 19.61% | Biên độ dao động thu hẹp sau chia tách |
 | Lợi suất `1W` / `1M` / `3M` | -1.43% / **-2.58%** / **-4.68%** | -0.86% / -4.57% / -9.06% | **Vượt trội VNINDEX ở 1M (+1.99%) và 3M (+4.38%)** |
 | Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -5.59% / -14.65% / -9.74% / +106.74% | -12.88% / -9.29% / -3.60% / +45.28% | **Phòng thủ tốt nhất nhóm Bank Core 6M (+7.19% vs VNI)**, 3Y vượt trội (+69.9%) |
 | Dòng tiền khối ngoại **`20D` / `60D`** / `1Y` | **+380.08 / +292.14** / -3,376.18 tỷ | -14,462 / -44,341 / -135,231 tỷ | **Điểm sáng lớn: ngoại quay lại mua ròng mạnh 20D/60D** |
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-21`)
 
-*Lưu ý quan trọng: `TCB` chốt quyền cổ tức CP 50% ngày **`2026-10-29`**, do đó dữ liệu OHLCV gốc tạo **2 cụm thanh khoản tách biệt** (lưỡng đỉnh do chia tách): vùng **`30,780 – 34,490`** là giá **trước chia** (quy đổi `÷ 1.5` ≈ **`20,520 – 22,993 VND`** sau chia).*
+*Ghi chú: Dữ liệu OHLCV đã điều chỉnh theo sự kiện cổ tức CP 50% (`2026-10-29`) khi đưa vào `VolumeProfileCalculator(num_bins=50, value_area_pct=0.70)` trên `market_prices_daily` tại `as_of_date = 2026-12-21`.*
 
-| Khung nhìn | `POC` (tâm vùng KL lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu (quy đổi sau chia 50%) |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **21,628 – 21,773** (14.08%) | 21,047–21,192 (10.86%); 21,773–21,918 (9.10%); 21,337–21,483 (8.99%) | Vùng cân bằng chính **sau chia** là **`20,400 – 21,900`** (~39.4% KL 60D) |
-| **120 phiên** | **21,618 – 21,823** (13.73%) | 21,001–21,207 (10.34%); 21,412–21,618 (9.50%); 21,207–21,412 (9.01%) | Vùng cung trước chia quy đổi **`20,900 – 22,400`** trùng khớp nền hiện tại |
-| **250 phiên (1Y)** | **20,923 – 21,191** (10.93%) | 21,191–21,459 (10.31%); 21,727–21,995 (9.74%); 21,459–21,727 (8.84%) | Nền giá vốn lớn nhất 1 năm quy đổi quanh **`20,500 – 23,000`** |
-| **500 phiên (2Y)** | **21,467 – 22,129** (15.93%) | 22,129–22,791 (13.97%); 20,805–21,467 (10.05%) | Vùng cân bằng lõi 2 năm rất chặt tại **20,805–22,791** (~40.0% KL) |
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | :---: | :---: | :---: | :--- | :--- | :--- |
+| **60D** | 20,635 | **21,576** | 22,168 | `21,192–22,029` (46.16%); `20,983–21,053` (2.96%) | `19,450–20,147` (4.40%); `20,217–20,495` (3.48%) | Giá đóng cửa dưới `VAL 60D`; vùng cung ngắn dày đặc quanh `21.2k–22.0k` |
+| **120D** | 20,606 | **21,544** | 22,382 | `20,705–22,086` (59.88%) | `18,534–19,521` (4.57%); `20,212–20,409` (1.76%); `22,876–23,468` (1.60%) | Nền cân bằng 6 tháng hội tụ chặt `20.7k–22.1k` (~60% KL) |
+| **250D** | 20,570 | **21,149** | 23,014 | `20,698–22,757` (63.75%) | `18,512–19,283` (3.16%); `23,786–24,943` (3.09%); `20,184–20,441` (1.84%) | Vùng giá vốn lõi 1 năm rất dày tại `20.7k–22.8k` (63.75% KL) |
+| **500D** | 19,481 | **21,997** | 25,571 | `20,540–22,923` (43.89%); `16,568–16,833` (3.18%); `19,481–19,746` (2.97%) | `25,571–27,425` (3.23%); `15,774–16,304` (1.72%); `17,892–18,687` (1.04%) | Vùng hỗ trợ 2 năm bắt đầu từ `VAL 500D` (`19,481`); thủng là `LVN` mỏng |
 
-*\*Vùng giá gốc trước ngày GDKHQ `2026-10-29` (chia 1.5 để quy đổi tương đương thị giá hiện tại).*
+**Nhận xét Volume Profile:** Tại giá đóng cửa snapshot **`19,450 VND`** (`2026-12-21`), TCB đã **rơi xuống dưới `VAL` của cả 3 khung `60D/120D/250D` (`20,570–20,635`) và chạm nhẹ dưới `VAL 500D` (`19,481`)**. Hiện giá đang nằm ngay trong **vùng `LVN` mỏng (`18,512–19,521`)**, dễ trượt giá nhanh về đáy 52W nếu không sớm lấy lại `19,500–20,200`. Ở chiều hồi phục, toàn bộ vùng **`20,698–22,757`** (hội tụ `HVN 60D/120D/250D/500D` và `POC` cả 4 khung) sẽ đóng vai trò kháng cự dày đặc.
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-08` → `2026-12-21`)
 
 | Ngày | Mở | Cao | Thấp | Đóng | KL (tr CP) | GTGD (tỷ) | Khối ngoại ròng (tỷ) |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `2026-12-03` | 21,000 | 21,300 | 20,750 | 21,000 | 18.10 | 303.06 | **+37.15** |
-| `2026-12-04` | 21,000 | 21,500 | 21,000 | **21,400** | 15.89 | 307.29 | **+94.67** |
-| `2026-12-07` | 21,100 | 21,350 | 21,000 | 21,100 | 29.98 | 185.27 | **+32.17** |
 | `2026-12-08` | 21,000 | 21,200 | 20,850 | 20,850 | 11.33 | 146.66 | **+18.92** |
 | `2026-12-09` | 20,750 | 21,150 | 20,600 | 21,050 | 13.84 | 202.68 | **+19.17** |
 | `2026-12-10` | 20,900 | 21,200 | 20,900 | 21,050 | 6.53 | 122.94 | **+30.25** |
 | `2026-12-11` | 20,800 | 21,150 | 20,700 | 21,000 | 5.19 | 108.09 | **+27.20** |
 | `2026-12-14` | 21,100 | 21,100 | 20,800 | 21,000 | 13.99 | 159.87 | -4.60 |
-| `2026-12-15` | 20,900 | 21,050 | 20,800 | 21,000 | 13.71 | 162.50 | **+6.47** |
-| `2026-12-21` | 20,850 | 20,950 | 20,700 | **20,750** | 8.30 | *N/A* | *N/A* |
+| `2026-12-15` | 20,900 | 21,050 | 20,800 | 21,000 | 13.71 | 162.50 | +6.47 |
+| `2026-12-16` | 20,850 | 20,950 | 20,700 | 20,750 | 10.78 | 173.07 | -30.42 |
+| `2026-12-17` | 20,800 | 20,800 | 20,400 | 20,400 | 21.91 | 245.14 | **-93.58** |
+| `2026-12-18` | 20,500 | 20,550 | 20,050 | 20,200 | 11.35 | 215.99 | **-72.06** |
+| `2026-12-21` | 20,200 | 20,200 | 19,450 | **19,450** | 24.54 | 335.41 | **-100.35** |
 
-- **VSA & Dòng tiền:** Giá tích lũy nén biên cực chặt **`20,600 – 21,500`** suốt 10 phiên. Phiên `12-04` bứt lên `21,400` kèm ngoại mua ròng **`+94.67 tỷ`**; các nhịp test lại `20,600–20,700` (`12-09`, `12-11`, `12-16`) đều có cầu đỡ và thanh khoản thấp dần (`5.19–8.30 triệu CP` ở nửa cuối giai đoạn). **Khối ngoại mua ròng 8/9 phiên có số liệu (tổng `+261.40 tỷ VND`)** — hành vi gom ròng rất nhất quán của tổ chức. *(Lưu ý: GTGD/Ngoại ròng phiên `2026-12-21` đang để trống trên bản ghi Supabase).*
+- **VSA & Dòng tiền:** Tổng **10 phiên khối ngoại bán ròng `-199.01 tỷ`**, tạo sự đảo chiều dòng tiền rất rõ: 4 phiên đầu kỳ (`12-08` → `12-11`) khối ngoại gom đều **`+95.54 tỷ`** giúp giữ nền nén `20,600–21,200`, nhưng bước sang 4 phiên cuối (`12-16` → `12-21`) lại **xả ròng đột biến `-296.41 tỷ`**. Đáng chú ý nhất là hai phiên xả mạnh **`12-17` (`-93.58 tỷ`, `GTGD 245.14 tỷ`)** và **`12-21` (`-100.35 tỷ`, `GTGD 335.41 tỷ`, `-3.71%` đóng cửa thấp nhất phiên)**. Chưa thấy lực cầu hấp thụ cung ngoại khi biên độ giảm và thanh khoản cùng mở rộng, kéo **`RSI(14)` xuống vùng quá bán sâu `17.91`**. Cần chờ phiên ngừng rơi/hấp thụ cung ngoại quanh `18,512–19,500` trước khi gia tăng.
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
@@ -183,7 +183,7 @@ TCB sở hữu **nền tảng bảng cân đối và chất lượng tài sản 
 ## 4. Rủi ro & Đề xuất Vận hành cho `neo-fund`
 
 1. **Rủi ro trọng yếu:** (i) Độ tập trung cao vào hệ sinh thái BĐS/XD/TPDN theo đặc thù mô hình kinh doanh TCB (nhạy cảm nếu `NPL` tăng tiếp từ `1.27%`); (ii) `ROE` (`15.22%`) thấp hơn `MBB`/`HDB` do nền vốn dày (`CAR = 14.61%`) và `MI` tăng lên `5.19%` VCSH; (iii) `LDR` thuần ở mức `131.31%` và `CASA` giảm về `32.53%` có thể gây áp lực nhẹ lên `COF`.
-2. **Đề xuất vị thế (`CORE`):** **ĐẠT CHUẨN ƯU TIÊN CAO TRONG RỔ CORE (`10%` sleeve Core / `4%` toàn quỹ)**. Sự kết hợp giữa **chất lượng tài sản số 1 (`LLR 107.1%`, `Credit Cost 0.41%`, `ROA 2.30%`)**, **lợi nhuận Q3 tăng tốc +23.7% YoY**, **định giá `P/B ex-MI = 1.18x`** và **dòng tiền ngoại mua ròng mạnh** ủng hộ chiến lược **nắm giữ và tái cân bằng kỷ luật theo `CORE_DIAMOND10_HPG_EW`**.
+2. **Đề xuất vị thế (`CORE`):** **ĐẠT CHUẨN ƯU TIÊN CAO TRONG RỔ CORE (`10%` sleeve Core / `4%` toàn quỹ)**. Sự kết hợp giữa **chất lượng tài sản số 1 (`LLR 107.1%`, `Credit Cost 0.41%`, `ROA 2.30%`)**, **lợi nhuận Q3 tăng tốc +23.7% YoY**, **định giá `P/B ex-MI = 1.11x`** và **dòng tiền ngoại mua ròng mạnh** ủng hộ chiến lược **nắm giữ và tái cân bằng kỷ luật theo `CORE_DIAMOND10_HPG_EW`**.
 
 ---
 
@@ -191,4 +191,4 @@ TCB sở hữu **nền tảng bảng cân đối và chất lượng tài sản 
 
 | Kỳ BCTC | Ngày cập nhật | Fair Value / Định giá tham chiếu | Trạng thái | Ghi chú |
 | :---: | :---: | :--- | :---: | :--- |
-| Q3/2026 | `2026-12-21` | `P/B (ex-MI) ~ 1.18x`, `P/E (ex-MI) ~ 7.70x` (giá `20,750`) | **Active (`CORE`)** | Mở rộng đầy đủ FY2021–Q3/2026 chuẩn `ACB.md`; lưu ý hiệu ứng chia CP 50% `2026-10-29` và `MI = 5.19%`; chờ Q4/2026 & `CAR` FY2026 |
+| Q3/2026 | `2026-12-21` | `P/B (ex-MI) 1.11x`, `P/E (ex-MI) 7.22x` (giá `19,450`) | **Active (`CORE`)** | Đồng bộ chuẩn giá đóng cửa `2026-12-21`, `% MA`, `RSI(14)`, `ATR(14)` và bảng VSA 10 phiên; lưu ý chia CP 50% `2026-10-29` và `MI = 5.19%`; chờ Q4/2026 & `CAR` FY2026 |

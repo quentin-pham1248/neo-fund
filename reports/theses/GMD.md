@@ -17,13 +17,13 @@
 | Số CP lưu hành (Q3/2026) | **649.34 triệu CP** | `raw_json->'statistics'->>'numberOfSharesMktCap'` *(sau CP thưởng 50% `2026-10-07` + ESOP 1.5%)* |
 | Vốn hóa ước tính tại `2026-12-21` | **30,843.7 tỷ VND** | `47,500 × 649.34M` |
 | Doanh thu thuần TTM / LNST CĐ mẹ TTM | **7,048.6 / 2,694.5 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`isa3`, `isa22`) |
-| `P/E` (**ex-MI**) / `P/B` (**ex-MI**) | **11.95x / 2.27x** | EPS TTM (ex-MI) **4,150 VND**; BVPS (ex-MI) Q3/2026 **21,858 VND** (`bsa210` = 2,115.2 tỷ, 12.97% VCSH) |
-| `EV/EBITDA` (Vietcap Q3/2026 / ước tính lại) | **16.08x / 13.31x** | `statistics.evToEbitda`; tính lại = (vốn hóa − tiền ròng) / EBITDA TTM 2,218.1 tỷ |
+| `P/E` (**ex-MI**) / `P/B` (**ex-MI**) | **11.45x / 2.17x** | EPS TTM (ex-MI) **4,150 VND**; BVPS (ex-MI) Q3/2026 **21,858 VND** (`bsa210` = 2,115.2 tỷ, 12.97% VCSH) |
+| `EV/EBITDA` (Vietcap Q3/2026 / ước tính lại) | **16.08x / 12.69x** | `statistics.evToEbitda`; tính lại = (vốn hóa `30,843.7` − tiền ròng `2,695.0`) / EBITDA TTM `2,218.1` tỷ |
 | Thanh khoản TB 20 phiên / 60 phiên | **93.91 / 100.02 tỷ VND/phiên** | `market_prices_daily.total_match_value` (đạt chuẩn ≥ 10–20 tỷ) |
 | Đồng thuận Quỹ tổ chức (`2026-11-30`) | **22 quỹ** nắm giữ | `analytics.v_fund_consensus_holdings` |
 
 **Luận điểm cốt lõi:**
-GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (**`+25.50% YTD`**, **`+31.99% 1Y`** theo giá điều chỉnh, so với VNINDEX `-7.11% YTD` / `-2.43% 1Y`), kèm doanh thu TTM lập đỉnh mới (**7,048.6 tỷ**, +18.3% so với FY2025), LNST CĐ mẹ TTM **2,694.5 tỷ** (+53.5% so với FY2025) và bảng cân đối **tiền ròng dương +2,695.0 tỷ** (`D/E = 0.37x`, `Vay có lãi / VCSH = 0.16x`). Tuy nhiên, **chất lượng lợi nhuận TTM cần thận trọng**: riêng Q2/2026 LNST CĐ mẹ đạt **1,124.2 tỷ (41.7% LNST TTM)** với biên ròng quý 73%, trong khi Q3/2026 chỉ **443.9 tỷ (-60.5% QoQ)** và **biên gộp quý rơi về 31.77%** (so với 52.47% ở Q2). Định giá `P/E (ex-MI) 11.95x` thấp hơn trung bình FY2021–25 (17.28x) nhưng `P/B (ex-MI) 2.27x` và `EV/EBITDA 16.08x` đã **ngang/cao hơn** vùng lịch sử → GMD là cổ phiếu *chất lượng, đã được thị trường trả giá*, phù hợp **giữ và gom nhịp điều chỉnh** thay vì đuổi giá.
+GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (**`+25.50% YTD`**, **`+31.99% 1Y`** theo giá điều chỉnh, so với VNINDEX `-7.11% YTD` / `-2.43% 1Y`), kèm doanh thu TTM lập đỉnh mới (**7,048.6 tỷ**, +18.3% so với FY2025), LNST CĐ mẹ TTM **2,694.5 tỷ** (+53.5% so với FY2025) và bảng cân đối **tiền ròng dương +2,695.0 tỷ** (`D/E = 0.37x`, `Vay có lãi / VCSH = 0.16x`). Tuy nhiên, **chất lượng lợi nhuận TTM cần thận trọng**: riêng Q2/2026 LNST CĐ mẹ đạt **1,124.2 tỷ (41.7% LNST TTM)** với biên ròng quý 73%, trong khi Q3/2026 chỉ **443.9 tỷ (-60.5% QoQ)** và **biên gộp quý rơi về 31.77%** (so với 52.47% ở Q2). Định giá `P/E (ex-MI) 11.45x` thấp hơn trung bình FY2021–25 (17.28x) nhưng `P/B (ex-MI) 2.17x` và `EV/EBITDA 16.08x` (Vietcap) đã **ngang/cao hơn** vùng lịch sử → GMD là cổ phiếu *chất lượng, đã được thị trường trả giá*, phù hợp **giữ và gom nhịp điều chỉnh** thay vì đuổi giá.
 
 ---
 
@@ -108,9 +108,9 @@ GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (*
 ### 2.4. Định giá (Loại trừ Lợi ích CĐ thiểu số — ex-MI), Sự kiện Doanh nghiệp & Đồng thuận Quỹ tổ chức
 
 - **Công thức chuẩn `neo-fund` (bắt buộc loại trừ lợi ích cổ đông không kiểm soát):**
-  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = (592.2 + 534.2 + 1,124.2 + 443.9) / 649.34M` = **4,150 VND** → `P/E (ex-MI) = 49,600 / 4,150 =` **11.95x** *(cộng cả `isa21` TTM = 568.7 tỷ: EPS 5,025 VND, P/E 9.87x)*.
-  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = (16,308.2 - 2,115.2) / 649.34M` = **21,858 VND** → `P/B (ex-MI) = 49,600 / 21,858 =` **2.27x** *(gộp CĐTS: BVPS 25,115 VND, P/B 1.97x; `bsa210` = **2,115.2 tỷ**, chiếm **12.97%** VCSH — bỏ qua loại trừ sẽ đánh giá thấp P/B gần 13%)*.
-  - **Kịch bản chuẩn hóa (giả định phân tích, không phải số liệu Supabase):** thay LNST CĐ mẹ Q2/2026 bằng trung bình Q1 & Q3 (~489.1 tỷ) → EPS TTM ≈ **3,172 VND** → `P/E (ex-MI)` ≈ **15.6x** (cao hơn đáng kể mức 11.95x "bề mặt").
+  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = (592.2 + 534.2 + 1,124.2 + 443.9) / 649.34M` = **4,150 VND** → `P/E (ex-MI) = 47,500 / 4,150 =` **11.45x** *(cộng cả `isa21` TTM = 568.7 tỷ: EPS 5,025 VND, P/E 9.45x)*.
+  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = (16,308.2 - 2,115.2) / 649.34M` = **21,858 VND** → `P/B (ex-MI) = 47,500 / 21,858 =` **2.17x** *(gộp CĐTS: BVPS 25,115 VND, P/B 1.89x; `bsa210` = **2,115.2 tỷ**, chiếm **12.97%** VCSH — bỏ qua loại trừ sẽ đánh giá thấp P/B gần 13%)*.
+  - **Kịch bản chuẩn hóa (giả định phân tích, không phải số liệu Supabase):** thay LNST CĐ mẹ Q2/2026 bằng trung bình Q1 & Q3 (~489.1 tỷ) → EPS TTM ≈ **3,172 VND** → `P/E (ex-MI)` ≈ **14.97x** (cao hơn đáng kể mức 11.45x "bề mặt").
 - **So sánh lịch sử định giá (Vietcap `statistics`):**
 
 | Chỉ số | FY2021 | FY2022 | FY2023 | FY2024 | FY2025 | Q4/2025 | Q1/2026 | Q2/2026 | Q3/2026 | Min–Max / TB FY2021–25 |
@@ -119,8 +119,8 @@ GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (*
 | `P/B` Vietcap | 2.17x | 3.07x | 2.32x | 2.04x | 1.60x | 2.41x | 2.42x | 2.50x | **2.26x** | 1.60x–3.07x / 2.24x |
 | `EV/EBITDA` Vietcap | 13.96x | 15.17x | 13.51x | 13.65x | 10.58x | 16.26x | 16.65x | 16.79x | **16.08x** | 10.58x–15.17x / 13.37x |
 
-  - `P/E (ex-MI) 11.95x` thấp hơn trung bình FY2021–FY2025 (**17.28x**) khoảng **31%** (khớp Vietcap Q3/2026 `11.79x`) *nhưng* kịch bản chuẩn hóa ~15.6x gần với vùng trung bình → **không phải cổ phiếu "rẻ" tuyệt đối**. `P/B (ex-MI) 2.27x` **ngang trung bình 5 năm** (2.24x) với `ROE` TTM 19.69% (bền vững ~14–15%) — hợp lý, không chiết khấu.
-  - `EV/EBITDA`: Vietcap Q3/2026 **16.08x**, **cao hơn đỉnh FY2021–25 (15.17x)**; ước tính lại ở giá 49,600 (EV = vốn hóa 32,207.3 − tiền ròng 2,695.0 = 29,512.3 tỷ; EBITDA TTM 2,218.1 tỷ) = **13.31x** (14.26x nếu cộng `bsa210`). *Lưu ý: số FY của Vietcap tính trên số CP/giá tại thời điểm báo cáo (trước CP thưởng 50%); số quý 2026 đã điều chỉnh hồi tố — dùng số quý và số tự tính để so sánh hiện tại.*
+  - `P/E (ex-MI) 11.45x` thấp hơn trung bình FY2021–FY2025 (**17.28x**) khoảng **34%** (khớp Vietcap Q3/2026 `11.79x`) *nhưng* kịch bản chuẩn hóa ~14.97x gần với vùng trung bình → **không phải cổ phiếu "rẻ" tuyệt đối**. `P/B (ex-MI) 2.17x` **sát trung bình 5 năm** (2.24x) với `ROE` TTM 19.69% (bền vững ~14–15%) — hợp lý, không chiết khấu sâu.
+  - `EV/EBITDA`: Vietcap Q3/2026 **16.08x**, **cao hơn đỉnh FY2021–25 (15.17x)**; ước tính lại ở giá `47,500` (EV = vốn hóa `30,843.7` − tiền ròng `2,695.0` = `28,148.7` tỷ; EBITDA TTM `2,218.1` tỷ) = **12.69x** (13.64x nếu cộng `bsa210`). *Lưu ý: số FY của Vietcap tính trên số CP/giá tại thời điểm báo cáo (trước CP thưởng 50%); số quý 2026 đã điều chỉnh hồi tố — dùng số quý và số tự tính để so sánh hiện tại.*
 - **Sự kiện doanh nghiệp (`corporate_events`, 2021 → 2026):**
 
 | Năm | Cổ tức tiền mặt (VND/CP, ngày GDKHQ) | Cổ phiếu thưởng / quyền mua | ESOP / CBCNV |
@@ -147,48 +147,47 @@ GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (*
 | Chỉ báo | `GMD` | `VNINDEX` | Chênh lệch / Nhận xét |
 | :--- | :---: | :---: | :--- |
 | Giá đóng cửa (`2026-12-21`) | **47,500** | 1,618.66 | — |
-| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 49,115 / 51,574 / 51,633 / 50,692 | 1,659 / 1,700 / 1,740 / 1,768 | GMD **trên `MA20` (+0.33%)**, dưới `MA50` -4.47%; `MA100` -23.05%, `MA200` -29.33% *(bị nhiễu bởi CP thưởng 50%)* |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 49,115 / 51,574 / 51,633 / 50,692 | 1,659 / 1,700 / 1,740 / 1,768 | GMD **dưới cả 4 đường MA**: `MA20` -3.29%, `MA50` -7.90%, `MA100` -8.00%, `MA200` -6.30% |
 | Đỉnh / Đáy 52 tuần (đã ĐC) | 57,987 / 37,578 | 1,933 / 1,586 | Drawdown **-18.09%** từ đỉnh 52W, cách đáy 52W **+26.40%** (theo `adj_close`) |
-| `RSI(14)` (SMA) | **55.03** | 59.37 | Trung tính, cân bằng |
-| `ATR(14)` / Biến động 1 năm | **1,304 VND (2.63%)** / **33.60%** | 23 pts (1.41%) / 19.61% | Biến động gấp ~1.7x thị trường |
+| `RSI(14)` (SMA) | **43.21** | 59.37 | Trung tính yếu (tính đến `2026-12-21`) |
+| `ATR(14)` / Biến động 1 năm | **1,157 VND (2.44%)** / **33.60%** | 23 pts (1.41%) / 19.61% | Biến động gấp ~1.7x thị trường |
 | Lợi suất `1W` / `1M` / `3M` | **+1.22% / -6.94% / -2.88%** | -0.86% / -4.57% / -9.06% | 1W +2.08 pt, 3M **+6.18 pt**; kém 1M (-2.37 pt) |
 | Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -5.76% / +20.19% / +24.47% / +32.56% | -12.88% / -9.29% / -3.60% / +45.28% | **Dẫn đầu rổ Core:** YTD **+32.61 pt**, 1Y **+34.42 pt**; kém VNINDEX 3Y (-11.94 pt) |
 | Thanh khoản TB `20D` / `60D` (KL; GT) | 3.02M CP; 93.91 tỷ / 3.05M CP; 100.02 tỷ | 646.5M / 674.1M CP | GT 20D ≈ 94% của 60D; KL cột `volume` gồm giao dịch thỏa thuận (xem 3.3) |
-| Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **-24.33 / -597.25 / -1,087.77 tỷ** | -14,462 / -44,341 / -135,231 tỷ | Bán ròng nhẹ 20D; áp lực bán chủ yếu rơi vào 40 phiên trước; 9 phiên gần nhất mua ròng +127.6 tỷ |
+| Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+96.24 / -535.50 / -1,067.61 tỷ** | -14,462 / -44,341 / -135,231 tỷ | Ngoại **quay lại mua ròng +96.24 tỷ (20D)**; áp lực bán tập trung ở 40 phiên trước |
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-21`)
 
-*Lưu ý: Volume Profile dựa trên giá **chưa điều chỉnh**; cột "quy đổi" là ước tính chia 1.5 cho các bin trước `2026-10-07`. Phiên 60D bắt đầu ≈ `2026-09-21` nên chỉ ~11 phiên đầu là pre-split.*
+*Dữ liệu đã sử dụng chuỗi giá điều chỉnh (`adj_close` / OHLC adjusted) từ `market_prices_daily` trên Supabase.*
 
-| Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **51,969 – 52,425** (15.08%) | 49,688–50,144 (10.97%); 54,250–54,706 (10.43%); 50,600–51,056 (9.29%) | Cụm 48.6–55.0k chiếm **79.3%** KL 60D → thị trường đã tái lập vùng cân bằng sau chia; giá 49,600 nằm **ngay tại POC**; cản kế tiếp 53.4–55.0k (23.67%) |
-| **120 phiên** | **50,733 – 51,284** (16.72%) | 51,836–52,387 (14.69%); 52,387–52,938 (10.36%); 49,631–50,182 (9.17%) | Sau quy đổi, hai nửa pre/post-split **hội tụ ở 48.7–52.3k (~56% KL)** → vùng pivot trung hạn; 53.9–55.7k là vùng cản tiếp theo |
-| **250 phiên (1Y)** | **50,334 – 51,184** (14.36%) | 52,034–52,885 (11.79%); 51,184–52,034 (10.98%); 47,783–48,633 (9.58%) | Các bin cũ 72.5–78.9k (38.47%) tương đương ≈ **48.3–52.6k** sau quy đổi — trùng với vùng giá hiện tại; không có "cung kẹp" cao hơn giá, ngoài cụm 53.3–55.5k |
-| **500 phiên (2Y)** | **37,495 – 39,071** (13.23%) | 50,105–51,682 (10.04%); 51,682–53,258 (9.97%) | Vùng nền 2 năm tại **37,495–39,071**; kháng cự lớn **50,105–53,258** (~20.0% KL) |
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | :---: | :---: | :---: | :--- | :--- | :--- |
+| **60D** | **48,045** | **48,812** | **53,301** | 48,483–49,797 (22.03%); 51,330–52,644 (20.89%); 53,739–54,177 (5.73%) | 55,272–57,900 (5.00%); 46,950–47,388 (1.07%) | Giá `47,500` nằm **dưới `VAL 60D`**, sát mép trên `LVN` `46,950–47,388`; kháng cự dày ở `48.5–52.6k` |
+| **120D** | **48,638** | **51,946** | **53,137** | 48,638–53,137 (71.16%) | 54,989–57,900 (4.20%); 44,669–47,315 (1.46%) | Cân bằng trung hạn nén cực chặt trong 1 khối `HVN` `48.6–53.1k` (71.2% KL); dưới `47.3k` là vùng rỗng |
+| **250D** | **47,374** | **52,068** | **54,313** | 47,783–53,497 (65.04%) | 41,660–44,925 (5.91%); 55,130–57,987 (2.35%); 38,803–40,435 (2.49%) | Giá `47,500` đứng **ngay sát `VAL 250D` (47,374)**; mất mốc này dễ trượt nhanh qua `LVN` `41.7–44.9k` |
+| **500D** | **35,919** | **38,126** | **51,682** | 47,899–52,943 (28.80%); 36,549–39,702 (20.75%); 40,332–41,593 (6.28%) | 26,461–32,766 (5.23%); 54,834–57,987 (1.53%) | Vùng nền tích lũy 2 năm quanh `36.5–39.7k` (`POC 38,126`); `47.9–52.9k` là khối kháng cự/phân phối lớn thứ 2 |
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
+**Nhận xét Volume Profile:** Tại giá snapshot **`47,500 VND`**, GMD đã rơi **dưới `VAL 60D` (`48,045`) và `VAL 120D` (`48,638`)**, chỉ còn bám sát mép trên **`VAL 250D` (`47,374`)**. Phía dưới là vùng **`LVN` rất mỏng** (`46,950–47,388` trên 60D và `44,669–47,315` trên 120D / `41,660–44,925` trên 250D), nên nếu đóng cửa thủng `47,300` với KL lớn, giá có rủi ro trượt nhanh về `44.7k`. Ngược lại, chiều hồi phục phải hấp thụ hai cụm **`HVN` dày đặc tại `48,483–49,797` và `51,330–52,644`** (tập trung quanh `POC 120D/250D ~52,000`).
 
-| Ngày | Open | High | Low | Close | KL (CP)‡ | GT khớp (tỷ) | Khối ngoại ròng (tỷ) |
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-08` → `2026-12-21`)
+
+| Ngày | Mở | Cao | Thấp | Đóng | KL (CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
 | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `2026-12-03` | 47,900 | 48,500 | 47,500 | 47,700 | 1,591,221 | 48.93 | +25.82 |
-| `2026-12-04` | 47,900 | 48,800 | 47,300 | 48,450 | 2,396,421 | 40.14 | +18.83 |
-| `2026-12-07` | 47,900 | 49,200 | 47,900 | 49,050 | 982,653 | 37.82 | +21.43 |
 | `2026-12-08` | 49,200 | 49,200 | 47,900 | 48,500 | 1,135,530 | 42.76 | -4.27 |
 | `2026-12-09` | 48,500 | 49,400 | 47,350 | 49,000 | 1,765,270 | 85.54 | +3.40 |
 | `2026-12-10` | 49,100 | 49,100 | 48,500 | 49,000 | 3,643,428 | 28.69 | +9.88 |
 | `2026-12-11` | 48,450 | 48,800 | 48,000 | 48,000 | 680,205 | 28.02 | +5.91 |
-| `2026-12-14` | 48,800 | 49,050 | 48,200 | 48,700 | 4,387,948 | 39.52 | +29.29 |
-| `2026-12-15` | 48,900 | 49,350 | 48,700 | 49,350 | 7,940,115 | 43.25 | +17.26 |
-| `2026-12-21` | 49,400 | 49,800 | 49,000 | 49,600 | 908,000 | *chưa đồng bộ* | *chưa đồng bộ* |
+| `2026-12-14` | 48,800 | 49,050 | 48,200 | 48,700 | 4,387,948 | 39.52 | **+29.29** |
+| `2026-12-15` | 48,900 | 49,350 | 48,700 | 49,350 | 7,940,115 | 43.25 | **+17.26** |
+| `2026-12-16` | 49,400 | 49,800 | 49,000 | 49,600 | 909,994 | 44.98 | **+24.06** |
+| `2026-12-17` | 49,600 | 50,000 | 49,450 | 49,650 | 1,381,852 | 63.73 | **+24.18** |
+| `2026-12-18` | 49,900 | 49,900 | 48,700 | 48,800 | 6,907,576 | 44.25 | +5.16 |
+| `2026-12-21` | 48,900 | 48,950 | 47,100 | **47,500** | 5,126,834 | 43.83 | **-13.42** |
 
-*‡Cột KL (`volume`) có thể gồm giao dịch thỏa thuận; so với GT khớp lệnh (`total_match_value`) chênh rất lớn vào `12-10`, `12-14`, `12-15`: ví dụ `12-15` KL 7.94M CP nhưng GT khớp chỉ 43.25 tỷ (≈ 0.88M CP ở giá ~49,350) → ước tính ~7.06M CP (~348 tỷ) khả năng là giao dịch thỏa thuận (cần xác minh). VSA dưới đây ưu tiên GT khớp lệnh.*
+*GTGD lấy từ `total_match_value` (÷ `1e9`), ngoại ròng lấy từ `foreign_net_value_total` (÷ `1e9`) trên `market_prices_daily` (10/10 phiên đủ dữ liệu). Lưu ý cột KL gồm cả giao dịch thỏa thuận.*
 
-- **Giá tích lũy hẹp, đi lên chậm:** từ 47,700 (`12-03`) lên **49,600** (`12-16`, +3.98%); biên độ mỗi phiên chỉ 600–2,050 VND, dao động trong vùng **47,300 – 49,800** — đúng khối POC 60D (48,563–50,175).
-- **Phiên `12-09` — Spring/Shakeout thành công:** quét xuống **47,350** (-2.4% so với đóng cửa trước 48,500) rồi đóng **49,000** (80.5% biên độ), GT khớp **85.54 tỷ (gấp 2.0x TB 9 phiên 43.9 tỷ)**, khối ngoại +3.4 tỷ → cung giá thấp bị hấp thụ mạnh, tạo nền cho nhịp tăng sau đó.
-- **`12-10` → `12-11` — No Supply rồi thử cung:** GT khớp co về **28.7 và 28.0 tỷ (≈ 30% TB 20D 93.9 tỷ)** trong biên độ hẹp 48,000–49,100; phiên `12-11` đóng đúng đáy 48,000 nhưng thanh khoản cực thấp → không có lực bán chủ động; khối ngoại vẫn mua ròng +9.9 / +5.9 tỷ.
-- **`12-14` → `12-16` — Chuyển động cầu có chủ đích:** giá tăng 48,700 → 49,350 → **49,600** (đóng cửa cao nhất trong 10 phiên, sát đỉnh phiên 49,800), khối ngoại mua ròng **+29.3 tỷ** (`12-14`, lớn nhất kỳ) và **+17.3 tỷ** (`12-15`); KL thỏa thuận lớn ở `12-14/12-15` hàm ý có dòng vốn tổ chức dịch chuyển cổ phiếu — **tích cực nhưng cần quan sát tính liên tục** vì GT khớp lệnh vẫn mỏng.
-- **Tổng 9 phiên đủ dữ liệu:** khối ngoại **mua ròng +127.6 tỷ (8/9 phiên dương)**, GT khớp TB **43.9 tỷ/phiên** (≈ 47% TB 20D) → nhịp tăng chưa có xác nhận bằng thanh khoản khớp lệnh; điều kiện bứt phá cần GT ≥ ~90–100 tỷ/phiên. *(Ngày `2026-12-21` chưa có `val_b`/`fn_b` trong snapshot Supabase.)*
+- **Dòng tiền khối ngoại 10 phiên:** Tổng mua ròng **`+101.43 tỷ VND`** (8/10 phiên mua ròng). Nổi bật là chuỗi gom mạnh 4 phiên liên tiếp `12-14 → 12-17` (**`+94.79 tỷ`**, đỉnh `12-14: +29.29 tỷ` và `12-17: +24.18 tỷ`), góp phần đẩy giá lên test mốc `50,000`.
+- **Phân tích VSA (`12-17 → 12-21`):** Lực gom ngoại chững lại ngày `12-18` (`+5.16 tỷ`) và đảo chiều bán ròng **`-13.42 tỷ`** phiên `12-21`, khiến giá giảm 2 phiên liên tiếp về **`47,500`** (quét đáy `47,100`) dù GTGD khớp lệnh vẫn thấp (`43.8–44.3 tỷ`, không có hoảng loạn bán tháo). Vùng hỗ trợ `47,000–47,374` (`VAL 250D`) đang được kiểm định trực tiếp; cần xuất hiện lực cầu hấp thụ giữ vững nền `47,350` kèm ngoại ngưng bán ròng.
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
@@ -210,5 +209,4 @@ GMD là cổ phiếu **dẫn đầu về hiệu suất giá trong rổ Core** (*
 
 | Kỳ BCTC | Ngày cập nhật | Fair Value / Định giá tham chiếu | Trạng thái | Ghi chú |
 | :---: | :---: | :--- | :---: | :--- |
-| Q3/2026 | `2026-12-21` | `P/E (ex-MI) ~ 11.95x` (chuẩn hóa ~15.6x), `P/B (ex-MI) ~ 2.27x`, `EV/EBITDA ~ 13.31x` (giá `49,600`) | **Active (`CORE`)** | Nâng cấp báo cáo FY2021–Q3/2026 + TTM; cảnh báo Q2/2026 bất thường, GDKHQ thưởng 50% `2026-10-07` làm nhiễu `MA100/200`, 52W, VP 120D/250D; chờ BCTC Q4/2026 |
-| Q3/2026 (bản trước) | `2026-12-21` | `P/E (ex-MI) 11.95x`, `P/B (ex-MI) 2.27x` (giá `49,600`) | Active (`CORE`) | Khởi tạo từ Supabase; chỉ có FY2022–FY2025 & Q3/2026 |
+| Q3/2026 | `2026-12-21` | `P/E (ex-MI) ~ 11.45x` (chuẩn hóa ~14.97x), `P/B (ex-MI) ~ 2.17x`, `EV/EBITDA ~ 12.69x` (giá `47,500`) | **Active (`CORE`)** | Đồng bộ chuẩn giá đóng cửa `2026-12-21`, `% MA`, `RSI(14)`, `ATR(14)` và bảng VSA 10 phiên; cảnh báo Q2/2026 bất thường, GDKHQ thưởng 50% `2026-10-07`; chờ BCTC Q4/2026 |

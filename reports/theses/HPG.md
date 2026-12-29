@@ -17,13 +17,13 @@
 | Số CP lưu hành (Q3/2026) | **8,442.96 triệu CP** | `financial_fundamentals.raw_json->'statistics'->>'numberOfSharesMktCap'` |
 | Vốn hóa ước tính tại `2026-12-21` | **163,371.3 tỷ VND** | `19,350 × 8,442.96M` |
 | Doanh thu thuần TTM / LNST CĐ mẹ TTM | **216,450.4 / 27,446.4 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`isa3`, `isa22`) |
-| `P/E` (ex-MI) / `P/B` (ex-MI) | **6.12x / 1.13x** | EPS TTM (ex-MI) **3,251 VND**; BVPS Q3/2026 (ex-MI) **17,624 VND** (`bsa210 = 772.9 tỷ`, 0.52% VCSH) |
-| `EV/EBITDA` (Q3/2026 Vietcap / ước tính tại 19,900) | **6.37x / 5.41x** | `statistics.evToEbitda`; tính lại = (vốn hóa + nợ ròng + `bsa210`) / `EBITDA` TTM |
+| `P/E` (ex-MI) / `P/B` (ex-MI) | **5.95x / 1.10x** | EPS TTM (ex-MI) **3,251 VND**; BVPS Q3/2026 (ex-MI) **17,624 VND** (`bsa210 = 772.9 tỷ`, 0.52% VCSH) |
+| `EV/EBITDA` (Q3/2026 Vietcap / ước tính tại `19,350`) | **6.37x / 5.30x** | `statistics.evToEbitda`; tính lại = (vốn hóa `163,371.3` + nợ ròng `59,609.9` + `bsa210` `772.9`) / `EBITDA` TTM `42,231.0` |
 | Thanh khoản TB 20 phiên / 60 phiên | **313.64 / 366.09 tỷ VND/phiên** | `market_prices_daily.total_match_value` (rất cao, đạt chuẩn ≥ 10–20 tỷ) |
 | Đồng thuận Quỹ tổ chức (`2026-11-30`) | **74 quỹ** nắm giữ | `analytics.v_fund_consensus_holdings` (**nhiều nhất rổ Core**) |
 
 **Luận điểm cốt lõi:**
-HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** sau giai đoạn đầu tư nặng (dự án Dung Quất 2): `CIP` giảm từ đỉnh **63,656 tỷ (FY2024)** về **16,113 tỷ (Q3/2026)**, doanh thu TTM vượt **216 nghìn tỷ** (+38.6% so với FY2025), LNST CĐ mẹ TTM đạt **27,446 tỷ (+77.6% vs FY2025)**, `ROE` lên **19.69%** và `FCF` TTM đảo chiều dương **+13,008 tỷ VND**. Đối nghịch với cơ bản, thị giá chiết khấu **-33.00%** từ đỉnh 52 tuần về vùng định giá thấp (`P/E ex-MI = 6.12x`, `P/B ex-MI = 1.13x`), trong khi khối ngoại **mua ròng +5,054 tỷ trong 1 năm**. Điểm cần cân nhắc: `Net Debt / EBITDA` vẫn **1.41x** (nợ vay 105,737 tỷ) và tính chu kỳ cao của giá thép.
+HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** sau giai đoạn đầu tư nặng (dự án Dung Quất 2): `CIP` giảm từ đỉnh **63,656 tỷ (FY2024)** về **16,113 tỷ (Q3/2026)**, doanh thu TTM vượt **216 nghìn tỷ** (+38.6% so với FY2025), LNST CĐ mẹ TTM đạt **27,446 tỷ (+77.6% vs FY2025)**, `ROE` lên **19.69%** và `FCF` TTM đảo chiều dương **+13,008 tỷ VND**. Đối nghịch với cơ bản, thị giá chiết khấu **-27.02%** (đã điều chỉnh) từ đỉnh 52 tuần về vùng định giá thấp (`P/E ex-MI = 5.95x`, `P/B ex-MI = 1.10x`), trong khi khối ngoại **mua ròng +5,054 tỷ trong 1 năm**. Điểm cần cân nhắc: `Net Debt / EBITDA` vẫn **1.41x** (nợ vay 105,737 tỷ) và tính chu kỳ cao của giá thép.
 
 ---
 
@@ -110,8 +110,8 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
 ### 2.4. Định giá (Loại trừ Lợi ích CĐ thiểu số — ex-MI), Sự kiện Doanh nghiệp & Đồng thuận Quỹ tổ chức
 
 - **Công thức chuẩn `neo-fund` (bắt buộc loại trừ lợi ích cổ đông không kiểm soát):**
-  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = 27,446.4 tỷ / 8,442.96M = 3,251 VND` → `P/E (ex-MI) = 19,900 / 3,251 =` **6.12x** *(Vietcap Q3/2026: `6.17x`)*.
-  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = 148,795.5 tỷ / 8,442.96M = 17,624 VND` → `P/B (ex-MI) = 19,900 / 17,624 =` **1.13x** *(Vietcap `1.14x`; tính gộp CĐTS: BVPS 17,716 → `P/B 1.12x`, chênh lệch không đáng kể)*.
+  - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares = 27,446.4 tỷ / 8,442.96M = 3,251 VND` → `P/E (ex-MI) = 19,350 / 3,251 =` **5.95x** *(Vietcap Q3/2026: `6.17x`)*.
+  - `BVPS (ex-MI) = (bsa78 - bsa210) / shares = 148,795.5 tỷ / 8,442.96M = 17,624 VND` → `P/B (ex-MI) = 19,350 / 17,624 =` **1.10x** *(Vietcap `1.14x`; tính gộp CĐTS: BVPS 17,716 → `P/B 1.09x`, chênh lệch không đáng kể)*.
 - **So sánh lịch sử định giá (Vietcap `statistics`, FY2021–FY2025):**
 
 | Chỉ số | FY2021 | FY2022 | FY2023 | FY2024 | FY2025 | TB 5 năm | Hiện tại (Q3/2026 Vietcap) |
@@ -120,13 +120,13 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
 | `P/B` | 0.89x | 1.69x | 1.51x | 1.48x | 1.19x | 1.35x | **1.14x** |
 | `EV/EBITDA` | 2.63x* | 10.68x | 12.66x | 11.38x | 8.23x | 9.12x (10.74x bỏ FY2021) | **6.37x** |
 
-  *\*FY2021 là đỉnh lợi nhuận chu kỳ thép nên bội số rất thấp (không đại diện).* Tại `19,900`: `P/E ex-MI 6.12x` chiết khấu ~**64%** so với trung bình 5 năm đã loại FY2021 (16.88x); `P/B ex-MI 1.13x` thấp hơn 16% so với TB 5 năm và sát đáy dải (0.89–1.69x); `EV/EBITDA` ước tính **5.41x** (EV = 168,015 + 59,610 + 773 = 228,398 tỷ; Vietcap 6.37x dùng giá cuối kỳ cao hơn).
+  *\*FY2021 là đỉnh lợi nhuận chu kỳ thép nên bội số rất thấp (không đại diện).* Tại `19,350`: `P/E ex-MI 5.95x` chiết khấu ~**65%** so với trung bình 5 năm đã loại FY2021 (16.88x); `P/B ex-MI 1.10x` thấp hơn ~19% so với TB 5 năm và sát đáy dải (0.89–1.69x); `EV/EBITDA` ước tính **5.30x** (EV = `163,371.3 + 59,609.9 + 772.9 = 223,754.1` tỷ; Vietcap 6.37x dùng giá cuối kỳ cao hơn).
 - **Sự kiện doanh nghiệp (`corporate_events`, từ 2021):**
 
 | Ngày GDKHQ | Loại | Nội dung |
 | :--- | :--- | :--- |
 | `2026-05-25` | Cổ tức bằng cổ phiếu | Tỷ lệ **10%** (trạng thái `PENDING` trong bảng, số CP Q1/2026 đã tăng lên 8,443M) |
-| `2026-05-11` | Cổ tức tiền mặt | Cả năm 2025 — **500 VND/CP** (~2.5% so với giá 19,900) |
+| `2026-05-11` | Cổ tức tiền mặt | Cả năm 2025 — **500 VND/CP** (~2.58% so với giá `19,350`) |
 | `2025-06-26` | Cổ tức bằng cổ phiếu | Tỷ lệ **20%** |
 | `2024-05-23` | Thưởng cổ phiếu | Tỷ lệ **10%** |
 | `2022-06-17` | Cổ tức bằng cổ phiếu + tiền mặt | **30%** CP + **500 VND** tiền mặt (năm 2021) |
@@ -146,47 +146,49 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
 | Chỉ báo | `HPG` | `VNINDEX` | Chênh lệch / Nhận xét |
 | :--- | :---: | :---: | :--- |
 | Giá đóng cửa (`2026-12-21`) | **19,350** | 1,618.66 | — |
-| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 19,952 / 20,551 / 20,939 / 22,325 | 1,659 / 1,700 / 1,740 / 1,768 | HPG dưới cả 4 đường: `MA20` -0.83%, `MA50` -3.31%, `MA100` -5.10%, `MA200` **-14.20%** (VNINDEX: -0.57% / -2.85% / -4.80% / -6.40%) |
+| `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 19,952 / 20,551 / 20,939 / 22,325 | 1,659 / 1,700 / 1,740 / 1,768 | HPG dưới cả 4 đường: `MA20` **-3.02%**, `MA50` **-5.84%**, `MA100` **-7.59%**, `MA200` **-13.33%** |
 | Đỉnh / Đáy 52 tuần (đã ĐC) | 26,514 / 19,350 | 1,933 / 1,586 | Drawdown **-27.02%** từ đỉnh 52W, cách đáy 52W **+0.00%** (theo `adj_close`) |
-| `RSI(14)` (SMA) | **55.17** | 59.37 | Trung tính, chưa quá bán dù giá sát đáy |
-| `ATR(14)` / Biến động 1 năm | **375 VND (1.88%)** / **26.19%** | 23 pts (1.41%) / 19.61% | Biên độ nén chặt; biến động năm cao hơn thị trường (đặc trưng thép chu kỳ) |
+| `RSI(14)` (SMA) | **32.73** | 59.37 | Sát vùng quá bán (tính đến `2026-12-21`) |
+| `ATR(14)` / Biến động 1 năm | **379 VND (1.96%)** / **26.19%** | 23 pts (1.41%) / 19.61% | Biên độ nén chặt; biến động năm cao hơn thị trường (đặc trưng thép chu kỳ) |
 | Lợi suất `1W` / `1M` / `3M` | -0.50% / -5.46% / **-6.13%** | -0.86% / -4.57% / -9.06% | 1W **+0.36pp**, 1M -0.89pp, **3M +2.93pp** so với VNINDEX |
 | Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -18.01% / -17.90% / -18.82% / +4.61% | -12.88% / -9.29% / -3.60% / +45.28% | Tụt hậu 6M **-8.85pp**, YTD -8.45pp, 1Y **-13.61pp**, 3Y **-41.19pp** |
-| Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+204.65 / +466.06 / +5,053.69 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Mua ròng xuyên suốt 3 khung** trong khi toàn thị trường bị bán ròng mạnh |
+| Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+284.85 / +681.88 / +4,859.93 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Mua ròng xuyên suốt 3 khung** trong khi toàn thị trường bị bán ròng mạnh |
 | Thanh khoản TB 20D / 60D | 17.67M CP (313.64 tỷ) / 19.90M CP (366.09 tỷ) | — | Thanh khoản 20D thấp hơn 60D ~14% → áp lực bán đang hạ nhiệt |
 
 *‡Lợi suất 3Y/1Y tính từ `close` chưa điều chỉnh đầy đủ cổ tức bằng cổ phiếu (xem lưu ý mục 2.4); xu hướng tương đối vs VNINDEX là chiều hướng, không phải con số tuyệt đối.*
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-21`)
 
-| Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **20,519 – 20,625** (10.21%) | 20,944–21,050 (9.99%); 21,156–21,262 (9.98%); 19,881–19,988 (9.89%) | Giá `19,900` nằm **ngay dưới POC**: 5 cụm top = **57.5%** KL nằm trong dải 19,988–21,263 → vùng cân bằng rất dày, kháng cự gần ở **20.4–21.3k** |
-| **120 phiên** | **20,962 – 21,142** (10.15%) | 21,142–21,321 (9.44%); 20,604–20,783 (9.12%); 20,783–20,962 (7.61%) | Cụm 20.0–21.7k chiếm ~52.8% KL 6 tháng; giá hiện tại bị kẹp ở **mép dưới** của khối cân bằng này |
-| **250 phiên (1Y)** | **23,828 – 24,126** (13.95%) | 23,529–23,828 (9.11%); 24,126–24,425 (9.04%); 24,723–25,022 (9.02%) | Cấu trúc **hai tầng (bimodal)**: vùng cung kẹp hàng **26.1–28.7k** (~43.8% KL năm, gồm cả giai đoạn trước khi điều chỉnh chia cổ phiếu) và nền mới 20.4–20.9k (7.59%) |
-| **500 phiên (2Y)** | **23,447 – 24,032** (16.54%) | 24,032–24,617 (10.34%); 24,617–25,202 (9.58%) | Vùng cân bằng lõi 2 năm tập trung tại **23,447–25,202** (~36.5% KL) |
+*Dữ liệu đã sử dụng chuỗi giá điều chỉnh (`adj_close` / OHLC adjusted) từ `market_prices_daily` trên Supabase.*
 
-*Lưu ý: bảng `public.stock_volume_profile` chưa có bản ghi cho `HPG`; `POC`/`HVN` được tính từ lịch sử OHLCV trên Supabase.*
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | :---: | :---: | :---: | :--- | :--- | :--- |
+| **60D** | **19,809** | **19,936** | **21,084** | 19,860–20,523 (42.30%); 20,982–21,237 (15.47%) | 21,492–21,900 (3.11%); 19,350–19,707 (3.60%) | Giá `19,350` rơi **dưới `VAL 60D`**, vào vùng `LVN` mỏng `19,350–19,707`; cản dày ở `19.9–21.2k` |
+| **120D** | **19,866** | **21,113** | **21,844** | 20,296–21,500 (49.25%); 19,866–20,210 (11.12%); 22,016–22,274 (8.63%) | 22,446–23,650 (7.30%); 19,350–19,694 (1.54%) | Nằm **dưới `VAL 120D`**, vùng `19.4–19.7k` rất mỏng; kháng cự lõi 6 tháng tại `20.3–21.5k` (49.3% KL) |
+| **250D** | **22,072** | **24,150** | **26,371** | 23,362–24,938 (48.61%); 21,069–21,213 (2.85%) | 25,655–26,514 (4.45%); 22,359–23,075 (3.33%); 19,350–19,780 (0.89%) | Giá cách rất xa `VAL 250D` (`22,072`); phía trên có cung kẹp 1 năm dày đặc `23.4–24.9k` |
+| **500D** | **21,225** | **23,915** | **26,605** | 23,097–26,137 (57.35%); 19,822–20,290 (6.12%); 20,524–20,758 (3.01%) | 15,845–18,886 (2.85%); 26,371–27,541 (2.61%); 21,459–21,927 (1.95%) | Rời xa khối cân bằng 2 năm (`23.1–26.1k`); nếu thủng `19,350` rơi vào `LVN` rộng `15.8–18.9k` |
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
+**Nhận xét Volume Profile:** Tại giá snapshot **`19,350 VND`**, HPG đang giao dịch **dưới `VAL` của cả 4 khung** (`60D: 19,809`, `120D: 19,866`, `250D: 22,072`, `500D: 21,225`) và đứng ngay đáy vùng **`LVN` mỏng `19,350–19,707`**. Nếu đóng cửa thủng `19,350`, bản đồ 500D mở ra **`LVN` rộng `15,845–18,886` (chỉ 2.85% KL)** tiềm ẩn rủi ro trượt giá mạnh. Chiều hồi phục cần vượt và hấp thụ **`HVN` `19,860–20,523` (42.3% KL 60D)** rồi mới hướng tới `POC 120D` (`21,113`).
+
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-08` → `2026-12-21`)
 
 | Ngày | Mở–Cao–Thấp–Đóng | KL (triệu CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
 | :--- | :---: | ---: | ---: | ---: |
-| 12-03 | 20,250–20,500–20,000–**20,100** | 21.84 | 440.8 | +30.0 |
-| 12-04 | 20,100–20,250–19,800–**20,000** | 20.77 | 360.4 | -25.1 |
-| 12-07 | 20,000–20,150–19,900–**20,100** | 13.97 | 232.5 | +76.5 |
-| 12-08 | 20,000–20,150–19,700–**19,700** | 23.48 | 342.9 | -21.4 |
-| 12-09 | 19,700–20,000–**19,350**–**20,000** | **29.55** | 498.0 | +4.2 |
-| 12-10 | 19,950–20,250–19,800–**20,200** | 13.62 | 268.5 | +53.7 |
-| 12-11 | 20,000–20,150–19,800–**19,800** | 14.30 | 280.9 | -0.3 |
-| 12-14 | 19,950–20,100–19,800–**19,800** | 11.39 | 221.9 | +47.4 |
-| 12-15 | 19,800–20,150–19,750–**20,050** | 16.23 | 318.3 | +73.5 |
-| 12-16 | 20,000–20,100–19,900–**19,900** | 11.68 | n/a | n/a |
+| `2026-12-08` | 20,000–20,150–19,700–**19,700** | 23.48 | 342.87 | -21.37 |
+| `2026-12-09` | 19,700–20,000–**19,350**–**20,000** | **29.55** | 497.99 | +4.21 |
+| `2026-12-10` | 19,950–20,250–19,800–**20,200** | 13.62 | 268.48 | **+53.65** |
+| `2026-12-11` | 20,000–20,150–19,800–**19,800** | 14.30 | 280.89 | -0.34 |
+| `2026-12-14` | 19,950–20,100–19,800–**19,800** | 11.39 | 221.94 | **+47.39** |
+| `2026-12-15` | 19,800–20,150–19,750–**20,050** | 16.23 | 318.31 | **+73.52** |
+| `2026-12-16` | 20,000–20,100–19,900–**19,900** | 12.34 | 233.93 | -19.27 |
+| `2026-12-17` | 19,900–20,000–19,900–**19,900** | 11.64 | 224.23 | -13.17 |
+| `2026-12-18` | 20,000–20,050–19,800–**19,800** | 13.94 | 277.42 | **+76.22** |
+| `2026-12-21` | 19,800–19,950–19,350–**19,350** | 20.26 | 369.99 | +6.80 |
 
-- **Spring / Shakeout (`2026-12-09`):** Mở 19,700, quét thủng xuống **`19,350` (đúng đáy 52W)** rồi rút chân đóng cửa **`20,000`** với khối lượng **cao nhất 10 phiên (29.55M, ~1.67× TB 20D 17.67M)** và ngoại ròng dương (+4.2 tỷ) → cung giá thấp bị hấp thụ. Phiên trước đó `12-08` đóng ngay đáy phiên (`19,700`) với KL 23.48M là phiên bán áp lực cuối.
-- **Phục hồi trên cạn cung (`12-10` → `12-14`):** Phiên `12-10` tăng lên `20,200` với KL chỉ 13.62M (~0.77× TB 20D) và ngoại mua ròng +53.7 tỷ; `12-14` KL 11.39M (~0.64×) giá giữ `19,800` — **No Supply** tích cực, ngoại vẫn mua +47.4 tỷ.
-- **Phiên `12-15`:** Đóng `20,050`, KL 16.23M, ngoại ròng +73.5 tỷ (cao thứ nhì) — thử `MA20` (20,068) nhưng chưa vượt; `12-16` quay lại `19,900` với KL 11.68M (thấp) → chưa có lực xác nhận. Tổng khối ngoại ròng 9 phiên có số liệu: **+238.5 tỷ**.
-- **Kết luận VSA:** Nền tích lũy `19,350–20,200` đã được kiểm tra bằng Spring; cần **một phiên tăng với KL ≥ 25–30M CP vượt `20,600–21,300`** (MA50 + POC 60D/120D) để xác nhận đảo chiều.
+*GTGD lấy từ `total_match_value` (÷ `1e9`), ngoại ròng lấy từ `foreign_net_value_total` (÷ `1e9`) trên `market_prices_daily` (10/10 phiên đủ dữ liệu).*
+
+- **Dòng tiền khối ngoại 10 phiên:** Tổng mua ròng **`+207.64 tỷ VND`** (6/10 phiên mua ròng), dẫn dắt bởi 4 phiên gom mạnh `12-18` (`+76.22 tỷ`), `12-15` (`+73.52 tỷ`), `12-10` (`+53.65 tỷ`) và `12-14` (`+47.39 tỷ`). Đáng chú ý, ngay trong phiên giảm mạnh `12-21`, khối ngoại **vẫn mua ròng `+6.80 tỷ`** — cho thấy có lực hấp thụ cung chủ động từ tổ chức tại vùng đáy 52 tuần.
+- **Kết luận VSA tại `2026-12-21`:** Phiên **`2026-12-21` đóng cửa đúng đáy `19,350 VND`** với GTGD tăng lên **`369.99 tỷ`** — kiểm định trực tiếp đáy `Spring 12-09` và đáy 52W (`RSI(14) = 32.73`). Dù ngoại kiên trì gom, lực bán nội vẫn đè nặng khiến giá chưa thoát được áp lực; cần theo dõi chặt phản ứng cầu giữ mốc `19,350` và xác nhận vượt **`20,500–21,100`** (`HVN 60D` + `POC 120D`) với GTGD ≥ `450–500 tỷ/phiên` để xác nhận đảo chiều.
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
@@ -205,7 +207,7 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
    (iii) **Chất lượng Q1/2026:** LNST CĐ mẹ quý 1 (8,994 tỷ, biên ròng 17.0%) cao hơn mặt bằng Q2–Q3 → cần kiểm tra thành phần lợi nhuận bất thường;
    (iv) **Capex tiếp diễn** (`CIP` 16,113 tỷ, Capex Q2/2026 -7,034 tỷ) làm `FCF` theo quý biến động;
    (v) Kỹ thuật: xu hướng giảm trung hạn (dưới `MA200` -14.2%, tụt hậu VNINDEX 1Y -13.6pp) và vùng cung 26–28k phía trên.
-2. **Đề xuất vị thế (`CORE`):** **ĐẠT CHUẨN ƯU TIÊN CAO TRONG `CORE` (10% sleeve Core)** — hội tụ **cơ bản bùng nổ** (LNST TTM +77.6%, `ROE 19.69%`, `FCF` dương) + **định giá rẻ** (`P/E ex-MI 6.12x`, `P/B ex-MI 1.13x`, `EV/EBITDA` 5.4–6.4x) + **khối ngoại mua ròng** (+5,054 tỷ/1 năm; +204.7 tỷ/20 phiên) + tín hiệu `Spring` tại đáy 52W. Khuyến nghị **tích lũy/tái cân bằng theo tỷ trọng mục tiêu** trong vùng `19,350–20,200`, tăng tỷ trọng khi xác nhận breakout `>21,300` với thanh khoản.
+2. **Đề xuất vị thế (`CORE`):** **ĐẠT CHUẨN ƯU TIÊN CAO TRONG `CORE` (10% sleeve Core)** — hội tụ **cơ bản bùng nổ** (LNST TTM +77.6%, `ROE 19.69%`, `FCF` dương) + **định giá rẻ** (`P/E ex-MI 5.95x`, `P/B ex-MI 1.10x`, `EV/EBITDA` 5.30–6.37x) + **khối ngoại mua ròng** (+5,054 tỷ/1 năm; +204.7 tỷ/20 phiên) + đang kiểm định đáy 52W `19,350`. Khuyến nghị **tích lũy/tái cân bằng theo tỷ trọng mục tiêu** trong vùng `19,350–20,200`, tăng tỷ trọng khi xác nhận breakout `>21,300` với thanh khoản.
 
 ---
 
@@ -213,4 +215,4 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
 
 | Kỳ BCTC | Ngày cập nhật | Fair Value / Định giá tham chiếu | Trạng thái | Ghi chú |
 | :---: | :---: | :--- | :---: | :--- |
-| Q3/2026 | `2026-12-21` | `P/E (ex-MI) 6.12x`, `P/B (ex-MI) 1.13x` (giá `19,900`); vùng gom `19,350–20,200` | **Active (`CORE`)** | Mở rộng đủ FY2021–Q3/2026 + TTM; `bsa210 = 772.9 tỷ` (0.52%); `FCF` TTM `+13,008 tỷ`; theo dõi Q4/2026: biên gộp ≥ 17%, `Net Debt/EBITDA` < 1.4x, nguồn lợi nhuận Q1/2026 |
+| Q3/2026 | `2026-12-21` | `P/E (ex-MI) 5.95x`, `P/B (ex-MI) 1.10x`, `EV/EBITDA 5.30x` (giá `19,350`); vùng gom `19,350–20,200` | **Active (`CORE`)** | Đồng bộ chuẩn giá đóng cửa `2026-12-21`, `% MA`, `RSI(14)`, `ATR(14)` và VSA 10 phiên; `bsa210 = 772.9 tỷ` (0.52%); `FCF` TTM `+13,008 tỷ`; theo dõi Q4/2026: biên gộp ≥ 17%, `Net Debt/EBITDA` < 1.4x, nguồn lợi nhuận Q1/2026 |

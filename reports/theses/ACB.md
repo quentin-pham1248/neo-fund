@@ -18,14 +18,14 @@
 | Số CP lưu hành (Q3/2026) | **5,804.42 triệu CP** | `financial_fundamentals.raw_json->'statistics'->>'numberOfSharesMktCap'` |
 | Vốn hóa ước tính tại `2026-12-21` | **111,735.1 tỷ VND** | `19,250 × 5,804.42M` |
 | `TOI` TTM / `LNST` TTM | **36,151.7 / 16,096.4 tỷ VND** | Tổng Q4/2025 → Q3/2026 (`financial_fundamentals`) |
-| `P/B` (**ex-MI**) / `P/E` (**ex-MI**) | **1.10x / 7.10x** | BVPS Q3/2026 (~17,920 VND, `bsa210 = 0`); EPS TTM (~2,773 VND, `isa21 = 0`) |
+| `P/B` (**ex-MI**) / `P/E` (**ex-MI**) | **1.07x / 6.94x** | BVPS Q3/2026 (**17,920 VND**, `bsa210 = 0`); EPS TTM (**2,773 VND**, `isa21 = 0`) |
 | `ROE` / `ROA` (Q3/2026 TTM) | **16.23% / 1.52%** | `statistics.roe`, `statistics.roa` |
 | `NIM` / `NPL` / `LLR` (Q3/2026) | **2.92% / 1.19% / 90.94%** | `statistics.netInterestMargin`, `npl`, `loansLossReservesToNPLs` |
 | Thanh khoản TB 20 phiên / 60 phiên | **128.10 / 162.44 tỷ VND/phiên** | `market_prices_daily.total_match_value` |
 | Đồng thuận Quỹ tổ chức (`2026-11-30`) | **32 quỹ** nắm giữ | `analytics.v_fund_consensus_holdings` |
 
 **Luận điểm cốt lõi:**
-ACB vẫn là ngân hàng bán lẻ có **chất lượng tài sản hàng đầu hệ thống** (`NPL = 1.19%`, `CAR` FY2025 `12.45%`) và kỷ luật chi phí tốt (`CIR = 31.17%`). Tuy nhiên, áp lực nén **`NIM`** kéo dài (từ đỉnh `4.31%` năm 2022 xuống **`2.92%`** năm 2025–Q3/2026) cùng `LDR` tăng cao (`128.39%`) đã kéo `ROE` hạ từ `26.5%` về **`16.2%`**. Ở vùng giá **`19,700 VND` (`P/B ~ 1.10x`, sát đáy 52W `19,350`)**, phần lớn tin xấu về NIM và áp lực bán ròng cực lớn từ khối ngoại (**-8.550 tỷ VND trong 1 năm**) đã phản ánh đáng kể vào giá.
+ACB vẫn là ngân hàng bán lẻ có **chất lượng tài sản hàng đầu hệ thống** (`NPL = 1.19%`, `CAR` FY2025 `12.45%`) và kỷ luật chi phí tốt (`CIR = 31.17%`). Tuy nhiên, áp lực nén **`NIM`** kéo dài (từ đỉnh `4.31%` năm 2022 xuống **`2.92%`** năm 2025–Q3/2026) cùng `LDR` tăng cao (`128.39%`) đã kéo `ROE` hạ từ `26.5%` về **`16.2%`**. Ở vùng giá **`19,250 VND` (`P/B ~ 1.07x`, sát đáy 52W `18,697`)**, phần lớn tin xấu về NIM và áp lực bán ròng cực lớn từ khối ngoại (**-8.550 tỷ VND trong 1 năm**) đã phản ánh đáng kể vào giá.
 
 ---
 
@@ -106,7 +106,7 @@ ACB vẫn là ngân hàng bán lẻ có **chất lượng tài sản hàng đầ
 - **Công thức chuẩn `neo-fund` (bắt buộc loại trừ lợi ích cổ đông không kiểm soát):**
   - `EPS_TTM (ex-MI) = SUM_4Q(isa22) / shares` → `P/E (ex-MI) = Giá / EPS_TTM (ex-MI)`.
   - `BVPS (ex-MI) = (bsa78 - bsa210) / shares` → `P/B (ex-MI) = Giá / BVPS (ex-MI)`.
-  - Kiểm chứng Supabase cho `ACB` (Q3/2026 & FY2025): **`bsa210 = 0.00` và `isa21 = 0.00`** (không có lợi ích CĐ không kiểm soát), nên `P/B (ex-MI) = 1.10x` và `P/E (ex-MI) = 7.10x` không đổi so với số hợp nhất.
+  - Kiểm chứng Supabase cho `ACB` (Q3/2026 & FY2025): **`bsa210 = 0.00` và `isa21 = 0.00`** (không có lợi ích CĐ không kiểm soát), nên tại giá `19,250 VND`, `P/B (ex-MI) = 1.07x` và `P/E (ex-MI) = 6.94x` không đổi so với số hợp nhất.
 - **Định giá lịch sử 5 năm (Vietcap `statistics`, FY2021–FY2025):**
 
 | Chỉ số | FY2021 | FY2022 | FY2023 | FY2024 | FY2025 | TB 5 năm | Hiện tại (Q3/2026 Vietcap) |
@@ -114,8 +114,8 @@ ACB vẫn là ngân hàng bán lẻ có **chất lượng tài sản hàng đầ
 | `P/B` | 1.32x | 1.38x | 1.41x | 1.28x | 1.08x | 1.29x | **1.11x** |
 | `P/E` | 6.26x | 5.96x | 6.41x | 6.42x | 6.58x | 6.33x | **7.18x** |
 
-  - Tại giá `19,700` (`2026-12-21`): `P/B (ex-MI)` ước tính ~**1.10x** (thấp hơn ~15% TB 5 năm `1.29x`, tiệm cận đáy cuối 2025); `P/E (ex-MI)` TTM ước tính ~**7.10x**.
-  - **Nhận định `P/B` vs `ROE`:** Với `ROE` bền vững ~`16.2%` và chi phí vốn cổ phần giả định ~`12%–13%`, mức `P/B ~ 1.10x` đang ở vùng **chiết khấu hợp lý cho tích lũy dài hạn** (dù biên an toàn không rẻ đột biến nếu `ROE` tiếp tục trượt về <15%).
+  - Tại giá `19,250` (`2026-12-21`): `P/B (ex-MI)` = **1.07x** (thấp hơn ~17% TB 5 năm `1.29x`, sát đáy cuối 2025 `1.08x`); `P/E (ex-MI)` TTM = **6.94x**.
+  - **Nhận định `P/B` vs `ROE`:** Với `ROE` bền vững ~`16.2%` và chi phí vốn cổ phần giả định ~`12%–13%`, mức `P/B ~ 1.07x` đang ở vùng **chiết khấu hợp lý cho tích lũy dài hạn** (dù biên an toàn không rẻ đột biến nếu `ROE` tiếp tục trượt về <15%).
 - **Chính sách cổ tức & sự kiện doanh nghiệp (`corporate_events`, từ 2021):**
 
 | Ngày GDKHQ | Loại | Nội dung |
@@ -143,41 +143,43 @@ ACB vẫn là ngân hàng bán lẻ có **chất lượng tài sản hàng đầ
 | Giá đóng cửa (`2026-12-21`) | **19,250** | 1,618.66 | — |
 | `MA20` / `MA50` / `MA100` / `MA200` (đã ĐC) | 19,810 / 20,258 / 21,106 / 21,142 | 1,659 / 1,700 / 1,740 / 1,768 | **Dưới toàn bộ các đường MA** (chưa phá xu hướng giảm) |
 | Đỉnh / Đáy 52 tuần (đã ĐC) | 23,850 / 18,697 | 1,933 / 1,586 | Drawdown **-19.29%** từ đỉnh 52W, cách đáy 52W **+2.96%** (theo `adj_close`) |
-| `RSI(14)` (SMA) | **54.55** | 59.37 | Trung tính, phục hồi nhẹ khỏi vùng quá bán |
-| `ATR(14)` / Biến động 1 năm | **343 VND (1.74%)** / **24.31%** | 23 pts (1.41%) / 19.61% | Biến động khá chặt |
+| `RSI(14)` (SMA) | **40.68** | 59.37 | Trung tính yếu, điều chỉnh về gần vùng đáy |
+| `ATR(14)` / Biến động 1 năm | **386 VND (2.00%)** / **24.31%** | 23 pts (1.41%) / 19.61% | Biến động khá chặt |
 | Lợi suất `1W` / `1M` / `3M` | -1.50% / **-3.67%** / -13.60% | -0.86% / -4.57% / -9.06% | Yếu hơn VNINDEX ở 3M (-4.54%), chững lại ở 1M (+0.90%) |
 | Lợi suất `6M` / `YTD` / `1Y` / `3Y` | -12.50% / -6.91% / -6.91% / +42.76% | -12.88% / -9.29% / -3.60% / +45.28% | **Giữ giá YTD tốt hơn VNINDEX (+2.38%)**, 3Y bám sát chỉ số |
 | Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **-298.95 / -2,487.90 / -8,550.52 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Áp lực cung ngoại rất lớn**, nhưng đang chậm lại trong tháng 12 |
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-21`)
 
-*Lưu ý: Bảng `public.stock_volume_profile` trên Supabase hiện chưa có bản ghi cho `ACB`; các vùng `POC` và cụm `HVN` dưới đây được tính trực tiếp từ lịch sử OHLCV trên Supabase.*
+*Dữ liệu tính từ lịch sử OHLCV đã điều chỉnh (`market_prices_daily`) bằng `VolumeProfileCalculator(num_bins=50, value_area_pct=0.7)` với `as_of_date = 2026-12-21`.*
 
-| Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **20,400 – 20,500** (17.25%) | 20,300–20,400 (10.79%); 21,100–21,200 (9.34%); 20,900–21,000 (9.15%) | **Kháng cự ngắn cực dày ở 20,200–20,600** (~43% KL 60D); hỗ trợ gần tại `19,490–19,630` |
-| **120 phiên** | **22,267 – 22,465** (18.52%) | 20,288–20,485 (12.52%); 22,465–22,662 (11.24%); 21,079–21,277 (6.39%) | **Vùng cung kẹp 6 tháng dày đặc tại 22.3–23.0k** (~36.5% KL) |
-| **250 phiên (1Y)** | **20,200 – 20,414** (9.54%) | 22,347–22,562 (9.19%); 20,414–20,629 (9.12%); 22,562–22,776 (6.97%) | Toàn bộ vùng trên `22,400` là kháng cự trung hạn lớn |
-| **500 phiên (2Y)** | **20,177 – 20,701** (15.35%) | 22,273–22,797 (12.68%); 21,225–21,749 (10.45%) | Vùng cân bằng 2 năm tại **20,177–20,701** & cung kẹp **22,273–22,797** |
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | ---: | ---: | ---: | :--- | :--- | :--- |
+| **60D** | 19,580 | **20,420** | 20,732 | 20,204–20,636 (41.39%); 21,068–21,212 (8.45%) | 19,100–19,436 (1.05%); 20,780–20,924 (2.90%); 21,308–21,500 (1.96%) | **Kháng cự ngắn cực dày** tại `20,204–20,636` (~41.4% KL); giá đã rơi xuống dưới `VAL 60D` |
+| **120D** | 20,525 | **22,472** | 23,755 | 22,140–22,805 (35.31%); 20,240–20,620 (17.03%) | 19,100–19,480 (0.92%); 21,380–21,855 (2.64%); 23,185–23,850 (4.36%) | **Cung kẹp 6 tháng rất dày** quanh `22,140–22,805` (~35.3% KL); vùng `21,380–21,855` khá mỏng |
+| **250D** | 19,418 | **20,500** | 22,201 | 20,037–20,758 (29.26%); 22,201–22,716 (17.34%); 19,624–19,934 (8.78%) | 18,697–19,418 (1.89%); 23,129–23,850 (2.79%) | Trục cân bằng 1 năm tại **`20,500`**; giá hiện tại dưới nhẹ `VAL 250D` (`19,418`) |
+| **500D** | 19,339 | **20,492** | 23,321 | 19,548–23,112 (67.22%); 18,291–18,500 (4.03%) | 14,937–17,243 (2.63%); 23,740–25,417 (3.40%) | Cụm cân bằng 2 năm rộng `19,548–23,112` chiếm `67.2%` KL; dưới `18,290` thanh khoản rất mỏng |
 
-### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-03` → `2026-12-21`)
+- **Nhận xét Volume Profile:** Tại giá đóng cửa snapshot **`19,250 VND`**, ACB nằm **dưới `VAL` của cả 4 khung** (`60D: 19,580`, `120D: 20,525`, `250D: 19,418`, `500D: 19,339`) và đang nằm trọn trong **vùng `LVN` mỏng** (`18,697–19,418` trên 250D chỉ chiếm `1.89%` KL; `19,100–19,436` trên 60D chỉ `1.05%` KL), do đó dễ xảy ra trượt giá mạnh nếu lực đỡ suy yếu. Phía trên, cụm `HVN` dày đặc tại **`20,037–20,758`** (chồng lấn `POC 60D/250D/500D` ~`20,420–20,500`) đóng vai trò kháng cự cứng đầu tiên; xa hơn là cung kẹp `22,140–22,805`.
 
-| Ngày | Mở | Cao | Thấp | Đóng | KL (triệu CP) | GT khớp (tỷ) | Ngoại ròng (tỷ) |
+### 3.3. Hành động giá & VSA 10 phiên gần nhất (`2026-12-08` → `2026-12-21`)
+
+| Ngày | Mở | Cao | Thấp | Đóng | KL (triệu CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
 | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `2026-12-03` | 20,200 | 20,300 | 19,850 | 19,850 | 4.30 | 81.54 | -18.19 |
-| `2026-12-04` | 19,850 | 20,100 | 19,750 | 20,100 | 5.36 | 78.93 | +22.76 |
-| `2026-12-07` | 20,050 | 20,200 | 19,950 | 20,100 | 5.97 | 111.99 | -39.38 |
 | `2026-12-08` | 20,000 | 20,250 | 19,950 | 20,000 | 6.32 | 116.93 | +19.31 |
 | `2026-12-09` | 20,000 | 20,050 | 19,700 | 20,000 | 7.11 | 126.66 | +21.55 |
 | `2026-12-10` | 19,950 | 20,050 | 19,850 | 19,900 | 3.80 | 57.34 | -1.31 |
 | `2026-12-11` | 19,800 | 19,950 | 19,700 | 19,900 | 3.28 | 65.03 | +12.51 |
 | `2026-12-14` | 19,850 | 20,100 | 19,800 | 19,800 | 5.80 | 112.40 | +18.34 |
 | `2026-12-15` | 19,800 | 20,000 | 19,700 | 19,900 | 5.21 | 82.04 | +10.74 |
-| `2026-12-21` | 19,750 | 19,950 | 19,700 | 19,700 | 5.53 | *N/A* | *N/A* |
+| `2026-12-16` | 19,750 | 19,950 | 19,700 | 19,700 | 8.69 | 109.67 | -47.13 |
+| `2026-12-17` | 19,650 | 19,700 | 19,450 | 19,500 | 8.93 | 155.36 | -74.69 |
+| `2026-12-18` | 19,500 | 19,950 | 19,500 | 19,800 | 8.75 | 152.98 | **+92.75** |
+| `2026-12-21` | 19,800 | 19,800 | 19,100 | **19,250** | 7.11 | 118.87 | -19.66 |
 
-- Giá dao động nén cực chặt trong biên độ hẹp **`19,700 – 20,300`** suốt 10 phiên, liên tục kiểm định đáy **`19,700`** (ngày `12-09`, `12-11`, `12-15`, `12-16`).
-- Điểm tích cực về dòng tiền: **Khối ngoại đã quay lại mua ròng 6/7 phiên gần nhất** (từ `12-08` đến `12-15`, tổng `+81.1 tỷ VND`), giảm mạnh áp lực xả so với giai đoạn trước đó (-2.488 tỷ / 60D).
-- Thanh khoản 10 phiên (3.3–7.1 triệu CP) thấp hơn TB 60 phiên (`9.6 triệu CP`), cho thấy áp lực bán hoảng loạn đã tạm ngưng nhưng **cầu chủ động bứt phá vẫn chưa xuất hiện**.
+*Nguồn: `market_prices_daily` trên Supabase (GTGD khớp lệnh = `total_match_value / 1e9`, Ngoại ròng = `foreign_net_value_total / 1e9`).*
+
+- **Phân tích VSA & Dòng tiền khối ngoại 10 phiên:** Tổng hợp 10 phiên (`12-08 → 12-21`), khối ngoại **mua ròng nhẹ `+32.40 tỷ VND`** (**6 phiên mua / 4 phiên bán**), nhưng **biến động mạnh ở tuần cuối**. Đầu kỳ (`12-08 → 12-15`), khối ngoại mua ròng ổn định 5/6 phiên để đỡ nền `19,700–20,000`. Sang `12-16 → 12-17`, áp lực xả dồn dập (**`-47.13 tỷ`** và **`-74.69 tỷ`**, phiên xả mạnh nhất 10 phiên) đánh thủng nền `19,700` xuống `19,500`. Đáng chú ý, phiên **`12-18`** khối ngoại **gom mạnh `+92.75 tỷ`** (hấp thụ `60.6%` GTGD khớp lệnh `152.98 tỷ`) kéo giá bật lại `19,800`; tuy nhiên đến phiên `2026-12-21`, lực bán quay trở lại (**`-19.66 tỷ`**) cùng áp lực nội ép giá đóng cửa thấp nhất 10 phiên tại **`19,250 VND`** (rút chân nhẹ từ `19,100`), cho thấy cung vùng đáy vẫn **chưa được hấp thụ hoàn toàn**.
 
 ### 3.4. Bản đồ Vùng giá Chiến lược
 
@@ -199,4 +201,4 @@ ACB vẫn là ngân hàng bán lẻ có **chất lượng tài sản hàng đầ
 
 | Kỳ BCTC | Ngày cập nhật | Fair Value / Định giá tham chiếu | Trạng thái | Ghi chú |
 | :---: | :---: | :--- | :---: | :--- |
-| Q3/2026 | `2026-12-21` | `P/B (ex-MI) ~ 1.10x`, `P/E (ex-MI) ~ 7.10x` (giá `19,700`) | **Active (`CORE`)** | Xác nhận `bsa210 = 0`, `isa21 = 0` trên Supabase; chờ Q4/2026 & `CAR` FY2026 |
+| Q3/2026 | `2026-12-21` | `P/B (ex-MI) 1.07x`, `P/E (ex-MI) 6.94x` (giá `19,250`) | **Active (`CORE`)** | Đồng bộ chuẩn giá đóng cửa `2026-12-21`, `bsa210 = 0`, `isa21 = 0`; chờ Q4/2026 & `CAR` FY2026 |

@@ -179,33 +179,37 @@ CTG đang ở vùng định giá **rất hấp dẫn so với chất lượng l�
 | Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+177.08 / +335.85 / -2,900.07 tỷ** | — | **Điểm sáng:** ngoại quay lại mua ròng bền cả 20D lẫn 60D (`fgn_streak`) |
 | Tín hiệu kỹ thuật | `MACD` đảo chiều giảm (`2026-11-23`) | — | Cờ tích cực: `fgn_streak`, `pe_cheap`, `profit_improve` |
 
-### 3.2. Bản đồ Volume Profile (tính trực tiếp từ `market_prices_daily`, 20 mức giá)
+### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-28`)
 
-*Lưu ý: Bảng `public.stock_volume_profile` trên Supabase hiện chưa có bản ghi cho `CTG`; các vùng `POC` và cụm `HVN` dưới đây được tính trực tiếp từ lịch sử OHLCV đã điều chỉnh trên Supabase (1,491 phiên đến `2026-12-28`).*
+*Dữ liệu tính từ lịch sử OHLCV đã điều chỉnh (`market_prices_daily`) bằng `VolumeProfileCalculator(num_bins=50, value_area_pct=0.7)` với `as_of_date = 2026-12-28`.*
 
-| Khung nhìn | `POC` (tâm vùng khối lượng lớn nhất) | Top cụm `HVN` chính (% KL giao dịch) | Ý nghĩa cung–cầu |
-| :--- | :---: | :--- | :--- |
-| **60 phiên** | **29,700 – 29,950** (15.64%) | 30,450–30,700 (14.92%); 29,950–30,200 (12.67%); 29,450–29,700 (9.48%) | **Kháng cự ngắn cực dày tại `29,450 – 30,700`** (~52.7% KL 60D) |
-| **120 phiên** | **30,200 – 30,561** (14.21%) | 31,645–32,006 (13.29%); 29,839–30,200 (12.67%); 29,478–29,839 (11.76%) | **Vùng cung kẹp 6 tháng dày đặc tại `29,480 – 32,000`** (~51.9% KL) |
-| **250 phiên (1Y)** | **34,100 – 34,894** (11.57%) | 29,333–30,128 (9.71%); 30,128–30,922 (9.29%); 33,306–34,100 (8.78%) | Vùng **`29,300 – 30,900`** là rào cản trung gian; kháng cự lớn 1Y tại **`33,300 – 34,900`** |
-| **500 phiên (2Y)** | **33,835 – 34,835** (15.32%) | 32,834–33,835 (11.86%); 29,833–30,834 (9.39%) | Kháng cự dài hạn 2Y dày đặc quanh **32,834–34,835** (~27.2% KL) |
+| Khung | `VAL` | `POC` | `VAH` | Cụm `HVN` chính (% KL) | Cụm `LVN` chính (% KL) | Ý nghĩa cung–cầu |
+| :--- | ---: | ---: | ---: | :--- | :--- | :--- |
+| **60D** | 29,250 | **29,600** | 30,950 | 29,350–30,650 (62.24%) | 26,950–29,250 (10.36%) | **Kháng cự ngắn cực dày** tại `29,350–30,650` (62.2% KL); vùng dưới `29,250` là `LVN` rộng |
+| **120D** | 29,261 | **30,056** | 31,717 | 29,406–30,995 (51.19%); 31,139–32,006 (24.49%) | 26,950–29,117 (6.10%); 32,439–32,584 (0.85%); 32,728–34,173 (4.43%) | Cung kẹp 6 tháng chiếm **75.7%** KL quanh **`29,406–32,006`** |
+| **250D** | 31,081 | **34,418** | 40,297 | 32,988–35,212 (28.01%); 29,492–30,763 (16.52%); 31,081–32,034 (10.06%) | 26,950–29,174 (2.51%); 32,352–32,670 (1.00%); 40,297–42,839 (4.07%) | Rào cản trung gian **`29,492–32,034`**; kháng cự lớn 1 năm **`32,988–35,212`** |
+| **500D** | 29,233 | **34,235** | 38,837 | 32,834–35,235 (30.82%); 29,633–30,834 (11.24%); 31,634–32,034 (3.14%) | 22,830–24,831 (1.46%); 28,833–29,233 (0.81%); 39,637–42,839 (3.60%) | Trục cân bằng 2 năm quanh **`34,235`**; dưới `29,233` là vùng `LVN` mỏng |
+
+- **Nhận xét Volume Profile:** Tại giá đóng cửa snapshot **`27,400 VND`**, CTG nằm **dưới `VAL` của cả 4 khung** (`60D: 29,250`, `120D: 29,261`, `250D: 31,081`, `500D: 29,233`) và nằm trong **vùng `LVN` mỏng** (`26,950–29,174` trên 250D chỉ chiếm `2.51%` KL). Do khoảng trống thanh khoản này, nhịp hồi phục kỹ thuật nếu có lực cầu sẽ dễ tiến nhanh lên kiểm định lại mép dưới **`HVN 60D/120D` (`29,350–30,995`)**; ngược lại nếu thủng `26,950` rủi ro trượt giá về cụm hỗ trợ cũ `25,231–25,631` (500D) là đáng kể.
 
 ### 3.3. Hành động giá, VSA & Dòng tiền chủ động 10 phiên gần nhất (`2026-12-15` → `2026-12-28`)
 
-| Ngày | Mở | Cao | Thấp | Đóng | KL (triệu CP) | GT khớp (tỷ) | Ngoại ròng (tỷ) |
+| Ngày | Mở | Cao | Thấp | Đóng | KL (triệu CP) | GTGD (tỷ) | Ngoại ròng (tỷ) |
 | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `2026-12-15` | 29,450 | 29,850 | 29,350 | 29,750 | 5.24 | *N/A* | *N/A* |
-| `2026-12-16` | 29,600 | 29,900 | 29,550 | 29,800 | 3.31 | *N/A* | *N/A* |
-| `2026-12-17` | 29,850 | 29,900 | 29,600 | 29,600 | 2.18 | *N/A* | *N/A* |
-| `2026-12-18` | 29,700 | 29,800 | 29,450 | 29,500 | 3.93 | *N/A* | *N/A* |
-| `2026-12-21` | 29,500 | 29,550 | 28,800 | 28,800 | 3.62 | *N/A* | *N/A* |
+| `2026-12-15` | 29,450 | 29,850 | 29,350 | 29,750 | 5.89 | 154.94 | +57.69 |
+| `2026-12-16` | 29,600 | 29,900 | 29,550 | 29,800 | 3.86 | 98.71 | +30.28 |
+| `2026-12-17` | 29,850 | 29,900 | 29,600 | 29,600 | 3.28 | 64.76 | -7.67 |
+| `2026-12-18` | 29,700 | 29,800 | 29,450 | 29,500 | 4.53 | 116.31 | +42.87 |
+| `2026-12-21` | 29,500 | 29,550 | 28,800 | 28,800 | 4.22 | 105.59 | +19.54 |
 | `2026-12-22` | 28,700 | 28,800 | 28,150 | 28,650 | 6.73 | 191.86 | -21.75 |
 | `2026-12-23` | 28,650 | 28,650 | 27,900 | 28,500 | 5.00 | 141.47 | +22.08 |
 | `2026-12-24` | 28,100 | 28,350 | 27,500 | 27,800 | 5.36 | 130.67 | +16.25 |
 | `2026-12-25` | 27,600 | 28,400 | 26,950 | 28,400 | 9.64 | 220.80 | **+68.25** |
-| `2026-12-28` | 28,250 | 28,400 | 27,300 | 27,400 | 5.69 | 153.32 | **+32.33** |
+| `2026-12-28` | 28,250 | 28,400 | 27,300 | 27,400 | 5.69 | 153.32 | +32.33 |
 
-- **Đọc vị VSA:** CTG vừa **gãy khỏi nền tích lũy `29,400 – 29,900`** từ phiên `2026-12-21` và rơi nhanh về `27,400`. Riêng phiên `2026-12-25` xuất hiện nến rút chân mạnh từ `26,950` lên `28,400` kèm thanh khoản đột biến **`9.64M CP`** (`220.80 tỷ`) và khối ngoại gom **`+68.25 tỷ`**, nhưng phiên `2026-12-28` vẫn đóng cửa thấp nhất vùng `27,400` — cho thấy cần thêm phiên xác nhận giữ vững `26,950 – 27,400`.
+*Nguồn: `market_prices_daily` trên Supabase (GTGD khớp lệnh = `total_match_value / 1e9`, Ngoại ròng = `foreign_net_value_total / 1e9`).*
+
+- **Đọc vị VSA & Dòng tiền khối ngoại 10 phiên:** Khối ngoại là **điểm sáng lớn nhất** của CTG khi **mua ròng mạnh `+259.87 tỷ VND` trong 10 phiên (`8 phiên mua / 2 phiên bán`)**, chiếm **`18.9%`** tổng GTGD khớp lệnh (`1,378.43 tỷ`). Ngay cả khi giá gãy nền `29,400` từ `12-21`, ngoại chỉ xả nhẹ `12-22` (`-21.75 tỷ`), sau đó **liên tục gom hấp thụ cung** — nổi bật nhất là phiên **`12-25` (`+68.25 tỷ`)** tạo nến rút chân mạnh từ `26,950` lên `28,400` (`KL 9.64M CP`). Dù phiên `12-28` giá đóng cửa lùi về `27,400`, ngoại vẫn mua ròng **`+32.33 tỷ`**, xác nhận lực hấp thụ cung ngoại rất bền bỉ tại vùng đáy `26,950–27,400`.
 
 **Dòng tiền Mua/Bán Chủ động (Active Flow — AlgolabX đến `2026-12-28`):**
 
