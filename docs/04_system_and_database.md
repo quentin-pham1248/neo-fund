@@ -83,6 +83,13 @@ flowchart LR
 | `v_layer_attribution` | `analytics` | 1 dòng/ngày tổng hợp phân lớp hiệu quả: `total_twr`, `core_twr`, `sat_twr`, `vnindex_cum`, `fuevfvnd_cum`, `core_vs_vnindex`, `core_vs_fuevfvnd`, `satellite_value_add_twr` (`total_twr - core_twr`). |
 | `v_portfolio_compliance` (cập nhật) | `analytics` | Xác định `CORE` theo `sleeve = 'CORE'` (không hardcode `FUEVFVND`); kiểm soát tỷ lệ `40:60` (cảnh báo khi lệch `>= 5%`); **trần 10%/mã và `RISK_OFF` bank=0% chỉ áp dụng cho `SATELLITE`**; bổ sung `total_bank_pct` để tham khảo. |
 
+### 3.6. Chân dung Hành vi Cổ phiếu Pure P&V (Migration `011_stock_profiles.sql`)
+
+| Tên đối tượng | Schema | Vai trò & Trường dữ liệu trọng yếu |
+| :--- | :--- | :--- |
+| `stock_profiles_daily` | `public` | Lưu hồ sơ hành vi giá & khối lượng thuần túy (`OHLCV`) theo tuần/ngày (`symbol`, `profile_date`, `peer_group`, `market_regime`, `behavioral_cluster`, `regime_shift_alert`, cửa sổ kép `250d`/`20d`, `adtv`, `amihud`, `cv_log_vol`, `vol_autocorr_1_5`, `spike_concentration`, `limit_up_down_ratio`, `shadow_ratio`, `gap_frequency`, `up_down_vol_ratio`, `vol_comovement_idx`, `rs_sector`, `liquidity_share`, `beta_idx`, `beta_sec_ortho`, `up_capture`, `down_capture`, `residual_std`, `percentile_ranks`, `metadata` chứa `volatility_tag`, `realized_vol_ratio`, `shift_triggers`). |
+| `v_stock_profiles_latest` | `analytics` | Bản ghi `stock_profiles_daily` mới nhất theo từng mã (`DISTINCT ON (symbol)`). |
+
 ---
 
 ## 4. Lưu ý Kỹ thuật API Vietcap IQ (`/events`)

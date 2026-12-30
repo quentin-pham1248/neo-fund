@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from fund.agents.analyzer import MarketRegimeResult, SignalResult, VolumeProfileResult
 from fund.agents.nav_calculator import (
@@ -522,12 +522,14 @@ def _render_corporate_events_section(
 
 def _render_volume_profiles_table(
     profiles: Sequence[VolumeProfileResult | dict[str, Any]],
+    latest_prices: Mapping[str, float] | None = None,
 ) -> list[str]:
     if not profiles:
         return []
+    price_map = {str(k).upper(): float(v) for k, v in (latest_prices or {}).items() if v is not None}
     lines = [
-        "| Mã | Lookback (ngày) | VAL | POC | VAH | Số vùng HVN | Số vùng LVN |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| Mã | Lookback (ngày) | VAL | POC | VAH | Giá mới nhất |",
+        "|---|---:|---:|---:|---:|---:|",
     ]
     for p in profiles:
         if isinstance(p, VolumeProfileResult):
@@ -536,18 +538,88 @@ def _render_volume_profiles_table(
             val = p.val
             poc = p.poc
             vah = p.vah
-            hvn_cnt = len(p.hvn_zones)
-            lvn_cnt = len(p.lvn_zones)
         else:
             sym = str(p.get("symbol", ""))
             lb = int(p.get("lookback_days", 0))
             val = p.get("val")
             poc = p.get("poc")
             vah = p.get("vah")
-            hvn_cnt = len(p.get("hvn_zones") or [])
-            lvn_cnt = len(p.get("lvn_zones") or [])
+        last_px = price_map.get(sym.upper())
         lines.append(
-            f"| {sym} | {lb} | {_fmt_vnd(val)} | {_fmt_vnd(poc)} | {_fmt_vnd(vah)} | {hvn_cnt} | {lvn_cnt} |"
+            f"| {sym} | {lb} | {_fmt_vnd(val)} | {_fmt_vnd(poc)} | {_fmt_vnd(vah)} | {_fmt_vnd(last_px)} |"
+        )
+    lines.append("")
+    return lines
+
+
+def _render_stock_profiles_table(
+    stock_profiles: Sequence[Any],
+    previous_profiles: Mapping[str, Any] | None = None,
+) -> list[str]:
+    if not stock_profiles:
+        return ["_Chưa có dữ liệu Pure P&V Stock Profile cho watchlist._", ""]
+
+    prev_map = {str(k).upper(): v for k, v in (previous_profiles or {}).items()}
+    rows_rendered: list[tuple[str, str, str, str, bool, str]] = []
+    shifted: list[str] = []
+
+    for p in stock_profiles:
+        sym = str(_get_field(p, "symbol", default="")).upper()
+        pg = str(_get_field(p, "peer_group") or "-")
+        cluster = str(_get_field(p, "behavioral_cluster") or "-")
+        meta = _get_field(p, "metadata") or {}
+        if not isinstance(meta, dict):
+            meta = {}
+        vol_tag = str(_get_field(p, "volatility_tag") or meta.get("volatility_tag") or "-")
+        metric_shift = bool(_get_field(p, "regime_shift_alert", default=False))
+
+        changes: list[str] = []
+        class_changed = False
+        prev = prev_map.get(sym)
+        if prev is not None:
+            prev_cluster = _get_field(prev, "behavioral_cluster")
+            prev_meta = _get_field(prev, "metadata") or {}
+            if not isinstance(prev_meta, dict):
+                prev_meta = {}
+            prev_vol_tag = _get_field(prev, "volatility_tag") or prev_meta.get("volatility_tag")
+            if prev_cluster and prev_cluster != cluster:
+                changes.append(f"Cluster: {prev_cluster} → {cluster}")
+                class_changed = True
+            if prev_vol_tag and prev_vol_tag != vol_tag:
+                changes.append(f"Vol Tag: {prev_vol_tag} → {vol_tag}")
+                class_changed = True
+
+        shift_alert = metric_shift or class_changed
+        triggers = meta.get("shift_triggers") or []
+        if metric_shift and triggers:
+            trig_text = ", ".join(str(t) for t in triggers)
+            changes.append(f"Trigger: {trig_text}" if class_changed else trig_text)
+
+        if shift_alert and sym:
+            shifted.append(sym)
+        detail_str = "; ".join(changes) if changes else "-"
+        rows_rendered.append((sym, pg, cluster, vol_tag, shift_alert, detail_str))
+
+    lines: list[str] = []
+    if shifted:
+        lines.append(
+            f"> **Cảnh báo đổi tính cách (`Shift = YES`):** {', '.join(shifted)}"
+        )
+        lines.append("")
+    else:
+        lines.append("> Không có mã nào trong watchlist kích hoạt cảnh báo `Shift Alert`.")
+        lines.append("")
+
+    lines.extend(
+        [
+            "| Mã | Nhóm ngành | Cluster | Vol Tag | Shift | Chi tiết thay đổi |",
+            "| :--- | :--- | :--- | :--- | :---: | :--- |",
+        ]
+    )
+    for sym, pg, cluster, vol_tag, shift_alert, detail_str in rows_rendered:
+        shift_label = "YES" if shift_alert else "NO"
+        lines.append(
+            f"| **{sym}** | {pg} | {cluster} | {vol_tag} | {shift_label} | {detail_str} |"
         )
     lines.append("")
     return lines
@@ -713,6 +785,9 @@ class ReportGenerator:
         compliance: PortfolioAllocationCompliance | None = None,
         benchmark: BenchmarkComparison | None = None,
         volume_profiles: Sequence[VolumeProfileResult | dict[str, Any]] = (),
+        stock_profiles: Sequence[Any] = (),
+        previous_stock_profiles: Mapping[str, Any] | None = None,
+        latest_prices: Mapping[str, float] | None = None,
         sleeve_snapshots: dict[str, Any] | None = None,
         attribution: Any | None = None,
         core_targets: Sequence[dict[str, Any]] | None = None,
@@ -858,7 +933,19 @@ class ReportGenerator:
                 [
                     "## 6. Hồ sơ Khối lượng (Volume Profile — POC / VAH / VAL)",
                     "",
-                    *_render_volume_profiles_table(volume_profiles),
+                    *_render_volume_profiles_table(volume_profiles, latest_prices=latest_prices),
+                ]
+            )
+
+        if stock_profiles:
+            lines.extend(
+                [
+                    "## 7. Chân dung Hành vi Watchlist (Pure P&V Stock Profile)",
+                    "",
+                    *_render_stock_profiles_table(
+                        stock_profiles,
+                        previous_profiles=previous_stock_profiles,
+                    ),
                 ]
             )
 

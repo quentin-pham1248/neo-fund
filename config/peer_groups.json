@@ -1,0 +1,67 @@
+{
+  "peer_groups": {
+    "BANKING": [
+      "ACB",
+      "BID",
+      "CTG",
+      "EIB",
+      "HDB",
+      "LPB",
+      "MBB",
+      "MSB",
+      "NAB",
+      "OCB",
+      "SHB",
+      "SSB",
+      "STB",
+      "TCB",
+      "TPB",
+      "VCB",
+      "VIB",
+      "VPB"
+    ],
+    "SECURITIES": [
+      "BSI",
+      "CTS",
+      "DSE",
+      "FTS",
+      "HCM",
+      "SSI",
+      "TCX",
+      "VCI",
+      "VCK",
+      "VIX",
+      "VND",
+      "VPX"
+    ],
+    "REAL_ESTATE_RESIDENTIAL": [
+      "DIG",
+      "DXG",
+      "KDH",
+      "KOS",
+      "NLG",
+      "NVL",
+      "PDR",
+      "SJS",
+      "TAL",
+      "VHM",
+      "VPI"
+    ],
+    "REAL_ESTATE_INDUSTRIAL": [
+      "KBC",
+      "SIP",
+      "IDC",
+      "GVR",
+      "PHR",
+      "VGC"
+    ]
+  },
+  "excluded_symbols": [
+    "EVF",
+    "HDG",
+    "TCH",
+    "VRE",
+    "VIC",
+    "VPL"
+  ]
+}

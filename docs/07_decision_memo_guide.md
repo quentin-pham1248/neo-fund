@@ -35,10 +35,10 @@ Khi Chủ đầu tư yêu cầu đánh giá mua/bán một mã cổ phiếu (ho�
 | Vai trò (`name`) | Nhiệm vụ chính | Đầu ra / Bàn giao |
 | :--- | :--- | :--- |
 | **`market-analyst`** | Đọc `weekly` report mới nhất + các `daily` report trong tuần; đánh giá xu hướng, `FUEVFVND`, tác động `Market Regime` đến `CORE`/`SATELLITE` | Đăng board, tag `@risk-critic` |
-| **`stock-analyst`** | Đọc `reports/theses/<SYMBOL>.md` (nền cơ bản quý) **kết hợp** truy vấn dữ liệu phiên mới nhất từ Supabase (`market_prices_daily`, `financial_fundamentals`, `VolumeProfileCalculator`) | Đăng board, tag `@risk-critic` |
-| **`risk-critic`** | Chạy Pre-Trade Gate (`SOP-04`), phản biện độc lập (Bear Case, bẫy chu kỳ, chất lượng LN, độ lệch rổ), đặt câu hỏi chất vấn vòng 2 và chốt bàn giao | Tag `@market-analyst @stock-analyst` → sau vòng 2 tag `@memo-writer` |
-| **`memo-writer`** | **Người duy nhất** tạo/sửa file `reports/decisions/YYYY-MM-DD_<SYMBOL>_<SLEEVE>_Decision_Memo.md` | Đăng `[done]`, tag `@verifier` |
-| **`verifier`** | Kiểm tra độc lập số liệu đối chiếu Supabase, quy tắc `CORE` vs `SATELLITE`, cân bằng Bull/Bear và danh sách mục cấm trình bày | Đạt → tag `@coordinator` |
+| **`stock-analyst`** | Đọc `reports/theses/<SYMBOL>.md` (nền cơ bản quý) **kết hợp** truy vấn dữ liệu phiên mới nhất từ Supabase (`market_prices_daily`, `financial_fundamentals`, `VolumeProfileCalculator`, **`analytics.v_stock_profiles_latest`**) | Đăng board, tag `@risk-critic` |
+| **`risk-critic`** | Chạy Pre-Trade Gate (`SOP-04`), phản biện độc lập (Bear Case, bẫy chu kỳ, chất lượng LN, độ lệch rổ, **rủi ro `behavioral_cluster` / `volatility_tag` / `Shift = YES`**), đặt câu hỏi chất vấn vòng 2 và chốt bàn giao | Tag `@market-analyst @stock-analyst` → sau vòng 2 tag `@memo-writer` |
+| **`memo-writer`** | **Người duy nhất** tạo/sửa file `reports/decisions/YYYY-MM-DD_<SYMBOL>_<SLEEVE>_Decision_Memo.md` (tóm tắt **`Stock Profile`** 1 dòng ở Mục 1.1) | Đăng `[done]`, tag `@verifier` |
+| **`verifier`** | Kiểm tra độc lập số liệu đối chiếu Supabase (bao gồm **`analytics.v_stock_profiles_latest`**), quy tắc `CORE` vs `SATELLITE`, cân bằng Bull/Bear và danh sách mục cấm trình bày | Đạt → tag `@coordinator` |
 
 ---
 
@@ -95,6 +95,7 @@ Khi Chủ đầu tư yêu cầu đánh giá mua/bán một mã cổ phiếu (ho�
    ### 3.1. Kết quả Kinh doanh Hiện tại & So sánh Kỳ gần nhất (ex-MI, Q-1 | Q | QoQ | FY-1 | TTM | Ghi chú — điền đủ ô)
    ### 3.2. Định giá (ex-MI tại giá MỚI NHẤT vs TB 5 năm), Chính sách Cổ tức & Đồng thuận Quỹ
    ### 3.3. Kỹ thuật, Volume Profile 4 Khung (50 bins, VA 70%: VAL/POC/VAH/HVN/LVN) & VSA/Khối ngoại 10 Phiên
+   ### 3.4. Chân dung Nhà đầu tư & Hành vi Dòng tiền (Pure P&V — thực hiện bởi Agent 2 cùng lúc với phân tích cơ bản & kỹ thuật; phân tích định tính cấu trúc cổ đông, độ nhạy biến động, trạng thái Shift và hàm ý thực thi)
 
 ## 4. Tổng hợp Phản biện Độc lập (Devil's Advocate / Bear Case) & Kết quả Vòng 2
    ### 4.1. Luận điểm Phản biện Trọng yếu (Bear Case)
@@ -126,4 +127,5 @@ Trước khi báo hoàn tất cho Chủ đầu tư, `verifier` phải xác nhậ
 - [ ] **`Volume Profile` chuẩn:** Đủ 4 khung `60D / 120D / 250D / 500D` tính bằng `VolumeProfileCalculator(num_bins=50, value_area_pct=0.70)`, đủ `VAL / POC / VAH / HVN / LVN` kèm diễn giải.
 - [ ] **VSA 10 phiên:** Đủ 10/10 phiên `GT khớp / Tổng GT` và `Ngoại ròng` từ Supabase (không còn `N/A`), kèm nhận xét hấp thụ cung.
 - [ ] **Tuân thủ quy chế:** Phân biệt đúng `CORE` vs `SATELLITE` (trần `10%`/mã & `RISK_OFF` bank=`0%` chỉ áp cho `SATELLITE`; `HPG/mã CORE = 10% Core = 4.0% Tổng Vốn`; `Margin = 0%` khi không phải `Risk-On`).
+- [ ] **`Stock Profile` (Pure P&V):** Có dòng tóm tắt `Cluster | Vol Tag | Shift` ở Mục 1.1 và phân tích **Mục 3.4** khớp với `analytics.v_stock_profiles_latest`.
 - [ ] **Sạch nội dung cấm:** Không còn lệnh CLI mẫu, không có mục kiểm lỗi nội bộ `theses/*.md`, không có đoạn giải thích quy chế tuần của `Market Regime`, không sót nhãn `chờ kiểm chứng`.

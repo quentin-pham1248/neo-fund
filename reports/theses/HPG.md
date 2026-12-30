@@ -5,7 +5,8 @@
 > **Nhóm danh mục neo-fund:** `CORE` (`CORE_DIAMOND10_HPG_EW`, tỷ trọng mục tiêu **10% sleeve Core / 4% toàn quỹ**)
 > **Kỳ dữ liệu cơ bản (Supabase):** FY2021–FY2025 & Q1–Q3/2026 (`financial_fundamentals`, `report_date` mới nhất `2026-09-30`)
 > **Kỳ dữ liệu giá & kỹ thuật (Supabase):** `2021-01-04` → `2026-12-21` (`market_prices_daily`, 1.483 phiên)
-> **Ngày lập báo cáo:** `2026-12-21`
+> **Chân dung hành vi Pure P&V (`analytics.v_stock_profiles_latest`, `2026-12-25`):** `TIGHT_SUPPLY_CONTROLLED` *(fallback ngoài 4 rổ ngành chuẩn)* | **`DEFENSIVE`** | `Shift: NO`
+> **Ngày lập báo cáo:** `2026-12-21` (bổ sung Pure P&V Stock Profile: `2026-12-30`)
 
 ---
 
@@ -155,6 +156,12 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
 | Dòng tiền khối ngoại `20D` / `60D` / `1Y` | **+284.85 / +681.88 / +4,859.93 tỷ** | -14,462 / -44,341 / -135,231 tỷ | **Mua ròng xuyên suốt 3 khung** trong khi toàn thị trường bị bán ròng mạnh |
 | Thanh khoản TB 20D / 60D | 17.67M CP (313.64 tỷ) / 19.90M CP (366.09 tỷ) | — | Thanh khoản 20D thấp hơn 60D ~14% → áp lực bán đang hạ nhiệt |
 
+**Chân dung Hành vi Pure P&V (`analytics.v_stock_profiles_latest`, chốt `2026-12-25`):**
+* **Đặc trưng dòng tiền & độ sâu thị trường:** HPG mang rõ dấu ấn của một **cổ phiếu vốn hóa lớn được dòng tiền tổ chức và rổ chỉ số nắm giữ chủ đạo**. Giao dịch diễn ra liên tục, đồng pha cao với nhịp thị trường chung, sổ lệnh đủ dày để hấp thụ các lệnh quy mô lớn mà ít gây trượt giá đột ngột — khác hẳn với nhóm cổ phiếu thanh khoản mỏng hay giao dịch kiểu "ngủ đông – bùng nổ". *(Lưu ý về nhãn hệ thống: vì HPG hiện không nằm trong 4 rổ ngành đối chứng chuẩn nên thuật toán fallback gắn nhãn `TIGHT_SUPPLY_CONTROLLED`; khi đọc thực chất không nên hiểu HPG là cổ phiếu "bo cung" hay mất thanh khoản.)*
+* **Tính cách biến động & hành vi phòng thủ tương đối:** Trên khung dài hạn, HPG thuộc nhóm **`DEFENSIVE`** — phản ứng ít gay gắt hơn thị trường chung cả ở chiều tăng lẫn chiều giảm, ít xuất hiện các phiên tăng trần/giảm sàn đột biến. Trong nhịp thị trường xấu (`RISK_OFF`), cổ phiếu có xu hướng **chịu lực đỡ tốt hơn nhóm đầu cơ chu kỳ**, dù đà hồi phục thường đi chậm và cần sự đồng thuận của dòng tiền lớn thay vì kéo thốc.
+* **Trạng thái hành vi ngắn hạn (`Shift: NO`):** Trong 20 phiên gần đây, HPG **chưa xuất hiện cú sốc đổi tính cách** — thanh khoản có hạ nhiệt theo bối cảnh chung nhưng biên độ dao động vẫn nằm trong biên bình thường của chính cổ phiếu. Điều này cho thấy nhịp giảm vừa qua mang tính **điều chỉnh theo áp lực cung chung và chu kỳ thị trường**, chưa phải sự rút chạy hoảng loạn hay gãy cấu trúc thanh khoản.
+* **Hàm ý thực thi cho `neo-fund`:** Với cấu trúc dòng tiền tổ chức sâu và hành vi ổn định, **rủi ro kẹt hàng khi thoát lệnh ở mức thấp**. Rủi ro chính nằm ở **tính chu kỳ cơ bản và vùng cung kẹp hàng phía trên**, không phải rủi ro thao túng cung–cầu ngắn hạn; phù hợp để tích lũy/tái cân bằng chia nhịp trong rổ `CORE`.
+
 *‡Lợi suất 3Y/1Y tính từ `close` chưa điều chỉnh đầy đủ cổ tức bằng cổ phiếu (xem lưu ý mục 2.4); xu hướng tương đối vs VNINDEX là chiều hướng, không phải con số tuyệt đối.*
 
 ### 3.2. Bản đồ Volume Profile (50 mức giá / 50 bins, Value Area 70%, tính bằng `VolumeProfileCalculator` tại `2026-12-21`)
@@ -206,7 +213,8 @@ HPG đang ở **điểm rơi của chu kỳ sản lượng – lợi nhuận** s
    (ii) **Đòn bẩy tuyệt đối cao:** nợ vay 105,737 tỷ, lãi vay TTM 5,864 tỷ, `Net Debt / EBITDA 1.41x`, `current ratio 1.11` — nhạy với lãi suất;
    (iii) **Chất lượng Q1/2026:** LNST CĐ mẹ quý 1 (8,994 tỷ, biên ròng 17.0%) cao hơn mặt bằng Q2–Q3 → cần kiểm tra thành phần lợi nhuận bất thường;
    (iv) **Capex tiếp diễn** (`CIP` 16,113 tỷ, Capex Q2/2026 -7,034 tỷ) làm `FCF` theo quý biến động;
-   (v) Kỹ thuật: xu hướng giảm trung hạn (dưới `MA200` -14.2%, tụt hậu VNINDEX 1Y -13.6pp) và vùng cung 26–28k phía trên.
+   (v) Kỹ thuật: xu hướng giảm trung hạn (dưới `MA200` -14.2%, tụt hậu VNINDEX 1Y -13.6pp) và vùng cung 26–28k phía trên;
+   (vi) **Chân dung hành vi (Pure P&V):** Không có cảnh báo `Shift` (`NO`), độ nhạy giảm tốt hơn thị trường (`DEFENSIVE`, `Down Capture = 0.68`), thanh khoản thực tế rất sâu (`ADTV₂₀ = 306.2 tỷ/phiên`) → **rủi ro trượt giá thoát lệnh thấp**, phù hợp thực thi giải ngân/tái cân bằng theo quy mô rổ `CORE`.
 2. **Đề xuất vị thế (`CORE`):** **ĐẠT CHUẨN ƯU TIÊN CAO TRONG `CORE` (10% sleeve Core)** — hội tụ **cơ bản bùng nổ** (LNST TTM +77.6%, `ROE 19.69%`, `FCF` dương) + **định giá rẻ** (`P/E ex-MI 5.95x`, `P/B ex-MI 1.10x`, `EV/EBITDA` 5.30–6.37x) + **khối ngoại mua ròng** (+5,054 tỷ/1 năm; +204.7 tỷ/20 phiên) + đang kiểm định đáy 52W `19,350`. Khuyến nghị **tích lũy/tái cân bằng theo tỷ trọng mục tiêu** trong vùng `19,350–20,200`, tăng tỷ trọng khi xác nhận breakout `>21,300` với thanh khoản.
 
 ---

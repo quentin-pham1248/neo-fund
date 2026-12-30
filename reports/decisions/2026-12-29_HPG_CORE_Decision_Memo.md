@@ -15,6 +15,7 @@
 | **Tiểu danh mục (Sleeve)** | **`CORE`** — rổ tự quản `CORE_DIAMOND10_HPG_EW` (10 mã đều 10%/mã) |
 | **Trạng thái quỹ hiện tại** | `NAV = 0 VND` \| Tiền mặt `100%` \| `CORE = 0.00%` \| `SATELLITE = 0.00%` (tại `2026-12-28`, `web/public/data/holdings.json`) |
 | **Market Regime hiện hành** | **`RISK_OFF`** (`2026-W52`, chốt `2026-12-25`; VN-Index tiếp tục phá đáy ngày `2026-12-28`) |
+| **Stock Profile (Pure P&V)** | **`TIGHT_SUPPLY_CONTROLLED`** *(fallback ngoài 4 rổ ngành; thanh khoản thực tế sâu `ADTV₂₀ = 306.2 tỷ`)* \| **`DEFENSIVE`** \| **`Shift: NO`** (`analytics.v_stock_profiles_latest`, `2026-12-25`) |
 | **Cơ sở quy chế** | `DOC-01` (Hiến chương), `DOC-02` (Cơ cấu tổ chức), `DOC-03` (SOP-01 đến SOP-05), `config/core_basket.json` |
 | **Đơn vị soạn thảo** | Agent 4 — Decision Memo Synthesizer (Tổng hợp từ Hội đồng Đầu tư AI Tầng 2) |
 | **Người phê duyệt cuối cùng** | **Chủ đầu tư (Fund Principal)** — *Nguyên tắc Human-in-the-Loop* |
@@ -156,6 +157,14 @@ Hội đồng chỉ chuyển khuyến nghị từ **`CHỜ XÁC NHẬN`** sang k
 | `2026-12-28` | `18,400–18,700–17,800–17,800` | `17.57` | `317.1` / `319.3` | **`+49.22`** | Đóng cửa thấp nhất phiên (`-3.00%`), phủ nhận nỗ lực rút chân `12-25` |
 
   *Tín hiệu đáng chú ý:* Dù HPG giảm mạnh về `17,800 VND` (`-11.22%` so với `20,050` ngày `12-15`), **khối ngoại vẫn mua ròng lũy kế 10 phiên đạt `+264.17 tỷ VND`** (7/10 phiên mua ròng, riêng 5 phiên cuối `+140.07 tỷ`). Tuy nhiên chưa xuất hiện nến xác nhận đảo chiều (`Stopping Volume` thành công).
+
+### 3.4. Chân dung Nhà đầu tư & Hành vi Dòng tiền *(Pure P&V — thực hiện bởi Agent 2 cùng lúc với phân tích cơ bản & kỹ thuật)*
+
+* **Nguồn:** `analytics.v_stock_profiles_latest` (`profile_date = 2026-12-25`) — phân loại 2 trục: **`TIGHT_SUPPLY_CONTROLLED`** *(lưu ý: nhãn fallback do HPG nằm ngoài 4 rổ ngành chuẩn, không phải cổ phiếu cô đặc/bo cung)* | **`DEFENSIVE`** | **`Shift: NO`**.
+* **Cấu trúc cổ đông chi phối (suy luận từ hành vi):** HPG vận động đúng đặc trưng của **dòng tiền tổ chức và rổ chỉ số lớn** — giao dịch liên tục, đồng pha cao với thị trường chung, sổ lệnh sâu và hấp thụ tốt các nhịp xả lớn (khớp với thực tế khối ngoại vẫn kiên trì mua ròng trong lúc giá giảm). Nhờ đó, **rủi ro kẹt thanh khoản hoặc trượt giá bất thường khi giải ngân/thoát lệnh ở mức thấp**.
+* **Độ nhạy rủi ro & tính cách biến động:** Thuộc nhóm **`DEFENSIVE`** — biên độ dao động ít gắt hơn thị trường chung và hiếm khi xuất hiện chuỗi trần/sàn cực đoan. Trong pha `RISK_OFF`, HPG thường có bộ đệm giảm tốt hơn nhóm đầu cơ chu kỳ nhưng cũng cần sự xác nhận của dòng tiền lớn để đảo chiều thay vì bật tăng nóng.
+* **Trạng thái ngắn hạn (`Shift: NO`):** Chưa xuất hiện thay đổi tính cách đột ngột về thanh khoản hay biên độ dao động so với hồ sơ nền 1 năm — nhịp giảm hiện tại phản ánh **áp lực điều chỉnh theo bối cảnh `RISK_OFF` và vùng `LVN` mỏng**, chưa phải tín hiệu sụp đổ cấu trúc thanh khoản.
+* **Hàm ý cho quyết định `CORE`:** Cấu trúc nhà đầu tư lành mạnh ủng hộ việc **giải ngân chia nhịp bình thường khi đạt 3 điều kiện mở khóa**, không lo bẫy thanh khoản hay thao túng giá ngắn hạn.
 
 ---
 

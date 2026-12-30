@@ -27,6 +27,7 @@ from fund.agents.nav_calculator import (
     SleeveType,
     _normalize_sleeve,
 )
+from fund.agents.profiler import StockProfiler
 from fund.agents.reporter import ReportGenerator
 from fund.config import get_settings
 from fund.db.repository import FundRepository
@@ -60,6 +61,7 @@ class _InMemoryRepository(FundRepository):
         self.institutional_funds: dict[str, dict[str, Any]] = {}
         self.fund_holdings: dict[tuple[str, str, str], dict[str, Any]] = {}
         self.corporate_events: dict[tuple[str, str, str], dict[str, Any]] = {}
+        self.stock_profiles: dict[tuple[str, str], dict[str, Any]] = {}
         self._next_event_id: int = 1
 
     def upsert_tickers(self, tickers: list[dict[str, Any]]) -> int:
@@ -418,6 +420,29 @@ class _InMemoryRepository(FundRepository):
                 self.corporate_events[key] = updated
                 return updated
         return None
+
+    def upsert_stock_profiles(self, rows: list[dict[str, Any]]) -> int:
+        for row in rows:
+            sym = str(row["symbol"]).strip().upper()
+            dt = str(row["profile_date"])[:10]
+            self.stock_profiles[(sym, dt)] = {**row, "symbol": sym, "profile_date": dt}
+        return len(rows)
+
+    def get_latest_stock_profiles(
+        self,
+        profile_date: date | str | None = None,
+        peer_group: str | None = None,
+    ) -> list[dict[str, Any]]:
+        if not self.stock_profiles:
+            return []
+        target = profile_date.isoformat() if isinstance(profile_date, date) else profile_date
+        if target is None:
+            target = max(str(row["profile_date"]) for row in self.stock_profiles.values())
+        rows = [row for row in self.stock_profiles.values() if str(row["profile_date"]) == target]
+        if peer_group is not None:
+            pg = peer_group.strip().upper()
+            rows = [row for row in rows if str(row.get("peer_group") or "").upper() == pg]
+        return sorted(rows, key=lambda r: str(r["symbol"]))
 
 
 def _parse_cli_date(value: str | None) -> date | None:
@@ -907,6 +932,64 @@ def run_weekly(
         persist=True,
     )
 
+    # Pure P&V Stock Profiles focused on the active watchlist (with full peer-group context)
+    watchlist_profiles: list[Any] = []
+    previous_stock_profiles: dict[str, Any] = {}
+    latest_prices: dict[str, float] = {}
+    if vp_symbols:
+        profiler = StockProfiler()
+        focus_syms = {s.upper() for s in vp_symbols if s}
+        universe_syms = set(focus_syms)
+        for s in list(focus_syms):
+            pg = profiler.get_peer_group(s)
+            if pg is not None:
+                universe_syms.update(profiler.peer_groups.get(pg, []))
+        prof_start = target_date - timedelta(days=450)
+        try:
+            idx_prices = repo.get_prices("VNINDEX", start_date=prof_start, end_date=target_date)
+            universe_prices = {
+                s: repo.get_prices(s, start_date=prof_start, end_date=target_date)
+                for s in sorted(universe_syms)
+            }
+            for s in focus_syms:
+                rows = universe_prices.get(s) or []
+                if rows:
+                    last_row = rows[-1]
+                    last_close = (
+                        last_row.get("close")
+                        if isinstance(last_row, dict)
+                        else getattr(last_row, "close", None)
+                    )
+                    if last_close is not None:
+                        latest_prices[s] = float(last_close)
+
+            # Capture previous stored profiles strictly before current run's upsert
+            try:
+                prev_rows = repo.get_latest_stock_profiles()
+                for row in prev_rows:
+                    sym_u = str(row.get("symbol", "")).upper()
+                    if sym_u in focus_syms:
+                        previous_stock_profiles[sym_u] = row
+            except Exception:
+                previous_stock_profiles = {}
+
+            all_profiles = profiler.profile_universe(
+                universe_prices=universe_prices,
+                index_prices=idx_prices,
+                as_of_date=target_date,
+                market_regime=(regime_result.regime if regime_result is not None else None),
+            )
+            watchlist_profiles = [p for p in all_profiles if p.symbol in focus_syms]
+            if watchlist_profiles and not dry_run:
+                try:
+                    repo.upsert_stock_profiles([p.to_db_dict() for p in watchlist_profiles])
+                except Exception as exc:
+                    console.print(
+                        f"[yellow]Skipped persisting stock profiles (apply 011_stock_profiles.sql if missing): {exc}[/yellow]"
+                    )
+        except Exception as exc:
+            console.print(f"[yellow]Skipped Pure P&V watchlist profiling: {exc}[/yellow]")
+
     nav_calc = NavCalculator(repo)
     core_targets = _resolve_core_targets(repo)
     banking_symbols = _resolve_banking_symbols(repo)
@@ -963,6 +1046,9 @@ def run_weekly(
         compliance=compliance,
         benchmark=benchmark,
         volume_profiles=volume_profiles,
+        stock_profiles=watchlist_profiles,
+        previous_stock_profiles=previous_stock_profiles or None,
+        latest_prices=latest_prices or None,
         sleeve_snapshots=sleeve_snapshots or None,
         attribution=attribution,
         core_targets=core_targets or None,
@@ -977,7 +1063,7 @@ def run_weekly(
     console.print(
         f"[green]Weekly pipeline complete[/green]: "
         f"NAV={snapshot.total_nav:,.0f} VND, volume_profiles={len(volume_profiles)}, "
-        f"signals={len(signals)}, report={report_path}"
+        f"stock_profiles={len(watchlist_profiles)}, signals={len(signals)}, report={report_path}"
     )
 
 
@@ -1395,6 +1481,145 @@ def fund_holdings(
             f"{float(mv):,.0f}" if mv is not None else "-",
         )
     console.print(table)
+
+
+@app.command(name="profile-stocks")
+def profile_stocks(
+    as_of: str | None = typer.Option(None, "--as-of", help="Target date (YYYY-MM-DD)."),
+    peer_group: str | None = typer.Option(
+        None,
+        "--peer-group",
+        help="Optional peer group filter (e.g. BANKING, SECURITIES, REAL_ESTATE_RESIDENTIAL, REAL_ESTATE_INDUSTRIAL).",
+    ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run/--no-dry-run",
+        help="Use MockMarketDataProvider and in-memory repository without Supabase.",
+    ),
+    save_db: bool = typer.Option(
+        False,
+        "--save-db/--no-save-db",
+        help="Persist computed profiles to Supabase (ignored when --dry-run is set).",
+    ),
+) -> None:
+    """Compute Pure P&V behavioral stock profiles and factor metrics."""
+    target_date = _parse_cli_date(as_of) or date.today()
+    profiler = StockProfiler()
+
+    pg_filter: str | None = None
+    if peer_group is not None:
+        pg_filter = peer_group.strip().upper()
+        if pg_filter not in profiler.peer_groups:
+            valid = ", ".join(sorted(profiler.peer_groups.keys()))
+            console.print(
+                f"[red]Invalid peer group:[/red] {pg_filter} (expected one of: {valid})"
+            )
+            raise typer.Exit(code=1)
+
+    if pg_filter is not None:
+        target_symbols = list(profiler.peer_groups[pg_filter])
+    else:
+        target_symbols = list(
+            dict.fromkeys(
+                sym for members in profiler.peer_groups.values() for sym in members
+            )
+        )
+
+    repo = _build_repo(dry_run=dry_run)
+    lookback_start = target_date - timedelta(days=450)
+    universe_prices: dict[str, list[Any]] = {}
+
+    if dry_run:
+        provider = MockMarketDataProvider()
+        index_prices: list[Any] = provider.get_daily_prices(
+            "VNINDEX",
+            start_date=lookback_start,
+            end_date=target_date,
+        )
+        for sym in target_symbols:
+            rows = provider.get_daily_prices(
+                sym,
+                start_date=lookback_start,
+                end_date=target_date,
+            )
+            if rows:
+                universe_prices[sym] = rows
+    else:
+        index_prices = repo.get_prices(
+            "VNINDEX",
+            start_date=lookback_start,
+            end_date=target_date,
+        )
+        for sym in target_symbols:
+            rows = repo.get_prices(
+                sym,
+                start_date=lookback_start,
+                end_date=target_date,
+            )
+            if rows:
+                universe_prices[sym] = rows
+
+    results = profiler.profile_universe(
+        universe_prices=universe_prices,
+        index_prices=index_prices,
+        as_of_date=target_date,
+    )
+    if pg_filter is not None:
+        results = [r for r in results if r.peer_group == pg_filter]
+
+    if not results:
+        console.print("[yellow]No stock profiles computed (insufficient price history).[/yellow]")
+        return
+
+    def _fmt(val: float | None, fmt: str) -> str:
+        return format(val, fmt) if val is not None else "-"
+
+    table = Table(
+        title=f"Stock Behavioral Profiles ({target_date.isoformat()}"
+        + (f", {pg_filter}" if pg_filter else "")
+        + ")"
+    )
+    table.add_column("Symbol")
+    table.add_column("Peer Group")
+    table.add_column("Cluster")
+    table.add_column("Vol Tag")
+    table.add_column("Shift Alert")
+    table.add_column("ADTV Recent (B)", justify="right")
+    table.add_column("Amihud Recent", justify="right")
+    table.add_column("RS Sector", justify="right")
+    table.add_column("Liq Share", justify="right")
+    table.add_column("Beta Idx", justify="right")
+    table.add_column("Beta Sec Ortho", justify="right")
+
+    for r in results:
+        adtv_b = (r.adtv_recent / 1e9) if r.adtv_recent is not None else None
+        shift_label = "[red]YES[/red]" if r.regime_shift_alert else "no"
+        table.add_row(
+            r.symbol,
+            r.peer_group or "-",
+            r.behavioral_cluster or "-",
+            r.volatility_tag or "-",
+            shift_label,
+            _fmt(adtv_b, ",.2f"),
+            _fmt(r.amihud_recent, ".2e"),
+            _fmt(r.rs_sector, "+.2%"),
+            _fmt(r.liquidity_share, ".2%"),
+            _fmt(r.beta_idx, ".2f"),
+            _fmt(r.beta_sec_ortho, ".2f"),
+        )
+    console.print(table)
+
+    if save_db and not dry_run:
+        saved = repo.upsert_stock_profiles([r.to_db_dict() for r in results])
+        console.print(f"[green]Saved {saved} stock profiles to Supabase.[/green]")
+    elif dry_run:
+        console.print(
+            f"[cyan]Dry-run complete:[/cyan] {len(results)} profiles computed (not written to Supabase)."
+        )
+    else:
+        console.print(
+            f"[cyan]Computed {len(results)} profiles[/cyan] (use --save-db to persist to Supabase)."
+        )
 
 
 if __name__ == "__main__":

@@ -504,3 +504,39 @@ class FundRepository:
             .execute()
         )
         return resp.data[0] if resp.data else {"id": event_id, **payload}
+
+    def upsert_stock_profiles(self, rows: list[dict[str, Any]]) -> int:
+        """Upsert stock_profiles_daily records keyed by (symbol, profile_date)."""
+        return self._upsert_batches(
+            "stock_profiles_daily",
+            rows,
+            on_conflict="symbol,profile_date",
+            date_keys=("profile_date",),
+        )
+
+    def get_latest_stock_profiles(
+        self,
+        profile_date: date | str | None = None,
+        peer_group: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch stock_profiles_daily for a given date, or the most recent date if omitted."""
+        target_date = _to_iso_date(profile_date)
+        if target_date is None:
+            latest = (
+                self.client.table("stock_profiles_daily")
+                .select("profile_date")
+                .order("profile_date", desc=True)
+                .limit(1)
+                .execute()
+            )
+            if not latest.data:
+                return []
+            target_date = latest.data[0]["profile_date"]
+        query = (
+            self.client.table("stock_profiles_daily")
+            .select("*")
+            .eq("profile_date", target_date)
+        )
+        if peer_group is not None:
+            query = query.eq("peer_group", peer_group.strip().upper())
+        return self._fetch_all_pages(query.order("symbol"))
